@@ -55,6 +55,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ## 2026-11-21 — HQ design: two-tier HQ adopted (D030)
 - **Done:** Niama's HQ build (commit `c04963a`) kept instead of redone: **FG-HQ** (FortiGate edge, 3 interfaces: WAN1 203.0.113.10, WAN2 198.51.100.10, transit 10.1.0.1/29) + **FW-HQ-01/02** (OPNsense, CARP + pfsync) for the internal zones. D030 recorded; CLAUDE.md, README, tunnel sheets, scenario (T4 HA story, T6, T9, T10) and Niama's week-1 plan updated. No address of Machine 2, tunnels or branches changed.
+- **Architecture PDF v2:** `docs/plan/Architecture_SDWAN.pdf` regenerated from the new HTML source `docs/plan/src/Architecture_SDWAN.html` (5 pages, French). v1 in Git history.
 - **Next (Niama):** on FG-HQ remove the `fortilink` IP 10.255.1.1/24 (overlaps HQ–Branch1 transit 10.255.1.0/30), timezone UTC, disk check, clean config export; confirm the transit VMnet (VMnet19?) and FW-HQ-02 / CARP addresses; remove the VMware files committed at the repo root.
 - **Blockers:** supervisor approval of OPNsense HA instead of FortiGate HA (requirements); FG-HQ route/policy budget (3 + 3) for week 2.
 

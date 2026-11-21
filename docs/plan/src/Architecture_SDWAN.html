@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Architecture SD-WAN hybride v2</title>
+<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2, 21/11/2026).
+     Regenerate (PowerShell, from the repo root):
+     & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-pdf-header-footer --print-to-pdf="docs\plan\Architecture_SDWAN.pdf" "docs\plan\src\Architecture_SDWAN.html"
+     v1 (original plan) is in Git history: git show b5186a2:docs/plan/Architecture_SDWAN.pdf -->
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2a37; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 297mm; height: 210mm; position: relative; padding: 10mm 12mm 12mm; overflow: hidden; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .bar { position: absolute; top: 0; left: 0; right: 0; height: 3.5mm; background: #2f6eb5; }
+  h1 { font-size: 19pt; margin: 2mm 0 1mm; }
+  .sub { color: #6b7280; font-size: 9pt; margin-bottom: 3mm; }
+  footer { position: absolute; bottom: 5mm; left: 12mm; right: 12mm; font-size: 7pt; color: #6b7280; display: flex; justify-content: space-between; }
+  .v2 { display: inline-block; background: #fff4d6; border: 1px solid #c9a227; color: #7a5d00; font-size: 7.5pt; padding: 0.4mm 1.5mm; border-radius: 1mm; margin-left: 2mm; vertical-align: middle; }
+  svg text { font-family: Arial, Helvetica, sans-serif; }
+  .t { font-size: 11px; text-anchor: middle; fill: #1f2a37; }
+  .tb { font-size: 12.5px; font-weight: bold; text-anchor: middle; }
+  .ts { font-size: 9.8px; text-anchor: middle; fill: #4b5563; }
+  .tl { font-size: 9.8px; fill: #4b5563; }
+  .keep h3, h3 { font-size: 10.5pt; margin: 0 0 1.5mm; color: #2f6eb5; }
+  ul.k { margin: 0; padding-left: 4mm; font-size: 8.3pt; line-height: 1.45; }
+  .row { display: flex; gap: 6mm; }
+  .legend { font-size: 7.8pt; line-height: 1.6; }
+  .legend span.l { display: inline-block; width: 9mm; height: 0; vertical-align: middle; margin-right: 2mm; }
+  .card { border: 1px solid #9aa3ad; border-radius: 3mm; padding: 4mm 5mm; background: #fff; }
+  table { border-collapse: collapse; font-size: 7.8pt; width: 100%; }
+  th { color: #fff; text-align: left; padding: 1.1mm 2mm; font-weight: bold; }
+  td { padding: 1mm 2mm; border-bottom: 1px solid #d5dae0; }
+  tr:nth-child(even) td { background: #f2f6fb; }
+  .new td { background: #fff4d6 !important; }
+  table.nw td { white-space: nowrap; font-size: 7.4pt; }
+  .flow { display: grid; grid-template-columns: 1fr 9mm 1fr 1fr; gap: 1.6mm 2mm; align-items: center; font-size: 8pt; }
+  .flow .n { border: 1px solid #6b7280; border-radius: 2mm; padding: 1.6mm 2mm; text-align: center; font-weight: bold; background: #fff; }
+  .flow .ok { border: 1px solid #3f8f3f; background: #eaf5e6; color: #2e6b2e; border-radius: 2mm; padding: 0.8mm 1.5mm; text-align: center; font-size: 7.3pt; }
+  .flow .ok b { display: block; font-size: 8pt; }
+  .flow .no { border: 1px solid #c0262d; background: #fbe3e3; color: #a01c22; border-radius: 2mm; padding: 0.8mm 1.5mm; text-align: center; font-size: 7.3pt; }
+  .flow .no b { display: block; font-size: 8pt; }
+  .flow .ar { height: 0; border-top: 2px solid #3f8f3f; position: relative; }
+  .flow .ar.r { border-top-color: #c0262d; }
+  .prot { font-size: 8pt; }
+  .prot div { border-left: 1.4mm solid #2f6eb5; padding: 0.4mm 0 0.4mm 2.5mm; margin-bottom: 2.2mm; }
+  .prot b { display: block; font-size: 8.6pt; }
+  .prot span { color: #6b7280; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<section class="page">
+  <div class="bar"></div>
+  <h1>1. Vue d'ensemble de l'architecture <span class="v2">v2 — siège à deux niveaux (D030)</span></h1>
+  <div class="sub">Tradewind (logistique) : un siège, deux agences, un cloud, un Internet simulé et un attaquant - répartis sur deux machines</div>
+
+  <svg viewBox="0 0 1180 600" width="273mm" height="138mm">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c9a227"/></marker>
+    </defs>
+    <!-- MACHINE 1 -->
+    <rect x="8" y="8" width="530" height="584" rx="14" fill="none" stroke="#2f6eb5" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="22" y="30" font-size="13" font-weight="bold" fill="#2f6eb5">MACHINE 1 - Membre 1 (Niama) - SIÈGE</text>
+
+    <rect x="28" y="44" width="300" height="58" rx="8" fill="#fbf1d4" stroke="#c9a227" stroke-width="1.5"/>
+    <text class="tb" x="178" y="66" fill="#8a6b00">ZT-BRIDGE - pont ZeroTier (Debian)</text>
+    <text class="ts" x="178" y="86">VMnet2 ↔ VLAN 10 · VMnet3 ↔ VLAN 20 · sans IP</text>
+
+    <line x1="178" y1="102" x2="178" y2="122" stroke="#c9a227" stroke-width="2"/>
+    <text class="tl" x="186" y="116" fill="#8a6b00">VMnet2 + VMnet3</text>
+
+    <rect x="28" y="122" width="300" height="78" rx="8" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+    <text class="tb" x="178" y="142" fill="#2f6eb5">FG-HQ - FortiGate en périphérie</text>
+    <text class="t" x="178" y="159">WAN1 203.0.113.10 · WAN2 198.51.100.10</text>
+    <text class="t" x="178" y="175">hub IPsec · SD-WAN · VPN SSL · VIP vers la DMZ</text>
+    <text class="ts" x="178" y="191">3 interfaces (licence gratuite)</text>
+
+    <rect x="345" y="112" width="180" height="88" rx="8" fill="#f6f7f9" stroke="#b6bcc4"/>
+    <text class="tb" x="435" y="130" fill="#374151">Pourquoi 2 niveaux ?</text>
+    <text class="ts" x="435" y="148">licence FortiGate gratuite :</text>
+    <text class="ts" x="435" y="163">3 interfaces, pas de HA FortiGate</text>
+    <text class="ts" x="435" y="180">→ FG-HQ + HA OPNsense</text>
+    <text class="ts" x="435" y="194">(décision D030)</text>
+
+    <line x1="178" y1="200" x2="178" y2="242" stroke="#1b7f74" stroke-width="2"/>
+    <text class="tl" x="186" y="218" fill="#1b7f74">port3 → transit 10.1.0.0/29</text>
+    <text class="tl" x="186" y="233">FG-HQ .1 · FW-HQ-01 .2 · FW-HQ-02 .3</text>
+
+    <rect x="28" y="242" width="497" height="118" rx="10" fill="none" stroke="#1b7f74" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text class="tb" x="276" y="259" fill="#1b7f74" font-size="11.5">Paire HA OPNsense active / passive (CARP + pfsync)</text>
+    <rect x="48" y="268" width="190" height="72" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="143" y="288" fill="#1b7f74">FW-HQ-01</text>
+    <text class="t" x="143" y="305">ACTIF (CARP MASTER)</text>
+    <text class="ts" x="143" y="324">transit .2 · admin 10.99.0.11</text>
+    <rect x="315" y="268" width="190" height="72" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="410" y="288" fill="#1b7f74">FW-HQ-02</text>
+    <text class="t" x="410" y="305">PASSIF (BACKUP)</text>
+    <text class="ts" x="410" y="324">transit .3 · admin 10.99.0.12</text>
+    <line x1="238" y1="302" x2="315" y2="302" stroke="#d9731a" stroke-width="2" stroke-dasharray="5 3"/>
+    <text class="ts" x="276" y="295" fill="#d9731a">pfsync</text>
+    <text class="ts" x="276" y="353">pfsync 172.16.255.0/29 (VMnet13) · VIP .1 dans chaque zone</text>
+
+    <line x1="107" y1="360" x2="107" y2="392" stroke="#1b7f74" stroke-width="2"/>
+    <line x1="276" y1="360" x2="276" y2="392" stroke="#1b7f74" stroke-width="2"/>
+    <line x1="445" y1="360" x2="445" y2="392" stroke="#1b7f74" stroke-width="2"/>
+    <text class="tl" x="113" y="381" fill="#1b7f74">USERS</text>
+    <text class="tl" x="282" y="381" fill="#1b7f74">SERVERS</text>
+    <text class="tl" x="451" y="381" fill="#1b7f74">DMZ</text>
+
+    <rect x="28" y="392" width="158" height="92" rx="8" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+    <text class="tb" x="107" y="414" fill="#2f6eb5">LAN utilisateurs</text>
+    <text class="t" x="107" y="432">10.1.10.0/24</text>
+    <text class="t" x="107" y="450">PC-HQ DHCP .100-.200</text>
+    <text class="ts" x="107" y="470">passerelle VIP 10.1.10.1</text>
+
+    <rect x="197" y="392" width="158" height="92" rx="8" fill="#fbe9dc" stroke="#c8641e" stroke-width="1.5"/>
+    <text class="tb" x="276" y="414" fill="#c8641e">Serveurs</text>
+    <text class="t" x="276" y="432">10.1.20.0/24</text>
+    <text class="t" x="276" y="450">SRV-AD .10 (AD, DNS, DHCP)</text>
+    <text class="ts" x="276" y="470">SRV-WAZUH .20 · VIP 10.1.20.1</text>
+
+    <rect x="366" y="392" width="159" height="92" rx="8" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+    <text class="tb" x="445" y="414" fill="#2f6eb5">DMZ</text>
+    <text class="t" x="445" y="432">10.1.30.0/24</text>
+    <text class="t" x="445" y="450">SRV-WEB-DMZ .10</text>
+    <text class="ts" x="445" y="470">VIP 10.1.30.1 · web via FG-HQ</text>
+
+    <rect x="28" y="500" width="497" height="78" rx="8" fill="#ededed" stroke="#6b7280" stroke-width="1.5"/>
+    <text class="tb" x="276" y="522" fill="#374151">Administration (VMnet1, host-only)</text>
+    <text class="t" x="276" y="542">10.99.0.0/24 - HTTPS / SSH vers FW-HQ-01 (.11) et FW-HQ-02 (.12)</text>
+    <text class="ts" x="276" y="561">FG-HQ administré à travers FW-HQ et le transit · Telnet / HTTP désactivés</text>
+
+    <!-- MIDDLE: Internet + ZeroTier -->
+    <rect x="548" y="40" width="172" height="134" rx="10" fill="#fbf1d4" stroke="#c9a227" stroke-width="1.5"/>
+    <text class="tb" x="634" y="60" fill="#8a6b00">Internet réel</text>
+    <text class="tb" x="634" y="76" fill="#8a6b00">+ ZeroTier</text>
+    <text class="ts" x="634" y="94">réseau « tradewind-wan »</text>
+    <text class="t" x="634" y="113">VLAN 10 = WAN1</text>
+    <text class="ts" x="634" y="127">203.0.113.0/24</text>
+    <text class="t" x="634" y="146">VLAN 20 = WAN2</text>
+    <text class="ts" x="634" y="160">198.51.100.0/24</text>
+    <line x1="328" y1="73" x2="546" y2="73" stroke="#c9a227" stroke-width="2.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <line x1="720" y1="100" x2="740" y2="100" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arr)"/>
+
+    <rect x="548" y="250" width="172" height="232" rx="12" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.5"/>
+    <text class="tb" x="634" y="272" fill="#7b3fa6">CLOUD PUBLIC</text>
+    <text class="ts" x="634" y="290">offre gratuite · VPC 10.10.0.0/16</text>
+    <rect x="562" y="302" width="144" height="62" rx="7" fill="#f8f1fc" stroke="#7b3fa6"/>
+    <text class="tb" x="634" y="324" fill="#7b3fa6">GW-CLOUD</text>
+    <text class="t" x="634" y="340">10.10.1.4</text>
+    <text class="ts" x="634" y="355">passerelle VPN IPsec</text>
+    <line x1="634" y1="364" x2="634" y2="380" stroke="#7b3fa6" stroke-width="1.5"/>
+    <rect x="562" y="380" width="144" height="88" rx="7" fill="#f8f1fc" stroke="#7b3fa6"/>
+    <text class="tb" x="634" y="401" fill="#7b3fa6">VM-CLOUD-WEB</text>
+    <text class="t" x="634" y="417">10.10.1.10</text>
+    <text class="ts" x="634" y="433">application web</text>
+    <text class="ts" x="634" y="447">+ WAF ModSecurity</text>
+    <text class="ts" x="634" y="460">+ OWASP CRS</text>
+
+    <!-- MACHINE 2 -->
+    <rect x="728" y="8" width="444" height="584" rx="14" fill="none" stroke="#4b5563" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="742" y="30" font-size="13" font-weight="bold" fill="#374151">MACHINE 2 - Membre 2 (Meriem)</text>
+
+    <rect x="742" y="40" width="232" height="114" rx="8" fill="#ededed" stroke="#6b7280" stroke-width="1.5"/>
+    <text class="tb" x="858" y="60" fill="#374151">INET-RTR - routeur Internet</text>
+    <text class="ts" x="858" y="79">br-wan1 (ens33 + VLAN 10) 203.0.113.1</text>
+    <text class="ts" x="858" y="95">br-wan2 (ens34 + VLAN 20) 198.51.100.1</text>
+    <text class="ts" x="858" y="111">ens35 attaquant 192.0.2.1</text>
+    <text class="ts" x="858" y="127">ens36 NAT → Internet réel</text>
+    <text class="ts" x="858" y="144">Debian 13 · NTP du lab · tc netem</text>
+
+    <rect x="988" y="40" width="170" height="82" rx="8" fill="#fbe3e3" stroke="#c0262d" stroke-width="1.5"/>
+    <text class="tb" x="1073" y="62" fill="#c0262d">KALI (attaquant)</text>
+    <text class="t" x="1073" y="82">192.0.2.100 · VMnet4</text>
+    <text class="ts" x="1073" y="101">Nmap, Hydra, sqlmap</text>
+    <line x1="988" y1="81" x2="974" y2="81" stroke="#c0262d" stroke-width="2"/>
+
+    <line x1="742" y1="140" x2="722" y2="330" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="2 3"/>
+    <text class="tl" x="724" y="214" transform="rotate(-84 724 214)">ens36</text>
+
+    <line x1="858" y1="154" x2="858" y2="198" stroke="#6b7280" stroke-width="2"/>
+    <line x1="742" y1="180" x2="1165" y2="180" stroke="#2f6eb5" stroke-width="3"/>
+    <text class="tl" x="1165" y="174" text-anchor="end" fill="#2f6eb5" font-weight="bold">WAN1 fibre (VMnet2)</text>
+    <line x1="742" y1="198" x2="1165" y2="198" stroke="#d9731a" stroke-width="3" stroke-dasharray="8 5"/>
+    <text class="tl" x="1165" y="212" text-anchor="end" fill="#d9731a" font-weight="bold">WAN2 4G (VMnet3)</text>
+
+    <!-- Agence 1 -->
+    <rect x="742" y="226" width="206" height="356" rx="12" fill="none" stroke="#5b8c34" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="756" y="574" font-size="12" font-weight="bold" fill="#5b8c34">AGENCE 1 (VMware)</text>
+    <line x1="820" y1="180" x2="820" y2="260" stroke="#2f6eb5" stroke-width="2.5"/>
+    <line x1="870" y1="198" x2="870" y2="260" stroke="#d9731a" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <rect x="756" y="260" width="178" height="84" rx="8" fill="#e6f1dc" stroke="#5b8c34" stroke-width="1.5"/>
+    <text class="tb" x="845" y="280" fill="#5b8c34">FG-A1</text>
+    <text class="t" x="845" y="297">WAN1 .20 · WAN2 .20</text>
+    <text class="ts" x="845" y="314">SD-WAN : 2 liens, sondes SLA</text>
+    <text class="ts" x="845" y="330">3 interfaces (licence gratuite)</text>
+    <line x1="845" y1="344" x2="845" y2="372" stroke="#5b8c34" stroke-width="2"/>
+    <text class="tl" x="851" y="362" fill="#5b8c34">port3</text>
+    <rect x="756" y="372" width="178" height="84" rx="8" fill="#e6f1dc" stroke="#5b8c34" stroke-width="1.5"/>
+    <text class="tb" x="845" y="394" fill="#5b8c34">LAN 10.2.10.0/24</text>
+    <text class="t" x="845" y="413">PC-A1 (DHCP)</text>
+    <text class="ts" x="845" y="431">passerelle 10.2.10.1</text>
+    <rect x="756" y="468" width="178" height="86" rx="8" fill="#ededed" stroke="#6b7280" stroke-width="1.5"/>
+    <text class="tb" x="845" y="489" fill="#374151">Administration</text>
+    <text class="t" x="845" y="507">SSH via INET-RTR</text>
+    <text class="ts" x="845" y="524">trusthost 203.0.113.1/32</text>
+    <text class="ts" x="845" y="540">pas de port admin (licence)</text>
+
+    <!-- Agence 2 -->
+    <rect x="958" y="226" width="206" height="356" rx="12" fill="none" stroke="#1b7f74" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="972" y="574" font-size="12" font-weight="bold" fill="#1b7f74">AGENCE 2 (Proxmox)</text>
+    <rect x="968" y="238" width="186" height="318" rx="9" fill="none" stroke="#1b7f74" stroke-width="1" stroke-dasharray="2 3"/>
+    <text class="ts" x="1061" y="550" font-weight="bold" fill="#1b7f74">Hôte Proxmox PVE 10.99.0.30</text>
+    <line x1="1030" y1="180" x2="1030" y2="266" stroke="#2f6eb5" stroke-width="2.5"/>
+    <line x1="1095" y1="198" x2="1095" y2="266" stroke="#d9731a" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <rect x="980" y="266" width="162" height="72" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="1061" y="286" fill="#1b7f74">OPNsense</text>
+    <text class="ts" x="1061" y="304">WAN .30 (WAN2 .30 optionnel)</text>
+    <text class="ts" x="1061" y="322">IPsec + Suricata · admin .31</text>
+    <line x1="1018" y1="338" x2="1018" y2="366" stroke="#1b7f74" stroke-width="2"/>
+    <line x1="1104" y1="338" x2="1104" y2="366" stroke="#1b7f74" stroke-width="2"/>
+    <rect x="980" y="366" width="76" height="160" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="1018" y="390" fill="#1b7f74">LAN</text>
+    <text class="ts" x="1018" y="408">10.3.10.0/24</text>
+    <text class="t" x="1018" y="430">PC-A2</text>
+    <text class="ts" x="1018" y="446">DHCP (LXC)</text>
+    <rect x="1066" y="366" width="76" height="160" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="1104" y="390" fill="#1b7f74">Serveurs</text>
+    <text class="ts" x="1104" y="408">10.3.20.0/24</text>
+    <text class="ts" x="1104" y="430">LXC-WEB .10</text>
+    <text class="ts" x="1104" y="446">LXC-DNS .11</text>
+    <text class="ts" x="1104" y="464">+ agent</text>
+    <text class="ts" x="1104" y="478">Wazuh</text>
+  </svg>
+
+  <div class="row" style="margin-top:2mm">
+    <div style="flex:3">
+      <h3>À retenir</h3>
+      <ul class="k">
+        <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC (Wazuh).</li>
+        <li>Machine 2 = tout le reste : Internet simulé (INET-RTR), agence 1, agence 2, attaquant, et pilotage du cloud.</li>
+        <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier (VLAN 10 / VLAN 20).</li>
+      </ul>
+    </div>
+    <div style="flex:1.3" class="legend">
+      <div><span class="l" style="border-top:3px solid #2f6eb5"></span>WAN1 - lien principal (fibre)</div>
+      <div><span class="l" style="border-top:3px dashed #d9731a"></span>WAN2 - lien de secours (4G)</div>
+      <div><span class="l" style="border-top:2px dotted #6b7280"></span>Internet réel (NAT)</div>
+      <div><span class="l" style="border-top:3px solid #c9a227"></span>Liaison ZeroTier</div>
+      <div><span class="l" style="border-top:2px solid #1b7f74"></span>Transit / zones internes du siège</div>
+    </div>
+  </div>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 1</span></footer>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
+  <div class="bar"></div>
+  <h1>2. Les tunnels IPsec et le SD-WAN</h1>
+  <div class="sub">Topologie hub and spoke : le siège (FG-HQ) est le centre, chaque site a son tunnel chiffré vers lui</div>
+
+  <svg viewBox="0 0 1180 470" width="273mm" height="108mm">
+    <text x="590" y="18" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="middle">Pas de tunnel direct entre les agences : tout passe par le siège</text>
+
+    <rect x="40" y="150" width="300" height="190" rx="10" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.8"/>
+    <text class="tb" x="190" y="178" fill="#2f6eb5" font-size="15">HUB : FG-HQ (siège)</text>
+    <text class="t" x="190" y="198">FortiGate en périphérie</text>
+    <text class="t" x="190" y="218">WAN1 203.0.113.10</text>
+    <text class="t" x="190" y="236">WAN2 198.51.100.10</text>
+    <text class="ts" x="190" y="260">réseaux protégés (derrière FW-HQ) :</text>
+    <text class="t" x="190" y="278">LAN 10.1.10.0/24 · Serveurs 10.1.20.0/24</text>
+    <text class="ts" x="190" y="300">transit 10.1.0.0/29 → FW-HQ-01/02</text>
+    <text class="ts" x="190" y="318">(paire HA OPNsense, D030)</text>
+
+    <rect x="820" y="30" width="330" height="96" rx="10" fill="#e6f1dc" stroke="#5b8c34" stroke-width="1.8"/>
+    <text class="tb" x="985" y="58" fill="#5b8c34" font-size="14">FG-A1 (agence 1)</text>
+    <text class="t" x="985" y="80">réseau protégé : 10.2.10.0/24</text>
+    <text class="t" x="985" y="98">2 tunnels : WAN1 + WAN2</text>
+
+    <rect x="820" y="196" width="330" height="108" rx="10" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.8"/>
+    <text class="tb" x="985" y="224" fill="#1b7f74" font-size="14">OPNsense (agence 2)</text>
+    <text class="t" x="985" y="246">réseaux : 10.3.10.0/24 + 10.3.20.0/24</text>
+    <text class="t" x="985" y="264">2 tunnels : WAN1 + WAN2</text>
+    <text class="ts" x="985" y="284">interopérabilité multi-constructeur</text>
+
+    <rect x="820" y="366" width="330" height="96" rx="10" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.8"/>
+    <text class="tb" x="985" y="394" fill="#7b3fa6" font-size="14">GW-CLOUD (cloud)</text>
+    <text class="t" x="985" y="416">réseau protégé : 10.10.1.0/24</text>
+    <text class="t" x="985" y="434">1 tunnel via Internet réel</text>
+
+    <line x1="340" y1="190" x2="820" y2="60" stroke="#d9731a" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <text class="tl" x="540" y="128" fill="#d9731a" font-size="11" transform="rotate(-15.15 540 128)">10.255.1.4/30 (WAN2)</text>
+    <line x1="340" y1="212" x2="820" y2="100" stroke="#2f6eb5" stroke-width="2.5"/>
+    <text class="tl" x="600" y="172" fill="#2f6eb5" font-size="11">10.255.1.0/30 (WAN1)</text>
+    <line x1="340" y1="245" x2="820" y2="236" stroke="#2f6eb5" stroke-width="2.5"/>
+    <text class="tl" x="560" y="232" fill="#2f6eb5" font-size="11">10.255.2.0/30 (WAN1)</text>
+    <line x1="340" y1="268" x2="820" y2="272" stroke="#d9731a" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <text class="tl" x="560" y="286" fill="#d9731a" font-size="11">10.255.2.4/30 (WAN2)</text>
+    <line x1="340" y1="310" x2="820" y2="410" stroke="#7b3fa6" stroke-width="2.5"/>
+    <text class="tl" x="600" y="348" fill="#7b3fa6" font-size="11">10.255.3.0/30</text>
+  </svg>
+
+  <div class="row" style="margin-top:3mm">
+    <div class="card" style="flex:1.1; background:#f5f8fc; border-color:#2f6eb5">
+      <h3>Le SD-WAN en 3 idées</h3>
+      <ul class="k">
+        <li><b>1. Mesurer</b> - des sondes SLA testent chaque lien : latence, perte, gigue.</li>
+        <li><b>2. Choisir</b> - VoIP : le meilleur lien · Web : réparti sur les deux liens.</li>
+        <li><b>3. Basculer</b> - un lien coupé ou dégradé : le trafic passe sur l'autre.</li>
+      </ul>
+      <p style="font-size:8.3pt;margin:2mm 0 0"><b>Objectif : bascule en moins de 5 secondes (test T2).</b><br>
+      <span style="color:#6b7280">Dégradation simulée avec tc netem sur INET-RTR, côté WAN1 (test T3).</span></p>
+    </div>
+    <div style="flex:1">
+      <h3>À retenir</h3>
+      <ul class="k">
+        <li>Chaque tunnel existe sur WAN1 ET sur WAN2 : c'est ce qui permet au SD-WAN de basculer d'un lien à l'autre.</li>
+        <li>Réseaux de transit des tunnels en /30.</li>
+        <li>FG-HQ envoie le trafic des tunnels vers FW-HQ par le transit 10.1.0.0/29, sans NAT.</li>
+        <li>Test T1 : tous les tunnels doivent être « up ».</li>
+      </ul>
+    </div>
+  </div>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 2</span></footer>
+</section>
+
+<!-- ============================ PAGE 3 ============================ -->
+<section class="page">
+  <div class="bar"></div>
+  <h1>3. Haute disponibilité et sécurité</h1>
+  <div class="sub">Le siège ne tombe pas si un pare-feu interne tombe, et seul le trafic prévu est autorisé</div>
+
+  <div class="row">
+    <div style="flex:1">
+      <div class="card" style="border-color:#1b7f74; background:#f6fbfa">
+        <h3 style="color:#1b7f74">La paire HA du siège (OPNsense, CARP + pfsync)</h3>
+        <svg viewBox="0 0 560 210" width="100%" height="46mm">
+          <rect x="20" y="10" width="190" height="80" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.8"/>
+          <text class="tb" x="115" y="38" fill="#1b7f74" font-size="14">FW-HQ-01</text>
+          <text class="t" x="115" y="58">ACTIF (MASTER)</text>
+          <text class="ts" x="115" y="76">porte les VIP 10.1.x.1</text>
+          <rect x="350" y="10" width="190" height="80" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.8"/>
+          <text class="tb" x="445" y="38" fill="#1b7f74" font-size="14">FW-HQ-02</text>
+          <text class="t" x="445" y="58">PASSIF (BACKUP)</text>
+          <text class="ts" x="445" y="76">prêt à prendre le relais</text>
+          <line x1="210" y1="50" x2="350" y2="50" stroke="#d9731a" stroke-width="2" stroke-dasharray="5 3"/>
+          <text class="ts" x="280" y="40" fill="#d9731a">CARP + pfsync</text>
+          <text class="ts" x="280" y="66" fill="#d9731a">172.16.255.0/29</text>
+          <rect x="10" y="118" width="160" height="44" rx="6" fill="#fff" stroke="#6b7280"/>
+          <text class="t" x="90" y="145" font-weight="bold">FW-HQ-01 s'arrête</text>
+          <rect x="200" y="118" width="160" height="44" rx="6" fill="#fff" stroke="#6b7280"/>
+          <text class="t" x="280" y="145" font-weight="bold">FW-HQ-02 le détecte</text>
+          <rect x="390" y="118" width="160" height="44" rx="6" fill="#fff" stroke="#6b7280"/>
+          <text class="t" x="470" y="145" font-weight="bold">il devient MASTER</text>
+          <line x1="170" y1="140" x2="198" y2="140" stroke="#6b7280" stroke-width="1.5"/>
+          <line x1="360" y1="140" x2="388" y2="140" stroke="#6b7280" stroke-width="1.5"/>
+          <text x="280" y="192" font-size="11.5" font-weight="bold" text-anchor="middle">Test T4 : arrêt de FW-HQ-01 → 5 paquets perdus au maximum pendant un ping continu</text>
+        </svg>
+        <p style="font-size:7.6pt;color:#6b7280;margin:1mm 0 0">FG-HQ (périphérie) reste unique : la licence FortiGate gratuite ne permet pas de cluster HA FortiGate (D030).</p>
+      </div>
+
+      <div class="card prot" style="margin-top:3mm; background:#fafafa">
+        <h3 style="color:#374151">Les protections en place</h3>
+        <div><b>IPS + antivirus + filtrage web</b><span>FortiGate FG-HQ, sur le trafic sortant (si signatures FortiGuard disponibles)</span></div>
+        <div style="border-color:#1b7f74"><b>Suricata</b><span>IDS/IPS sur FW-HQ (siège) et sur OPNsense (agence 2)</span></div>
+        <div style="border-color:#7b3fa6"><b>WAF</b><span>bloque injection SQL et XSS (cloud)</span></div>
+        <div><b>VPN SSL</b><span>accès des utilisateurs distants, sur FG-HQ</span></div>
+        <div style="border-color:#4b5563"><b>Comptes admin / lecture seule + MFA</b><span>test T10</span></div>
+        <div style="border-color:#4b5563;margin-bottom:0"><b>Durcissement</b><span>Telnet et HTTP off, admin sur 10.99.0.0/24</span></div>
+      </div>
+    </div>
+
+    <div style="flex:1.05">
+      <h3 style="color:#1f2a37;font-size:11.5pt">Qui a le droit de parler à qui ?</h3>
+      <div style="font-size:8pt;color:#6b7280;margin-bottom:2mm">Règle de base : tout est refusé, sauf ce qui est listé. Filtrage inter-zones sur FW-HQ ; FG-HQ = WAN et tunnels.</div>
+      <div class="flow">
+        <div class="n">LAN utilisateurs</div><div class="ar"></div><div class="n">Internet</div><div class="ok"><b>AUTORISÉ</b>HTTP, HTTPS, DNS (filtré)</div>
+        <div class="n">LAN utilisateurs</div><div class="ar"></div><div class="n">Serveurs siège</div><div class="ok"><b>AUTORISÉ</b>DNS, AD, fichiers</div>
+        <div class="n">Agences</div><div class="ar"></div><div class="n">Serveurs siège</div><div class="ok"><b>AUTORISÉ</b>AD + applis, via IPsec</div>
+        <div class="n">Internet</div><div class="ar"></div><div class="n">DMZ (serveur web)</div><div class="ok"><b>AUTORISÉ</b>HTTP, HTTPS (VIP FG-HQ)</div>
+        <div class="n">Serveurs, agents</div><div class="ar"></div><div class="n">SRV-WAZUH</div><div class="ok"><b>AUTORISÉ</b>TCP 1514 / 1515</div>
+        <div class="n">Pare-feu</div><div class="ar"></div><div class="n">SRV-WAZUH</div><div class="ok"><b>AUTORISÉ</b>syslog UDP 514</div>
+        <div class="n">Réseau admin</div><div class="ar"></div><div class="n">Équipements</div><div class="ok"><b>AUTORISÉ</b>HTTPS, SSH</div>
+        <div class="n">FG-HQ</div><div class="ar"></div><div class="n">FW-HQ (transit)</div><div class="ok"><b>AUTORISÉ</b>routage, sans NAT</div>
+        <div class="n">Agence</div><div class="ar r"></div><div class="n">Autre agence</div><div class="no"><b>REFUSÉ</b>tout</div>
+        <div class="n">DMZ</div><div class="ar r"></div><div class="n">LAN et serveurs</div><div class="no"><b>REFUSÉ</b>tout (test T9)</div>
+        <div class="n">Tout le reste</div><div class="ar r"></div><div class="n">Tout</div><div class="no"><b>REFUSÉ</b>tout</div>
+      </div>
+    </div>
+  </div>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 3</span></footer>
+</section>
+
+<!-- ============================ PAGE 4 ============================ -->
+<section class="page">
+  <div class="bar"></div>
+  <h1>4. Le SOC : collecter, détecter, réagir</h1>
+  <div class="sub">Tous les journaux arrivent dans Wazuh ; les attaques depuis Kali prouvent que la détection fonctionne</div>
+
+  <svg viewBox="0 0 1180 360" width="273mm" height="83mm">
+    <rect x="440" y="120" width="300" height="122" rx="10" fill="#fbe9dc" stroke="#c8641e" stroke-width="1.8"/>
+    <text class="tb" x="590" y="148" fill="#c8641e" font-size="16">SRV-WAZUH (SIEM)</text>
+    <text class="t" x="590" y="170">10.1.20.20 - siège, machine 1</text>
+    <text class="t" x="590" y="188">centralise les journaux</text>
+    <text class="t" x="590" y="206">génère les alertes</text>
+    <text class="t" x="590" y="224">réponse : blocage de l'IP</text>
+
+    <g>
+      <rect x="30" y="10" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+      <text class="tb" x="165" y="42" fill="#2f6eb5">FortiGate (FG-HQ + FG-A1)</text>
+      <line x1="300" y1="38" x2="440" y2="140" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="306" y="30" fill="#c8641e">syslog UDP 514</text>
+
+      <rect x="30" y="98" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+      <text class="tb" x="165" y="122" fill="#1b7f74">FW-HQ-01 / 02 (OPNsense)</text>
+      <text class="ts" x="165" y="140">pare-feu interne + Suricata</text>
+      <line x1="300" y1="126" x2="440" y2="168" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="306" y="118" fill="#c8641e">syslog UDP 514</text>
+
+      <rect x="30" y="186" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+      <text class="tb" x="165" y="218" fill="#2f6eb5">SRV-AD</text>
+      <line x1="300" y1="214" x2="440" y2="200" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="312" y="228" fill="#c8641e">agent TCP 1514/1515</text>
+
+      <rect x="30" y="274" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
+      <text class="tb" x="165" y="306" fill="#2f6eb5">SRV-WEB-DMZ</text>
+      <line x1="300" y1="302" x2="440" y2="232" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="340" y="314" fill="#c8641e">agent TCP 1514/1515</text>
+    </g>
+    <g>
+      <rect x="880" y="30" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+      <text class="tb" x="1015" y="62" fill="#1b7f74">OPNsense agence 2 (Suricata)</text>
+      <line x1="880" y1="58" x2="740" y2="140" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="874" y="50" text-anchor="end" fill="#c8641e">syslog UDP 514</text>
+
+      <rect x="880" y="150" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+      <text class="tb" x="1015" y="182" fill="#1b7f74">LXC-DNS (agence 2)</text>
+      <line x1="880" y1="178" x2="740" y2="182" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="874" y="170" text-anchor="end" fill="#c8641e">agent via IPsec</text>
+
+      <rect x="880" y="270" width="270" height="56" rx="9" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.5"/>
+      <text class="tb" x="1015" y="302" fill="#7b3fa6">VM-CLOUD-WEB</text>
+      <line x1="880" y1="298" x2="740" y2="230" stroke="#c8641e" stroke-width="1.6"/>
+      <text class="tl" x="874" y="320" text-anchor="end" fill="#c8641e">agent TCP 1514 via IPsec</text>
+    </g>
+  </svg>
+
+  <h3 style="color:#c0262d;margin-top:3mm">Les 3 attaques de validation (depuis Kali, 192.0.2.100)</h3>
+  <table>
+    <tr><th style="background:#c0262d;width:8%">Test</th><th style="background:#c0262d">Attaque</th><th style="background:#c0262d">Détection</th><th style="background:#c0262d">Alerte</th><th style="background:#c0262d">Résultat</th></tr>
+    <tr><td><b>T6</b></td><td>Scan Nmap (vers 203.0.113.10, VIP de la DMZ)</td><td>Suricata sur FW-HQ le voit (+ IPS FortiGate si FortiGuard disponible)</td><td>alerte Wazuh</td><td>détecté dans 100 % des essais</td></tr>
+    <tr><td><b>T7</b></td><td>Brute force SSH (Hydra)</td><td>Wazuh repère les échecs</td><td>alerte Wazuh</td><td>IP source bloquée</td></tr>
+    <tr><td><b>T8</b></td><td>Injection SQL (sqlmap)</td><td>le WAF filtre la requête</td><td>requête bloquée</td><td>événement journalisé</td></tr>
+  </table>
+  <p style="font-size:8pt;color:#6b7280;text-align:center;margin-top:2.5mm"><b>Bonus :</b> chaque attaque est rattachée à une technique MITRE ATT&amp;CK.</p>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 4</span></footer>
+</section>
+
+<!-- ============================ PAGE 5 ============================ -->
+<section class="page">
+  <div class="bar"></div>
+  <h1>5. Le plan d'adressage en un coup d'oeil</h1>
+  <div class="sub">Logique : 10.&lt;site&gt;.&lt;segment&gt;.0/24 - 1 = siège, 2 = agence 1, 3 = agence 2, 10 = cloud, 99 = administration · <span style="background:#fff4d6;padding:0 1mm">surligné = nouveau en v2</span></div>
+
+  <div class="row">
+    <div style="flex:1">
+      <h3>Réseaux</h3>
+      <table class="nw">
+        <tr><th style="background:#2f6eb5">Réseau</th><th style="background:#2f6eb5">Site</th><th style="background:#2f6eb5">VMnet</th><th style="background:#2f6eb5">Adresse</th><th style="background:#2f6eb5">Passerelle</th></tr>
+        <tr><td>WAN1 (fibre)</td><td>Tous</td><td>VMnet2 · ZT VLAN 10</td><td>203.0.113.0/24</td><td>203.0.113.1</td></tr>
+        <tr><td>WAN2 (4G)</td><td>Tous</td><td>VMnet3 · ZT VLAN 20</td><td>198.51.100.0/24</td><td>198.51.100.1</td></tr>
+        <tr><td>Attaquant</td><td>Externe</td><td>VMnet4</td><td>192.0.2.0/24</td><td>192.0.2.1</td></tr>
+        <tr class="new"><td>Transit FG-HQ ↔ FW-HQ</td><td>Siège</td><td>VMnet19 (à confirmer)</td><td>10.1.0.0/29</td><td>10.1.0.1 (FG-HQ)</td></tr>
+        <tr><td>LAN utilisateurs</td><td>Siège</td><td>VMnet10</td><td>10.1.10.0/24</td><td>10.1.10.1 (VIP FW-HQ)</td></tr>
+        <tr><td>Serveurs</td><td>Siège</td><td>VMnet11</td><td>10.1.20.0/24</td><td>10.1.20.1 (VIP FW-HQ)</td></tr>
+        <tr><td>DMZ</td><td>Siège</td><td>VMnet12</td><td>10.1.30.0/24</td><td>10.1.30.1 (VIP FW-HQ)</td></tr>
+        <tr class="new"><td>pfsync HA (FW-HQ)</td><td>Siège</td><td>VMnet13</td><td>172.16.255.0/29</td><td>aucune</td></tr>
+        <tr><td>LAN utilisateurs</td><td>Agence 1</td><td>VMnet14</td><td>10.2.10.0/24</td><td>10.2.10.1</td></tr>
+        <tr><td>LAN utilisateurs</td><td>Agence 2</td><td>vmbr2</td><td>10.3.10.0/24</td><td>10.3.10.1</td></tr>
+        <tr><td>Serveurs</td><td>Agence 2</td><td>vmbr3</td><td>10.3.20.0/24</td><td>10.3.20.1</td></tr>
+        <tr><td>Administration</td><td>Tous</td><td>VMnet1</td><td>10.99.0.0/24</td><td>10.99.0.1</td></tr>
+        <tr><td>VPC cloud</td><td>Cloud</td><td>fournisseur</td><td>10.10.1.0/24</td><td>passerelle VPC</td></tr>
+      </table>
+
+      <h3 style="color:#7b3fa6;margin-top:4mm">Tunnels IPsec</h3>
+      <table>
+        <tr><th style="background:#7b3fa6">Tunnel</th><th style="background:#7b3fa6">Transit WAN1</th><th style="background:#7b3fa6">Transit WAN2</th></tr>
+        <tr><td>Siège (FG-HQ) - Agence 1</td><td>10.255.1.0/30</td><td>10.255.1.4/30</td></tr>
+        <tr><td>Siège (FG-HQ) - Agence 2</td><td>10.255.2.0/30</td><td>10.255.2.4/30</td></tr>
+        <tr><td>Siège (FG-HQ) - Cloud</td><td>10.255.3.0/30</td><td>-</td></tr>
+      </table>
+    </div>
+
+    <div style="flex:1.05">
+      <h3 style="color:#5b8c34">Équipements et serveurs</h3>
+      <table>
+        <tr><th style="background:#5b8c34">Machine</th><th style="background:#5b8c34">Site</th><th style="background:#5b8c34">Adresse IP</th><th style="background:#5b8c34">Rôle</th></tr>
+        <tr class="new"><td>FG-HQ</td><td>Siège</td><td>WAN .10 - transit 10.1.0.1</td><td>Pare-feu périphérie (hub IPsec, SD-WAN)</td></tr>
+        <tr class="new"><td>FW-HQ-01 / 02</td><td>Siège</td><td>transit .2 / .3 - admin .11 / .12 - VIP .1</td><td>Pare-feu interne HA (OPNsense)</td></tr>
+        <tr><td>SRV-AD</td><td>Siège</td><td>10.1.20.10</td><td>AD, DNS, DHCP</td></tr>
+        <tr><td>SRV-WAZUH</td><td>Siège</td><td>10.1.20.20</td><td>SIEM</td></tr>
+        <tr><td>SRV-WEB-DMZ</td><td>Siège</td><td>10.1.30.10</td><td>Serveur web</td></tr>
+        <tr><td>PC-HQ</td><td>Siège</td><td>10.1.10.100 (DHCP)</td><td>Poste</td></tr>
+        <tr><td>FG-A1</td><td>Agence 1</td><td>WAN .20 - LAN 10.2.10.1</td><td>Pare-feu SD-WAN (admin via INET-RTR)</td></tr>
+        <tr><td>PC-A1</td><td>Agence 1</td><td>10.2.10.100 (DHCP)</td><td>Poste</td></tr>
+        <tr><td>OPNsense</td><td>Agence 2</td><td>WAN .30 - admin 10.99.0.31</td><td>Pare-feu + Suricata</td></tr>
+        <tr><td>PVE (Proxmox)</td><td>Agence 2</td><td>10.99.0.30</td><td>Hyperviseur</td></tr>
+        <tr><td>LXC-WEB</td><td>Agence 2</td><td>10.3.20.10</td><td>Serveur web</td></tr>
+        <tr><td>LXC-DNS</td><td>Agence 2</td><td>10.3.20.11</td><td>DNS + agent Wazuh</td></tr>
+        <tr><td>PC-A2</td><td>Agence 2</td><td>10.3.10.100 (DHCP)</td><td>Poste</td></tr>
+        <tr><td>GW-CLOUD</td><td>Cloud</td><td>10.10.1.4</td><td>Passerelle VPN</td></tr>
+        <tr><td>VM-CLOUD-WEB</td><td>Cloud</td><td>10.10.1.10</td><td>Appli web + WAF</td></tr>
+        <tr><td>KALI</td><td>Attaquant</td><td>192.0.2.100</td><td>Tests d'intrusion</td></tr>
+        <tr><td>INET-RTR (routeur Internet)</td><td>Internet</td><td>.1 sur WAN1, WAN2, attaquant</td><td>Simule Internet, NTP du lab</td></tr>
+        <tr><td>ZT-BRIDGE</td><td>Siège</td><td>aucune sur WAN (pont L2)</td><td>Prolonge WAN1 / WAN2</td></tr>
+      </table>
+      <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4, numéro du VMnet de transit.</p>
+    </div>
+  </div>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 5</span></footer>
+</section>
+
+</body>
+</html>
