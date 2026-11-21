@@ -6,7 +6,7 @@ Internet router (203.0.113.1) on Machine 2 through ZeroTier.
 
 Format of each task: **What → How → Why → Done when**.
 Tick the boxes as you go and push this file to Git at the end of each day.
-Ask Claude Code for the detailed commands of any step: *"I'm Niama, Member 1. Help me with task X of docs/week1-member1-niama.md."*
+Need help on a step? Ask Claude (free chat at claude.ai is enough) or Meriem: paste the task and any error message.
 
 **RAM budget on Machine 1:** FG-HQ-01 2 GB · FG-HQ-02 2 GB · SRV-AD 3 GB · SRV-WAZUH 4–6 GB · SRV-WEB-DMZ 0.5–1 GB · PC-HQ 1 GB · bridge VM 0.5 GB ≈ **14 GB**.
 You won't need everything running at the same time this week.
@@ -22,21 +22,23 @@ You won't need everything running at the same time this week.
   - Note: you **don't** need to turn off Hyper-V (no Proxmox on your machine).
 
 - [ ] **2. Get the tools**
-  - How: install VMware Workstation Pro (free, Broadcom account), Git, GitHub CLI (`gh auth login`), Claude Code. Accept Meriem's GitHub invitation, then `gh repo clone meriembarhi/projet-sdwan`.
-  - Why: VMware runs the lab; Git is how you two share configs and docs; Claude Code reads `CLAUDE.md` to help you.
-  - Done when: `claude` opens in the cloned folder and summarises the project correctly.
+  - How: install VMware Workstation Pro (free, Broadcom account), Git, GitHub CLI (`gh auth login`). Accept Meriem's GitHub invitation, then `gh repo clone meriembarhi/projet-sdwan`.
+  - Why: VMware runs the lab; Git is how you two share configs and docs.
+  - Done when: the repo is cloned on your PC and you can open `docs/week1-member1-niama.md`.
+  - Optional: Claude Code (paid plan) can read `CLAUDE.md` and generate configs for you. Not required — the free claude.ai chat is enough for questions.
 
 - [ ] **3. Create the accounts**
   - How: Fortinet support account (support.fortinet.com); join Meriem's ZeroTier networks later (she shares the network IDs).
   - Why: the Fortinet account gives the FortiGate-VM image **and** the licence.
 
 - [ ] **4. Download the images (outside the Git folder, e.g. `D:\ISO` or `C:\ISO`)**
-  - FortiGate-VM **7.4.x** for VMware (Fortinet portal → Support → VM Images → FortiGate → VMware ESXi/Workstation)
+  - FortiGate-VM **7.4.13** for VMware: file **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware"). Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi (the *Firmware Images* page needs a paid contract).
   - Windows Server (evaluation, Microsoft Evaluation Center)
   - Wazuh OVA (official Wazuh documentation → Virtual Machine OVA)
   - Debian 12 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
   - A light client for PC-HQ (Debian/Ubuntu desktop or Windows 10/11 eval)
-  - Why 7.4.x: SSL VPN tunnel mode (required, EF10) is removed in later versions.
+  - Why 7.4: SSL VPN tunnel mode (required, EF10) is removed in 7.6.3+ (and missing on 2 GB VMs from 7.6.0) and in 8.0. Don't take 7.6.x or 8.0.x even if they are listed first.
+  - Meriem uses the **same file (7.4.13, build 2933)**: same version on both sides avoids IPsec / SD-WAN surprises. Don't take the `FFW_` files (FortiFirewall) or the `.out` "Upgrade" files.
 
 ---
 
@@ -65,7 +67,8 @@ You won't need everything running at the same time this week.
 
 - [ ] **7. Activate the licence and check its limits — IMPORTANT**
   - How: the FortiGate needs Internet access to activate. Until the ZeroTier link to Meriem's router works, temporarily switch port1 to VMware's **NAT** network, set `port1` to DHCP, run `execute vm-license` or log in with your FortiCare account as prompted, then run `get system status`.
-  - Why: the free trial licence is very limited (few interfaces/policies/routes, weak crypto) and is **one per Fortinet account**. HA needs **two** licensed FortiGates. This is the project's biggest risk (§14).
+  - Why: the free licence never expires but is very limited: **1 per Fortinet account, 1 CPU / 2 GB, max 3 interfaces, 3 firewall policies and 3 routes, low encryption only, no FortiGuard updates** (IPS/AV/web filter signatures). FG-HQ-01 needs 7 interfaces and many policies, and HA needs **two** licensed FortiGates — impossible with the free licence. This is the project's biggest risk (§14).
+  - Action this week: ask the supervisor whether the school (uit.ac.ma) can provide **academic FortiGate-VM licences** (Fortinet Academic Partner Program). Use your university email for the Fortinet account.
   - Done when: `docs/decisions.md` lists exactly what the licence allows (number of interfaces, policies, HA, SD-WAN, VPN). If HA or 7 interfaces are impossible, tell your supervisor **this week** and ask for an academic licence.
 
 ---
@@ -116,7 +119,7 @@ You won't need everything running at the same time this week.
   - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
 
 - [ ] **9. ZeroTier bridge VM**
-  - How: small Debian VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Claude Code can write the config.
+  - How: small Debian VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
   - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
   - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
 
@@ -173,7 +176,7 @@ You won't need everything running at the same time this week.
 
 ---
 
-## Concepts to learn this week (≈ 1 h/day, ask Claude Code to explain with your own addresses)
+## Concepts to learn this week (≈ 1 h/day, ask Claude to explain them with your own addresses)
 - What a VMnet (virtual switch) is; host-only vs NAT vs bridged
 - FortiGate basics: interfaces, `allowaccess`, static routes, firewall policies, default deny
 - Active Directory, DNS, DHCP, DHCP relay
