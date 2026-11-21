@@ -111,11 +111,24 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 ## D023 — 2026-11-21 — FortiGate DHCP server: vci-match disabled
 - **Decision:** every FortiGate DHCP server has `vci-match disable`, otherwise only Fortinet devices get leases.
 
-## D024 — 2026-11-21 — Debian VMs: standard user `admin`
+## D024 — 2026-11-21 — Debian VMs: standard user `admin` — *superseded by D027 (`labadmin`)*
 - **Decision:** the standard user account on every new Debian lab VM, on both machines, is **`admin`** (with sudo, root disabled). INET-RTR keeps `meriem` (installed before this rule). If the Debian installer refuses `admin`, use `labadmin` and update this decision. Full standard: `docs/debian-standard.md`.
 
 ## D025 — 2026-11-21 — Lab passwords in C:\ISO\lab-passwords.txt (refines D016)
 - **Decision:** lab passwords are stored locally in **`C:\ISO\lab-passwords.txt`** (outside Git), never in the repo — no password, hash, Fortinet account password or private key in any committed file. D016 rules still apply (not equal to the username, not in the T7 wordlist).
+
+## D026 — 2026-11-21 — FortiGate EVAL licence "Invalid" = all forwarded traffic dropped (troubleshooting rule)
+- **Context:** on FG-A1 the free EVAL licence became **"Invalid"** when it could not reach FortiGuard. In that state the FortiGate **silently drops ALL forwarded traffic**: `diagnose debug flow` stops right after "find a route", with no policy match or deny message. Local traffic (ping from the FortiGate itself) can still work, which hides the cause.
+- **Decision (first check whenever forwarded traffic fails on a FortiGate):**
+  1. `get system status | grep -i license` → must be **Valid**.
+  2. If not: re-enter `vm-license-options`, then run `execute vm-license`; check again with `get system status`.
+  3. Make sure the FortiGate can reach FortiGuard: default route via 203.0.113.1, DNS 8.8.8.8 / 1.1.1.1 cleartext (D020), INET-RTR NAT up.
+- **Consequences:** applies to every FortiGate on the free licence (FG-A1, FG-HQ-01, FG-HQ-02). Before tests T1–T4 and the demo, check the licence status first. Once ZeroTier carries WAN1/WAN2, the HQ FortiGates also need Internet through INET-RTR to keep the licence valid.
+
+## D027 — 2026-11-21 — Debian VMs: standard user `labadmin` (supersedes D024)
+- **Context:** the Debian 13 installer refuses `admin` as a user name (reserved).
+- **Decision:** the standard user on every new Debian lab VM, on both machines, is **`labadmin`** (with sudo, root disabled). INET-RTR keeps `meriem`. FortiGates keep their own `admin` account (not a Debian user). Full standard: `docs/debian-standard.md`.
+- **Consequences:** PC-A1 uses `labadmin`; ZT-BRIDGE, SRV-WEB-DMZ and any later Debian VM/LXC follow the same rule.
 
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.

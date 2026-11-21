@@ -83,8 +83,8 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - Why: addresses from §8.2; the branch has its own DHCP (EF11). No admin port with the free licence (3 interfaces): administration by SSH only from INET-RTR (trusthost 203.0.113.1/32, D021) — `ssh fg-a1` from Windows. FortiGates use timezone UTC (D018). SD-WAN with the 2 links comes in week 2.
   - Done when: `ssh fg-a1` works from Windows; `execute ping 203.0.113.1`, `8.8.8.8` and `google.com` answer; config saved in `machine2/fg-a1/`. ✅
 
-- [ ] **10. PC-A1 (minimal Linux)** — 🔄 installing
-  - How: Debian 13 netinst without desktop (`docs/debian-standard.md`, user `admin`), 1 vCPU, 1 GB for the install (512 MB afterwards is enough), 8 GB disk, one adapter on VMnet14, DHCP from FG-A1, timezone Africa/Casablanca. FG-A1 policy `LAN-to-WAN-temp` (port3 → port1, NAT) already allows Internet access.
+- [x] **10. PC-A1 (minimal Linux)** — done 2026-11-21: 10.2.10.101 by DHCP, SSH, Internet, NTP 203.0.113.1
+  - How: Debian 13 netinst without desktop (`docs/debian-standard.md`, user `labadmin`), 1 vCPU, 1 GB for the install (512 MB afterwards is enough), 8 GB disk, one adapter on VMnet14, DHCP from FG-A1, timezone Africa/Casablanca. FG-A1 policy `LAN-to-WAN-temp` (port3 → port1, NAT) already allows Internet access.
   - Why: a test user for branch 1, without the 20 GB of a Windows VM.
   - Done when: PC-A1 gets 10.2.10.1xx and pings 10.2.10.1 and 203.0.113.1.
 

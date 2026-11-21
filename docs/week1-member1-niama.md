@@ -137,7 +137,7 @@ You won't need everything running at the same time this week.
   - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
 
 - [ ] **9. ZeroTier bridge VM**
-  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `admin`; 1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
+  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `labadmin`; 1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
   - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
   - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
 
@@ -174,7 +174,7 @@ You won't need everything running at the same time this week.
   - Done when: the Wazuh dashboard opens from PC-HQ or SRV-AD (`https://10.1.20.20`).
 
 - [ ] **13. SRV-WEB-DMZ and PC-HQ**
-  - How: SRV-WEB-DMZ = minimal Debian 13 on VMnet12 (`docs/debian-standard.md`, user `admin`, timezone Africa/Casablanca), IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
+  - How: SRV-WEB-DMZ = minimal Debian 13 on VMnet12 (`docs/debian-standard.md`, user `labadmin`, timezone Africa/Casablanca), IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
   - Why: the DMZ server is what Internet users (and Kali) will reach in later weeks; PC-HQ is your test user.
   - Done when: PC-HQ has a 10.1.10.x address and pings 10.1.10.1.
 

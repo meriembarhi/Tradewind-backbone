@@ -31,7 +31,7 @@ Boot menu: choose **Install** (text mode).
 | Hostname | device name in lowercase (e.g. `inet-rtr`, `srv-web-dmz`) |
 | Domain name | **empty** |
 | Root password | **empty** (root disabled, the user gets `sudo`) |
-| User | full name and login = **`admin`** (same neutral admin account on every lab VM, both machines) |
+| User | full name and login = **`labadmin`** (same neutral admin account on every lab VM, both machines; the Debian installer refuses `admin`) |
 | User password | lab password: not equal to the login, not in the T7 wordlist; saved in `C:\ISO\lab-passwords.txt` |
 | Partitioning | Guided – use entire disk → the only disk → All files in one partition → Finish → **Yes** |
 | Scan another media | No |
@@ -70,7 +70,7 @@ chronyc sources
 - Check with `ip -br addr` and a `ping` to the gateway.
 
 ## 7. Administration
-- From Windows PowerShell (copy/paste works there): `ssh admin@<IP of the VM>`.
+- From Windows PowerShell (copy/paste works there): `ssh labadmin@<IP of the VM>`.
 - Exception: INET-RTR was installed before this rule with the user `meriem` (kept as is).
 - Never enable password SSH access on an address reachable from Kali unless the test requires it.
 
@@ -83,7 +83,7 @@ chronyc sources
 
 ## Checklist for any new Debian VM
 - [ ] Created from `debian-13.7.0-amd64-netinst.iso`, sound card and printer removed, cards in the plan's order
-- [ ] Hostname = device name in lowercase, user = `admin`, root password empty, no desktop, SSH server
+- [ ] Hostname = device name in lowercase, user = `labadmin`, root password empty, no desktop, SSH server
 - [ ] `chrony tcpdump curl` installed, time zone Africa/Casablanca
 - [ ] Cards identified with `ip -br link` + MAC
 - [ ] NTP configured (section 5)

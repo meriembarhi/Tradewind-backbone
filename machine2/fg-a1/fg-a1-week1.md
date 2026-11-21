@@ -151,6 +151,13 @@ diagnose sys ntp status       # synchronised to 203.0.113.1
 ```
 Still to test with PC-A1 (task 10): lease in 10.2.10.100–200, ping 10.2.10.1 and 203.0.113.1, Internet through `LAN-to-WAN-temp`.
 
+## Troubleshooting — licence "Invalid" (D026)
+If forwarded traffic (e.g. PC-A1 → Internet) suddenly stops while `execute ping` from FG-A1 still works, and `diagnose debug flow` stops right after "find a route":
+```
+get system status | grep -i license     # must be Valid
+```
+If it is not Valid: re-enter `vm-license-options`, run `execute vm-license`, then check `get system status` again. FG-A1 must reach FortiGuard (route via 203.0.113.1, DNS cleartext, INET-RTR NAT up).
+
 ## Rollback
 - Revert the VM to snapshot "base-ok", or remove one item, e.g. `config firewall policy` → `delete 1`; `config system admin` → `edit admin` → `unset trusthost1`.
 - Back up before changes: `execute backup config ...` to a file **outside the repo** (full backups contain password hashes; `.gitignore` excludes `*-backup-*.conf`).

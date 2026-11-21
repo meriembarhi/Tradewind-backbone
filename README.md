@@ -44,7 +44,7 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 | File | Content |
 |---|---|
 | [docs/setup-nested-virtualization.md](docs/setup-nested-virtualization.md) | Enable nested virtualization on Windows ("Lab" boot entry without Hyper-V) for Proxmox inside VMware — Machine 2 only |
-| [docs/debian-standard.md](docs/debian-standard.md) | Common install standard for every Debian 13 VM (user `admin`, time zone, NTP, checklist) — both machines |
+| [docs/debian-standard.md](docs/debian-standard.md) | Common install standard for every Debian 13 VM (user `labadmin`, time zone, NTP, checklist) — both machines |
 ## Secrets
 
 Never commit real secrets. Use placeholders such as `<PSK_HQ_A1_WAN1>`; real values live in a local `.env` (git-ignored).

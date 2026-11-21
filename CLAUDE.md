@@ -25,7 +25,10 @@ Build and prove a resilient, secure, monitored hybrid WAN:
   203.0.113.1 (D013); English UI recommended.
 - FortiGates: stay on 7.4.13 build 2933 with auto-firmware-upgrade disabled (D019); DNS 8.8.8.8 / 1.1.1.1 cleartext (D020);
   DHCP servers with vci-match disabled (D023); console keyboard = US layout (D022).
-- Debian VMs: standard user `admin` on every new VM, both machines (INET-RTR keeps `meriem`) — D024, `docs/debian-standard.md`.
+- Debian VMs: standard user `labadmin` on every new VM, both machines (the installer refuses `admin`; INET-RTR keeps
+  `meriem`) — D027, `docs/debian-standard.md`.
+- FortiGate troubleshooting: if forwarded traffic is silently dropped, first check `get system status | grep -i license`
+  (EVAL licence "Invalid" when FortiGuard is unreachable → re-enter vm-license-options, `execute vm-license`) — D026.
 - FortiOS: stay on 7.4.x (SSL VPN tunnel mode removed from 7.6.3)
 - FortiGate trial licence is very limited (few interfaces/policies/routes, weak crypto). If a command fails
   because of licence limits, say so explicitly and propose a workaround; an academic licence is being requested.

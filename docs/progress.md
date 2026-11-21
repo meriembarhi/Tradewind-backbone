@@ -53,6 +53,13 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-11-21 (night) — Meriem: PC-A1 done, licence troubleshooting
+- **Done:**
+  - Task 10 ✅ PC-A1: Debian 13, 1 vCPU, 8 GB disk, one NIC on VMnet14 only, user `labadmin` (D027). DHCP lease **10.2.10.101** from FG-A1, SSH active, Internet via FG-A1 (`LAN-to-WAN-temp`) then INET-RTR. NTP: 203.0.113.1 selected; timezone Africa/Casablanca; console keyboard switched to US.
+  - FG-A1 EVAL licence went **"Invalid"** (could not reach FortiGuard) and silently dropped all forwarded traffic; fixed by re-entering `vm-license-options` and running `execute vm-license` (D026).
+- **Next this week:** task 3 (ZeroTier account), task 7 (ZeroTier with Niama), tasks 11–16 (Proxmox, OPNsense, LXC, Kali VM, milestone, end of week).
+- **Blockers:** free licence limits (3 policies / 3 routes) for week 2; the licence must reach FortiGuard to stay valid (D026).
+
 ## 2026-11-21 (evening) — Meriem: INET-RTR done, FG-A1 configured · Niama: FG-HQ-01 imported
 Tasks refer to the week-1 plans. No password in the repo (D025).
 
@@ -62,7 +69,7 @@ Tasks refer to the week-1 plans. No password in the repo (D025).
   - Admin access: SSH key (ed25519) from the Windows host to INET-RTR; `~/.ssh/config` shortcuts `inet-rtr` (192.168.87.129, user `meriem`) and `fg-a1` (203.0.113.20, user `admin`, ProxyJump `inet-rtr`).
   - Task 8 ✅ FG-A1 imported from `FortiGate-VM64.ovf` (FortiOS 7.4.13 build 2933), 1 vCPU, 2 GB, exactly 3 NICs: port1 = VMnet2, port2 = VMnet3, port3 = VMnet14 (NICs 4–10 removed: licence limit, D021). Free permanent EVAL licence activated with Meriem's Fortinet account: Model EVAL, 1 CPU, 2 GB, max 3 interfaces / 3 policies / 3 routes, low encryption only, no FortiGuard.
   - Task 9 ✅ FG-A1 configured (details and CLI: `machine2/fg-a1/fg-a1-week1.md`): port1 203.0.113.20/24 (ping ssh), port2 198.51.100.20/24 (ping), port3 10.2.10.1/24 (ping); default route via 203.0.113.1 on port1; DNS 8.8.8.8 / 1.1.1.1 cleartext (D020); auto-firmware-upgrade disabled (D019); timezone UTC (D018); NTP 203.0.113.1 (synchronised, offset ~9 ms); admintimeout 30; DHCP on port3 10.2.10.100–200 with vci-match disabled (D023); policy 1 `LAN-to-WAN-temp` (port3 → port1, ALL, NAT — temporary, replaced in week 3); admin trusthost 203.0.113.1/32 (D021). Tested: ping 203.0.113.1, 198.51.100.1, 8.8.8.8, google.com. Snapshot "base-ok". Licence use: 3/3 interfaces, 1/3 policies, 1/3 routes.
-  - Task 10 🔄 PC-A1 being installed: Debian 13 netinst, 1 vCPU, 1 GB (for the install), 8 GB disk, one NIC on VMnet14, DHCP from FG-A1, user `admin` (D024).
+  - Task 10 🔄 PC-A1 being installed (finished later the same day — see the "night" entry).
 - **Next this week:** finish task 10; task 3 (ZeroTier account); task 7 (ZeroTier with Niama); tasks 11–16 (Proxmox, OPNsense, LXC, Kali VM, milestone, end of week).
 - **Blockers:** free licence = 3 policies / 3 routes — SD-WAN and IPsec in week 2 need more (academic licence requested).
 
