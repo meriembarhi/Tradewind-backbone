@@ -24,14 +24,26 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 - Zero budget: cloud free tier only, delete cloud resources after the demo.
 
 ## 3. Two machines, two members (split by site)
-| | Machine 1 — Member 1 | Machine 2 — Member 2 |
+| | Machine 1 — Member 1: **Niama** | Machine 2 — Member 2: **Meriem** (GitHub `meriembarhi`) |
 |---|---|---|
 | Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
-| VMs | FG-HQ-01, FG-HQ-02, SRV-AD, SRV-WAZUH, SRV-WEB-DMZ, PC-HQ | INET router (Linux), FG-A1, PC-A1, Proxmox (OPNsense, LXC-WEB, LXC-DNS, PC-A2), Kali |
+| VMs | FG-HQ-01, FG-HQ-02, SRV-AD (full VM, Windows Server eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (Linux VM, also runs Docker → **KALI container**), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
   bridges eth0/eth1 to the ZeroTier networks). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
 - Each member owns the VMs on their machine. Learning is shared by pairing, cross-testing and explain-back.
+- **Machine 2 uses containers where possible** (disk is short). Addresses are unchanged (section 4):
+  - KALI = Docker container inside the INET router VM, macvlan on `eth2` (VMnet4), 192.0.2.100, gw 192.0.2.1
+    (`machine2/inet-router/kali/`). 192.0.2.1 sits on a macvlan shim `atk0` over `eth2` so host and container can talk.
+  - PC-A2 = LXC in Proxmox on vmbr2 (DHCP 10.3.10.0/24). PC-A1 = minimal Linux VM (Debian/Alpine, no desktop).
+  - Docker is **never** installed on Windows (Docker Desktop uses WSL2/Hyper-V and breaks nested virtualization);
+    it runs only inside Linux VMs, with `"iptables": false` on the INET router.
+- **Nested virtualization:** only Machine 2 needs it (Proxmox inside VMware). Meriem boots the "Lab" Windows entry
+  without the hypervisor — guide: `docs/setup-nested-virtualization.md`. Machine 1 does not need it.
+- **Machine 2 disk budget:** target about **25–30 GB on C:**, using thin-provisioned (growable) disks. Rough estimate:
+  INET router + Docker + KALI about 6 GB, FG-A1 about 3 GB, PC-A1 about 3 GB, Proxmox VM with OPNsense + 3 LXC about 15 GB.
+  ISOs, images and backups go on the external disk **D:**, never on C: and never in the Git repo.
+- Machine 1 (Niama) keeps full VMs for SRV-AD and SRV-WAZUH; budget about 150 GB free disk.
 - Always ask which machine/member the user is before giving device-specific steps if unclear.
 
 ## 4. Addressing (logic 10.<site>.<segment>.0/24 ; 1=HQ, 2=Branch1, 3=Branch2, 10=cloud, 99=admin)

@@ -13,11 +13,18 @@ Platforms: VMware Workstation + Proxmox VE, FortiGate-VM (FortiOS 7.4.x), OPNsen
 
 Full specification and rules: [CLAUDE.md](CLAUDE.md).
 
+## Team
+
+| Member | Machine | Scope |
+|---|---|---|
+| **Member 1 — Niama** | Machine 1 | HQ: FortiGate HA cluster, central security, SOC (Wazuh) |
+| **Member 2 — Meriem** ([@meriembarhi](https://github.com/meriembarhi)) | Machine 2 | Simulated Internet, Branch 1, Branch 2 (Proxmox/OPNsense), Cloud, Attacker (KALI container) |
+
 ## Repo layout
 
 ```
-machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ srv-web-dmz/ zerotier-bridge/   (Member 1)
-machine2/   inet-router/ fg-a1/ opnsense/ proxmox-lxc/ kali/                 (Member 2)
+machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ srv-web-dmz/ zerotier-bridge/   (Member 1 — Niama)
+machine2/   inet-router/ (incl. kali/ container) fg-a1/ opnsense/ proxmox-lxc/ kali/   (Member 2 — Meriem)
 cloud/      VPC, VM, WAF, tunnel
 shared/     tunnel-sheets/ — one parameter sheet per IPsec tunnel
 tests/      T1..T10 scripts, results, screenshots
@@ -31,6 +38,13 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 | [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
 | [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Full plan: work split, logical steps, remote work (ZeroTier), coordination, tests, risks |
+
+## Guides
+
+| File | Content |
+|---|---|
+| [docs/setup-nested-virtualization.md](docs/setup-nested-virtualization.md) | Enable nested virtualization on Windows ("Lab" boot entry without Hyper-V) for Proxmox inside VMware — Machine 2 only |
+| [machine2/inet-router/kali/README.md](machine2/inet-router/kali/README.md) | Run KALI as a Docker container inside the INET router (macvlan on eth2, 192.0.2.100) |
 
 ## Secrets
 

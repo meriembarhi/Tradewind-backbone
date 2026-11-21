@@ -22,8 +22,30 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 ## D005 — 2026-11-21 — One parameter sheet per IPsec tunnel
 - **Decision:** 5 tunnels (HQ–A1 WAN1/WAN2, HQ–B2 WAN1/WAN2, HQ–Cloud), one sheet each in `shared/tunnel-sheets/`. Both members review a sheet before configuring either end.
 
+## D006 — 2026-11-21 — Roles: Niama = Member 1, Meriem = Member 2
+- **Decision:** Niama is **Member 1** (Machine 1: HQ, HA, central security, SOC). Meriem (GitHub `meriembarhi`) is **Member 2** (Machine 2: simulated Internet, Branch 1, Branch 2, Cloud, Attacker).
+- **Reason:** Machine 2 needs less disk, and Meriem's PC already has nested virtualization ready. Niama's PC has more free disk for Windows Server + Wazuh.
+
+## D007 — 2026-11-21 — Machine 2 uses containers where possible (disk budget)
+- **Context:** Meriem's PC has about 55 GB free on C:.
+- **Decision:** all addresses stay exactly as in CLAUDE.md.
+  - **KALI** is a Docker container *inside the INET router VM*, on a macvlan network attached to `eth2` (VMnet4), IP `192.0.2.100`, gateway `192.0.2.1`. There is no separate Kali VM.
+  - **PC-A2** is an LXC container in Proxmox on `vmbr2` (DHCP in `10.3.10.0/24`), like LXC-WEB and LXC-DNS.
+  - **PC-A1** is a minimal Linux VM (Debian or Alpine, no desktop), not Windows.
+  - **Docker is never installed on Windows.** Docker Desktop uses WSL2/Hyper-V and breaks nested virtualization, so Docker runs only inside Linux VMs.
+  - **ISOs, images and backups go on the external disk D:**, never on C: and never in the Git repo.
+- **Implementation notes** (see `machine2/inet-router/kali/README.md`):
+  - A macvlan container cannot reach its parent interface's own IP. So `192.0.2.1` is carried by a macvlan "shim" interface (`atk0`) on top of `eth2` instead of by `eth2` itself. The address does not change.
+  - Docker runs with `"iptables": false` so it does not set the FORWARD policy to DROP and break the INET router's routing.
+- **Target:** Machine 2 uses about 25–30 GB on C:.
+
+## D008 — 2026-11-21 — Nested virtualization only on Machine 2
+- **Decision:** only Machine 2 (Proxmox inside VMware) needs nested virtualization. Meriem uses a **"Lab" Windows boot entry** without the hypervisor (Method A in `docs/setup-nested-virtualization.md`). Niama (Member 1) does not need it.
+
+## D009 — 2026-11-21 — Machine 1 keeps full VMs for SRV-AD and SRV-WAZUH
+- **Decision:** SRV-AD is a full Windows Server (eval) VM. SRV-WAZUH is a full VM from the **official Wazuh OVA**. Neither is containerised.
+
 ## Open decisions
-- Member 1 / Member 2 assignment.
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
 - OPNsense WAN2 (198.51.100.30): use it or not (needed for HQ–B2 WAN2 tunnel). The architecture PDF and the scenario use it.

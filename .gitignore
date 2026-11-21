@@ -36,6 +36,9 @@ VMs/
 *.vmwarevm/
 Virtual Machines/
 
+# Attack output from the KALI container (copy evidence to tests/ instead)
+machine2/inet-router/kali/results/
+
 # Packet captures (can be large / sensitive)
 *.pcap
 *.pcapng

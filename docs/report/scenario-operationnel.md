@@ -80,8 +80,8 @@ There is **no branch-to-branch tunnel**. All inter-site traffic passes through t
 
 ### 1.5 The people in the story (all fictional)
 
-- **Meriem** — network engineer, owns Machine 1 (Membre 1): Siège, HA, SOC.
-- **Niama** — network engineer, owns Machine 2 (Membre 2): Internet router, agences, cloud and the red-team VM.
+- **Niama** — network engineer, owns Machine 1 (Membre 1): Siège, HA, SOC.
+- **Meriem** — network engineer, owns Machine 2 (Membre 2): Internet router, agences, cloud and the red-team `KALI` container.
 - **Sofia** — SOC analyst on the Wazuh dashboard.
 - **Marc** — dispatcher at Agence 1 (VoIP user).
 - **Claire** — the finance controller, travelling for work (SSL VPN user).
@@ -95,7 +95,7 @@ There is **no branch-to-branch tunnel**. All inter-site traffic passes through t
 
 ### 07:45 — Morning health check (**T1**)
 
-Before staff arrive, Meriem runs the morning checklist from the admin network:
+Before staff arrive, Niama runs the morning checklist from the admin network:
 
 ```
 # FG-HQ (cluster primary), from 10.99.0.0/24
@@ -109,7 +109,7 @@ All **five tunnels** show `up`:
 - HQ–A2 on `10.255.2.0/30` and `10.255.2.4/30`
 - HQ–Cloud on `10.255.3.0/30`
 
-On Machine 2, Niama confirms the other ends:
+On Machine 2, Meriem confirms the other ends:
 - `FG-A1`: `get vpn ipsec tunnel summary`.
 - `OPNsense`: VPN → IPsec → Status Overview shows both phase-1 and phase-2 entries established.
 - `GW-CLOUD`: its tunnel status shows `10.255.3.0/30` up.
@@ -135,7 +135,7 @@ Because the tunnel crosses NAT, NAT-T (UDP 4500) carries it.
 
 ### 10:05 — The fibre goes bad: link degradation (**T3**)
 
-A fibre provider has trouble in the region. Niama simulates it on the Linux Internet router, on the WAN1 side:
+A fibre provider has trouble in the region. Meriem simulates it on the Linux Internet router, on the WAN1 side:
 
 ```bash
 # Internet router (Machine 2) — degrade WAN1 only
@@ -154,11 +154,11 @@ tc qdisc show dev eth0
   diagnose sys sdwan service           # VoIP rule: preferred member = WAN2 tunnel
   ```
 - Marc's call keeps going without a break.
-- At 10:20 Niama removes the degradation (`tc qdisc del dev eth0 root`). SLA recovers and VoIP moves back to WAN1.
+- At 10:20 Meriem removes the degradation (`tc qdisc del dev eth0 root`). SLA recovers and VoIP moves back to WAN1.
 
 ### 11:10 — Fibre cut: SD-WAN failover (**T2**)
 
-A digger cuts the fibre. Niama brings WAN1 down on the router (`ip link set eth0 down`). Meanwhile Marc is on a call and a continuous ping runs from `PC-A1` `10.2.10.100` to `SRV-AD` `10.1.20.10`.
+A digger cuts the fibre. Meriem brings WAN1 down on the router (`ip link set eth0 down`). Meanwhile Marc is on a call and a continuous ping runs from `PC-A1` `10.2.10.100` to `SRV-AD` `10.1.20.10`.
 
 - The SLA probes on the WAN1 tunnel stop getting answers. After the configured fail count (sub-second interval × a few failures), `FG-A1` marks the member **dead**.
 - All rules move to the **WAN2 tunnel** `10.255.1.4/30`. The routes over the dead member are withdrawn. On the hub, `FG-HQ` does the same for its WAN1 members.
@@ -169,13 +169,13 @@ A digger cuts the fibre. Niama brings WAN1 down on the router (`ip link set eth0
 
 ### 13:30 — HQ firewall failure: HA switchover (**T4**)
 
-During lunch, `FG-HQ-01` (active) has a hardware fault. Meriem simulates it by **powering off the `FG-HQ-01` VM**, after taking a snapshot. At the same moment a continuous ping runs from `PC-HQ` `10.1.10.100` to `PC-A1` `10.2.10.100` across the tunnels.
+During lunch, `FG-HQ-01` (active) has a hardware fault. Niama simulates it by **powering off the `FG-HQ-01` VM**, after taking a snapshot. At the same moment a continuous ping runs from `PC-HQ` `10.1.10.100` to `PC-A1` `10.2.10.100` across the tunnels.
 
 1. `FG-HQ-02` stops receiving heartbeats on `port6` (`172.16.255.0/29`, `VMnet13`).
 2. `FG-HQ-02` takes over as primary, keeping the cluster's virtual MACs and IPs: WAN1 `203.0.113.10`, WAN2 `198.51.100.10`, `10.1.10.1`, `10.1.20.1`, `10.1.30.1`.
 3. Because configuration and sessions were synchronised, the IPsec SAs and SD-WAN state are already in place on `FG-HQ-02`.
 
-**Measured:** **≤ 5 lost packets** in the ping (T4). Meriem checks from the admin network on `10.99.0.12`:
+**Measured:** **≤ 5 lost packets** in the ping (T4). Niama checks from the admin network on `10.99.0.12`:
 
 ```
 get system ha status          # FG-HQ-02 = Primary
@@ -187,7 +187,7 @@ When `FG-HQ-01` is powered back on, it rejoins as secondary and resynchronises. 
 
 ### 14:15 — Customer portal check (**T5**)
 
-A customer calls to say the tracking portal is slow. Meriem checks the private path first by opening, from `SRV-AD` `10.1.20.10`, the portal on `VM-CLOUD-WEB` `10.10.1.10` through the HQ–Cloud tunnel `10.255.3.0/30`.
+A customer calls to say the tracking portal is slow. Niama checks the private path first by opening, from `SRV-AD` `10.1.20.10`, the portal on `VM-CLOUD-WEB` `10.10.1.10` through the HQ–Cloud tunnel `10.255.3.0/30`.
 
 ```bash
 curl -I http://10.10.1.10        # HTTP 200 through the tunnel
@@ -240,7 +240,7 @@ diagnose vpn ssl list            # Claire's active SSL VPN session
 
 ### 16:00 — Red-team exercise from `KALI` `192.0.2.100`
 
-Management has ordered a quarterly attack simulation. Niama launches it from `KALI` on `VMnet4`, whose gateway is `192.0.2.1` (Linux router `eth2`). Sofia watches the Wazuh dashboard live.
+Management has ordered a quarterly attack simulation. Meriem launches it from `KALI` on `VMnet4`, whose gateway is `192.0.2.1` (Linux router `eth2`). Sofia watches the Wazuh dashboard live.
 
 #### Attack 1 — Reconnaissance scan (**T6**)
 
@@ -290,7 +290,7 @@ sqlmap -u "http://<CLOUD_PUBLIC_IP>/track?id=1" --batch --level 2
 
 #### Agence 2 view
 
-During the exercise Niama also scans Agence 2's WAN address `203.0.113.30`. **Suricata** on `OPNsense` raises scan alerts, which reach Wazuh over syslog UDP 514. Every site is covered by the same SOC view.
+During the exercise Meriem also scans Agence 2's WAN address `203.0.113.30`. **Suricata** on `OPNsense` raises scan alerts, which reach Wazuh over syslog UDP 514. Every site is covered by the same SOC view.
 
 ### 17:00 — SOC wrap-up
 

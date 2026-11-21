@@ -5,8 +5,28 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 ## Member assignment
 | Machine | Sites | Member |
 |---|---|---|
-| Machine 1 | HQ (hub, HA, central security, SOC) | _TBD_ |
-| Machine 2 | INET, Branch 1, Branch 2, Cloud, Attacker | _TBD_ |
+| Machine 1 | HQ (hub, HA, central security, SOC) | **Niama** (Member 1) |
+| Machine 2 | INET, Branch 1, Branch 2, Cloud, Attacker | **Meriem** (Member 2, `meriembarhi`) |
+
+## Step 0 — Preparation (before W1)
+
+### Meriem — Member 2 (Machine 2)
+- [ ] Free disk space on C: (target: about 25–30 GB available for the Machine 2 VMs, plus margin)
+- [ ] Boot into the **"Lab" Windows entry** (no hypervisor) — `docs/setup-nested-virtualization.md`, Method A
+- [ ] Check **VBS = 0** (`(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus`) and no "hypervisor detected" in `systeminfo`
+- [ ] Install VMware Workstation
+- [ ] Download images to **D:** (never C:, never the repo): FortiGate-VM 7.4.x, Proxmox VE ISO, OPNsense ISO, Debian netinst (INET router, PC-A1)
+- [ ] Create the Fortinet support account
+- [ ] Test one FortiGate-VM and **note the trial licence limits** (interfaces, policies, routes, crypto) in `docs/decisions.md`
+- [ ] Create the ZeroTier account (for the WAN1/WAN2 L2 bridge)
+
+### Niama — Member 1 (Machine 1)
+- [ ] Check RAM and about **150 GB free disk**
+- [ ] Install VMware Workstation
+- [ ] Download: FortiGate-VM 7.4.x, Windows Server eval, Wazuh OVA (official), Debian
+- [ ] Create the Fortinet support account
+- [ ] Test one FortiGate-VM and **note the trial licence limits** in `docs/decisions.md`
+- [ ] Accept the GitHub invitation and clone the repo: `git clone https://github.com/meriembarhi/projet-sdwan.git`
 
 ## Milestones
 | Week | Scope | Milestone | Status |
@@ -31,6 +51,11 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-21 — Roles and Machine 2 container decisions
+- **Done:** roles recorded (Niama = Member 1, Meriem = Member 2); container choices for Machine 2 (KALI in Docker on the INET router, PC-A2 as LXC, PC-A1 minimal Linux); nested-virtualization guide added; `machine2/inet-router/kali/` created; CLAUDE.md section 3 updated; scenario roles swapped to match.
+- **Next:** Step 0 checklists for both members.
+- **Blockers:** Niama has not yet been invited as a GitHub collaborator; FortiGate academic licence pending.
 
 ## 2026-11-21 — Report: operational scenario
 - **Done:** `docs/report/scenario-operationnel.md`: company context, a timeline covering T1–T10 with MITRE mappings, and a verification checklist.
