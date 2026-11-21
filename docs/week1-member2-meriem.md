@@ -10,12 +10,14 @@ Format of each task: **What → How → Why → Done when**.
 Tick the boxes as you go and push this file to Git at the end of each day.
 Ask Claude Code for the detailed commands of any step: *"I'm Meriem, Member 2. Help me with task X of docs/week1-member2-meriem.md."*
 
-**Disk budget on C: ≈ 25–30 GB** · ISOs and backups on **D:** (Toshiba).
+**Disk:** ~106 GB free on C: after cleanup; Machine 2 needs ≈ 25–30 GB (≈ 50 GB with the Kali VM). ISOs in `C:\ISO`.
 **RAM budget:** INET router + Kali container 1 GB · FG-A1 2 GB · PC-A1 0.5 GB · Proxmox 6 GB ≈ **9.5 GB**.
 
 ---
 
 ## Day 1 — Prepare the PC and the accounts
+
+Images go in **`C:\ISO`** (outside the Git repo).
 
 - [ ] **1. Free disk space on C: (target ≥ 40 GB free)**
   - How: Settings → System → Storage → Temporary files; delete old VMs you won't use (old ABbank lab, old pfSense); admin PowerShell: `Dism /Online /Cleanup-Image /StartComponentCleanup`. Check with `Get-PSDrive C`.
@@ -31,8 +33,10 @@ Ask Claude Code for the detailed commands of any step: *"I'm Meriem, Member 2. H
   - Why: Fortinet = FortiGate image + licence for FG-A1. ZeroTier = the link between your machine and Niama's.
 
 - [ ] **4. Download the images to D:\ISO**
-  - FortiGate-VM **7.4.x** for VMware · Debian 12 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
-  - Why: Kali is not needed as a VM (it will be a Docker container), which saves ~20 GB.
+  - FortiGate-VM **7.4.13** for VMware: **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware", Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi). Same file as Niama. Not the `FFW_` files (FortiFirewall) nor the `.out` "Upgrade" files. Unzip it in `C:\ISO\FortiGate-7.4.13`.
+  - Debian 12 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
+  - Why 7.4: SSL VPN (EF10, on FG-HQ) is removed in 7.6.3+ and 8.0; both FortiGates stay on the same version for IPsec / SD-WAN.
+  - Kali: Docker container (task 14), **or** reuse your existing Kali VM now that ~106 GB are free on C: (move it to C:, VMnet4, IP 192.0.2.100). Pick one and record it in `docs/decisions.md`.
 
 ---
 
