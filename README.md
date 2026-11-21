@@ -9,7 +9,7 @@ Project (2 members, 4 weeks): a virtual lab for a fictional company with one hea
 - **SOC:** Wazuh (agents + syslog); attacks from Kali (Nmap, Hydra, sqlmap) must be detected.
 - **Done = tests T1–T10** (tunnels up, failover < 5 s, HA ≤ 5 lost packets, WAF, IPS, Wazuh detection, …).
 
-Platforms: VMware Workstation + Proxmox VE, FortiGate-VM (FortiOS 7.4.x), OPNsense, Wazuh, Kali, Windows Server, Debian/Ubuntu. The two machines share only WAN1/WAN2, extended with ZeroTier (L2 bridge).
+Platforms: VMware Workstation + Proxmox VE, FortiGate-VM (FortiOS 7.4.x), OPNsense, Wazuh, Kali, Windows Server 2022, Debian 13. The two machines share only WAN1/WAN2, extended with ZeroTier (L2 bridge).
 
 Full specification and rules: [CLAUDE.md](CLAUDE.md).
 

@@ -27,7 +27,7 @@ shipments for industrial customers and sells a customer-facing **shipment-tracki
   - The DMZ `10.1.30.0/24` (`VMnet12`), which holds the public corporate website on `SRV-WEB-DMZ` `10.1.30.10`.
   - A small **Debian ZeroTier bridge VM**. It extends `VMnet2` (WAN1) and `VMnet3` (WAN2) to Machine 2.
 - **Machine 2** holds everything else:
-  - The **Linux Internet router**: `eth0` `203.0.113.1` (WAN1 fibre, `VMnet2`), `eth1` `198.51.100.1` (WAN2 4G, `VMnet3`), `eth2` `192.0.2.1` (attacker segment, `VMnet4`) and `eth3` (NAT to the real Internet).
+  - The **Linux Internet router**: `ens33` `203.0.113.1` (WAN1 fibre, `VMnet2`), `ens34` `198.51.100.1` (WAN2 4G, `VMnet3`), `ens35` `192.0.2.1` (attacker segment, `VMnet4`) and `ens36` (NAT to the real Internet).
   - The two agences.
   - `KALI` `192.0.2.100`.
   - Cloud management.
@@ -117,7 +117,7 @@ On Machine 2, Meriem confirms the other ends:
 The HQ–Cloud tunnel takes the longest path:
 1. `FG-HQ` WAN1 `203.0.113.10` over `VMnet2`.
 2. ZeroTier bridge to Machine 2.
-3. Linux router `eth0` → `eth3` NAT.
+3. Linux router `ens33` → `ens36` NAT.
 4. The real Internet.
 5. `GW-CLOUD`.
 
@@ -139,8 +139,8 @@ A fibre provider has trouble in the region. Meriem simulates it on the Linux Int
 
 ```bash
 # Internet router (Machine 2) — degrade WAN1 only
-tc qdisc add dev eth0 root netem delay 180ms 40ms loss 4%
-tc qdisc show dev eth0
+tc qdisc add dev ens33 root netem delay 180ms 40ms loss 4%
+tc qdisc show dev ens33
 ```
 
 - **Detection:** `FG-A1`'s SLA probes run through each tunnel toward the Siège. Latency, jitter and loss on the WAN1 member climb past the VoIP SLA thresholds.
@@ -154,18 +154,18 @@ tc qdisc show dev eth0
   diagnose sys sdwan service           # VoIP rule: preferred member = WAN2 tunnel
   ```
 - Marc's call keeps going without a break.
-- At 10:20 Meriem removes the degradation (`tc qdisc del dev eth0 root`). SLA recovers and VoIP moves back to WAN1.
+- At 10:20 Meriem removes the degradation (`tc qdisc del dev ens33 root`). SLA recovers and VoIP moves back to WAN1.
 
 ### 11:10 — Fibre cut: SD-WAN failover (**T2**)
 
-A digger cuts the fibre. Meriem brings WAN1 down on the router (`ip link set eth0 down`). Meanwhile Marc is on a call and a continuous ping runs from `PC-A1` `10.2.10.100` to `SRV-AD` `10.1.20.10`.
+A digger cuts the fibre. Meriem brings WAN1 down on the router (`ip link set ens33 down`). Meanwhile Marc is on a call and a continuous ping runs from `PC-A1` `10.2.10.100` to `SRV-AD` `10.1.20.10`.
 
 - The SLA probes on the WAN1 tunnel stop getting answers. After the configured fail count (sub-second interval × a few failures), `FG-A1` marks the member **dead**.
 - All rules move to the **WAN2 tunnel** `10.255.1.4/30`. The routes over the dead member are withdrawn. On the hub, `FG-HQ` does the same for its WAN1 members.
 - **Measured:** the ping shows **under 5 seconds** of loss, which meets the T2 target. Marc hears a short glitch, and his call carries on over the 4G link.
 - **Agence 2 behaves the same way:** `OPNsense`'s WAN1 tunnel `10.255.2.0/30` drops, and traffic continues over `10.255.2.4/30` (WAN2 `198.51.100.30`).
 - **Wazuh:** `SRV-WAZUH` receives FortiGate SD-WAN member-state syslog events. Sofia sees the "member dead / member alive" events on her timeline.
-- At 11:25 WAN1 is restored (`ip link set eth0 up`). Traffic returns to the fibre once the member is alive again.
+- At 11:25 WAN1 is restored (`ip link set ens33 up`). Traffic returns to the fibre once the member is alive again.
 
 ### 13:30 — HQ firewall failure: HA switchover (**T4**)
 
@@ -240,7 +240,7 @@ diagnose vpn ssl list            # Claire's active SSL VPN session
 
 ### 16:00 — Red-team exercise from `KALI` `192.0.2.100`
 
-Management has ordered a quarterly attack simulation. Meriem launches it from `KALI` on `VMnet4`, whose gateway is `192.0.2.1` (Linux router `eth2`). Sofia watches the Wazuh dashboard live.
+Management has ordered a quarterly attack simulation. Meriem launches it from `KALI` on `VMnet4`, whose gateway is `192.0.2.1` (Linux router `ens35`). Sofia watches the Wazuh dashboard live.
 
 #### Attack 1 — Reconnaissance scan (**T6**)
 
@@ -278,7 +278,7 @@ hydra -l admin -P /usr/share/wordlists/rockyou.txt ssh://<DMZ_SSH_TEST_TARGET> -
 sqlmap -u "http://<CLOUD_PUBLIC_IP>/track?id=1" --batch --level 2
 ```
 
-`KALI` reaches the portal through the Linux router `eth3` NAT and the real Internet. The portal's public endpoint `<CLOUD_PUBLIC_IP>` is served by `VM-CLOUD-WEB` `10.10.1.10`.
+`KALI` reaches the portal through the Linux router `ens36` NAT and the real Internet. The portal's public endpoint `<CLOUD_PUBLIC_IP>` is served by `VM-CLOUD-WEB` `10.10.1.10`.
 
 | Step | What happens |
 |---|---|
@@ -305,8 +305,8 @@ The team records the results in `docs/progress.md` and opens a decision entry fo
 | ID | Source → Target | Action | Expected behaviour | Observed in scenario |
 |---|---|---|---|---|
 | **T1** | `FG-HQ` ↔ `FG-A1`, `OPNsense`, `GW-CLOUD` | `get vpn ipsec tunnel summary` + peer status | All tunnels up: `10.255.1.0/30`, `10.255.1.4/30`, `10.255.2.0/30`, `10.255.2.4/30`, `10.255.3.0/30` | 5/5 up at 07:45 |
-| **T2** | `PC-A1` `10.2.10.100` → `SRV-AD` `10.1.20.10` (continuous ping) | WAN1 down on router `eth0` (`203.0.113.1`) | SD-WAN moves to the WAN2 tunnel `10.255.1.4/30` in **< 5 s** | Loss < 5 s; call continued on WAN2 |
-| **T3** | Router `eth0` (WAN1, `VMnet2`) | `tc netem` delay/jitter/loss | SLA failed on WAN1 → VoIP moved to the SLA-compliant WAN2 member | VoIP moved to `10.255.1.4/30`; moved back after `tc qdisc del` |
+| **T2** | `PC-A1` `10.2.10.100` → `SRV-AD` `10.1.20.10` (continuous ping) | WAN1 down on router `ens33` (`203.0.113.1`) | SD-WAN moves to the WAN2 tunnel `10.255.1.4/30` in **< 5 s** | Loss < 5 s; call continued on WAN2 |
+| **T3** | Router `ens33` (WAN1, `VMnet2`) | `tc netem` delay/jitter/loss | SLA failed on WAN1 → VoIP moved to the SLA-compliant WAN2 member | VoIP moved to `10.255.1.4/30`; moved back after `tc qdisc del` |
 | **T4** | `PC-HQ` `10.1.10.100` → `PC-A1` `10.2.10.100` (continuous ping) | Power off `FG-HQ-01` | `FG-HQ-02` becomes primary (heartbeat `172.16.255.0/29`); **≤ 5 lost packets** | ≤ 5 lost; tunnels stayed up; checked on `10.99.0.12` |
 | **T5** | `SRV-AD` `10.1.20.10` → `VM-CLOUD-WEB` `10.10.1.10` | `curl` through tunnel `10.255.3.0/30` | Portal reachable through IPsec | HTTP 200; tunnel counters going up |
 | **T6** | `KALI` `192.0.2.100` → `203.0.113.10` | `nmap -sS -sV` | FortiGate IPS detects → syslog UDP 514 → Wazuh alert, **100%** | 5/5 runs detected · MITRE T1595.001 / T1046 |

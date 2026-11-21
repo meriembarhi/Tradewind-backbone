@@ -17,7 +17,11 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 
 ## 2. Platforms and constraints
 - VMware Workstation (main lab) + Proxmox VE (nested VM) ; FortiGate-VM, OPNsense, Wazuh, Kali,
-  Windows Server eval, Debian/Ubuntu
+  Windows Server 2022 Standard eval (SRV-AD, D012), Debian 13 trixie (D011)
+- VMware Workstation on Windows only has VMnet0–VMnet19 (D015). The VMnet *number* may differ on a machine;
+  subnets/roles of section 4 never change, and VMnet2/VMnet3 keep their numbers on both machines.
+  VMnet8 (NAT) is local to each machine and its subnet may differ (D014).
+- All devices: timezone Africa/Casablanca, NTP from INET-RTR (chrony) at 203.0.113.1 (D013); English UI recommended.
 - FortiOS: stay on 7.4.x (SSL VPN tunnel mode removed from 7.6.3)
 - FortiGate trial licence is very limited (few interfaces/policies/routes, weak crypto). If a command fails
   because of licence limits, say so explicitly and propose a workaround; an academic licence is being requested.
@@ -27,14 +31,14 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 | | Machine 1 — Member 1: **Niama** | Machine 2 — Member 2: **Meriem** (GitHub `meriembarhi`) |
 |---|---|---|
 | Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
-| VMs | FG-HQ-01, FG-HQ-02, SRV-AD (full VM, Windows Server eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (Linux VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
+| VMs | FG-HQ-01, FG-HQ-02, SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
-  bridges eth0/eth1 to the ZeroTier networks). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
+  bridges ens33/ens34 to the ZeroTier networks as br-wan1/br-wan2). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
 - Each member owns the VMs on their machine. Learning is shared by pairing, cross-testing and explain-back.
 - **Machine 2 choices** (decisions D007 + D010). Addresses are unchanged (section 4):
   - KALI = Meriem's **existing Kali VM**, moved to C:, one adapter on VMnet4, static 192.0.2.100/24, gw 192.0.2.1
-    (the INET router's `eth2`). **No Docker container.**
+    (the INET router's `ens35`). **No Docker container.**
   - PC-A2 = LXC in Proxmox on vmbr2 (DHCP 10.3.10.0/24). PC-A1 = minimal Linux VM (Debian/Alpine, no desktop).
   - Docker Desktop is **never** installed on Windows (it uses WSL2/Hyper-V and breaks nested virtualization).
 - **Nested virtualization:** only Machine 2 needs it (Proxmox inside VMware). Meriem boots the "Lab" Windows entry
@@ -54,7 +58,8 @@ Networks:
 - Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
 
 Devices:
-- INET router: eth0 203.0.113.1, eth1 198.51.100.1, eth2 192.0.2.1, eth3 DHCP/NAT (real Internet, tc netem here)
+- INET router (INET-RTR): ens33 (VMnet2) 203.0.113.1, ens34 (VMnet3) 198.51.100.1, ens35 (VMnet4) 192.0.2.1,
+  ens36 (VMnet8) DHCP/NAT (real Internet, tc netem here) — D017; from W1 day 3 the WAN IPs sit on br-wan1/br-wan2
 - FG-HQ-01: port1 203.0.113.10, port2 198.51.100.10, port3 10.1.10.1, port4 10.1.20.1, port5 10.1.30.1,
   port6 172.16.255.1 (HA), port7 10.99.0.11 (admin)
 - FG-HQ-02: port1-5 synced by cluster, port6 172.16.255.2, port7 10.99.0.12
@@ -104,6 +109,8 @@ docs/       progress.md, decisions.md, report chapters, diagrams
 ```
 - Device names exactly as above (FG-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
 - Never write real secrets in the repo: use placeholders like `<PSK_HQ_A1>`; secrets live in a local `.env` (git-ignored).
+  Lab passwords stay local (password manager or `C:\ISO\lab-passwords.txt`), never equal to the username and never
+  in the T7 wordlist (D016).
 
 ## 9. How to help (rules for Claude)
 - Before any config, check consistency with sections 4–5 and with `shared/tunnel-sheets/`. Flag mismatches

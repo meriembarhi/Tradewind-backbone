@@ -56,6 +56,35 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   - `machine2/inet-router/kali/docker-compose.yml` is removed.
   - Machine 2 disk use is now about 50 GB on C:.
 
+## D011 — 2026-11-21 — Debian 13 (trixie) for every Debian VM
+- **Context:** Debian 13 is the current stable release.
+- **Decision:** Debian 13 (trixie) replaces Debian 12 everywhere in the docs (INET-RTR, PC-A1, SRV-WEB-DMZ, ZeroTier bridge VM, LXC templates where available). Image in use on Machine 2: Debian 13.7.0 netinst.
+
+## D012 — 2026-11-21 — SRV-AD = Windows Server 2022 Standard Evaluation
+- **Decision:** Niama's SRV-AD runs **Windows Server 2022 Standard Evaluation (Desktop Experience)**, **3 GB RAM** (4 GB if Machine 1 allows it). Addresses unchanged (10.1.20.10).
+- **Consequences:** the 180-day evaluation covers the 4-week project.
+
+## D013 — 2026-11-21 — Time: Africa/Casablanca, NTP from INET-RTR
+- **Decision:** every lab device on both machines uses timezone **Africa/Casablanca** and syncs time from **INET-RTR (chrony) at 203.0.113.1**. System language English recommended; keyboard layout free.
+- **Why:** identical clocks are required to correlate IPS, firewall and Wazuh events (T6–T9) and for IPsec certificates/logs.
+- **Consequences:** chrony on INET-RTR allows 203.0.113.0/24, 198.51.100.0/24 and 192.0.2.0/24 (`machine2/inet-router/chrony-lab.conf`). Firewalls (FG-HQ, FG-A1, OPNsense) and KALI query it directly. Hosts behind a firewall reach it only if a policy allows NTP (UDP 123) — see open decisions.
+
+## D014 — 2026-11-21 — VMnet8 (NAT) subnet is local to each machine
+- **Decision:** the VMware NAT network (VMnet8) does not need the same subnet on both machines (Meriem 192.168.87.0/24, Niama 192.168.159.0/24). Only **VMnet2 and VMnet3** (WAN1/WAN2, bridged by ZeroTier) must be identical on both machines.
+
+## D015 — 2026-11-21 — VMware Workstation only offers VMnet0–VMnet19
+- **Context:** on Windows, VMware Workstation only has VMnet0–VMnet19. All networks of the plan fit (VMnet1–4, VMnet10–14). Niama uses **VMnet19** instead of one planned number.
+- **Niama VMnet mapping:** VMnet19 = `<role, subnet>` (to be confirmed by Niama).
+- **Rule:** the VMnet *number* may differ on a machine; the subnet and role from CLAUDE.md section 4 never change. VMnet2/VMnet3 keep their numbers on both machines.
+
+## D016 — 2026-11-21 — Lab passwords stay local
+- **Decision:** lab passwords are kept locally (password manager or `C:\ISO\lab-passwords.txt`), **never in Git**. A lab password must not equal the username and must not appear in the T7 wordlist (`machine2/kali/wordlists/passwords.txt`), so T7 shows detection and blocking, not a real compromise.
+
+## D017 — 2026-11-21 — INET-RTR interface names ens33–ens36
+- **Context:** Debian 13 on VMware names the adapters `ens33`–`ens36`, not `eth0`–`eth3`.
+- **Decision:** `ens33` = VMnet2 = WAN1 203.0.113.1/24 · `ens34` = VMnet3 = WAN2 198.51.100.1/24 · `ens35` = VMnet4 = attacker 192.0.2.1/24 · `ens36` = VMnet8 NAT (DHCP, real Internet + SSH admin). `eth0`–`eth3` in D002/D007/D010 mean `ens33`–`ens36`. Addresses unchanged.
+- **Consequences:** from day 3, 203.0.113.1 and 198.51.100.1 move to the ZeroTier bridges `br-wan1` (ens33 + ZT WAN1) and `br-wan2` (ens34 + ZT WAN2). Details: `machine2/inet-router/README.md`.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
@@ -63,3 +92,5 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - T10 scope: CLAUDE.md and the PDF say "read-only admin cannot change config (+ MFA)"; the scenario brief also linked SSL VPN to T10. The scenario currently covers both under T10.
 - T7 target path: how KALI reaches SSH on SRV-WEB-DMZ (test-only policy `KALI-to-DMZ-ssh-test`, source 192.0.2.100 only).
 - SSL VPN port and client pool.
+- NTP for hosts behind the firewalls (D013): either add a flow "servers/devices → 203.0.113.1 UDP 123" (not in the CLAUDE.md section 5 matrix today), or let them sync from their gateway firewall / SRV-AD (domain time) which syncs from INET-RTR.
+- Niama's VMnet19 role and subnet (D015).

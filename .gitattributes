@@ -9,3 +9,8 @@
 *.jpeg binary
 *.pcap binary
 *.pcapng binary
+
+# Linux config files and scripts copied to VMs must keep LF line endings
+*.conf text eol=lf
+*.sh   text eol=lf
+machine2/inet-router/interfaces text eol=lf

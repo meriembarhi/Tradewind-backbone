@@ -19,20 +19,20 @@ Ask Claude Code for the detailed commands of any step: *"I'm Meriem, Member 2. H
 
 Images go in **`C:\ISO`** (outside the Git repo).
 
-- [ ] **1. Free disk space on C: (target ≥ 40 GB free)**
+- [x] **1. Free disk space on C: (target ≥ 40 GB free)** — done 2026-11-21: ~100 GB free
   - How: Settings → System → Storage → Temporary files; delete old VMs you won't use (old ABbank lab, old pfSense); admin PowerShell: `Dism /Online /Cleanup-Image /StartComponentCleanup`. Check with `Get-PSDrive C`.
   - Why: your VMs plus 1–2 snapshots each need ~30 GB; a full disk corrupts VMs.
 
-- [ ] **2. Boot into the "Lab" entry and check nested virtualization**
+- [x] **2. Boot into the "Lab" entry and check nested virtualization** — done: "Windows - Lab EVE-NG", VBS = 0
   - How: restart, choose *Windows - Lab EVE-NG / Lab VMware*. In PowerShell:
     `(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus` → must be **0**. Full guide: `docs/setup-nested-virtualization.md`.
   - Why: Proxmox (branch 2) is a hypervisor inside VMware; it only works if Windows' own hypervisor is off.
 
-- [ ] **3. Accounts**
+- [ ] **3. Accounts** — Fortinet ✅ (university email) · ZeroTier ☐
   - How: Fortinet support account (support.fortinet.com) and a ZeroTier account (my.zerotier.com).
   - Why: Fortinet = FortiGate image + licence for FG-A1. ZeroTier = the link between your machine and Niama's.
 
-- [ ] **4. Download the images to C:\ISO**
+- [x] **4. Download the images to C:\ISO** — done: FortiGate 7.4.13 b2933 (.ovf), Debian 13.7.0 netinst, Proxmox VE 9.2-1, OPNsense 26.7
   - FortiGate-VM **7.4.13** for VMware: **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware", Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi). Same file as Niama. Not the `FFW_` files (FortiFirewall) nor the `.out` "Upgrade" files. Unzip it in `C:\ISO\FortiGate-7.4.13`.
   - Debian 13 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
   - Why 7.4: SSL VPN (EF10, on FG-HQ) is removed in 7.6.3+ and 8.0; both FortiGates stay on the same version for IPsec / SD-WAN.
@@ -42,7 +42,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ## Day 2 — VMware networks + the Internet router (top priority)
 
-- [ ] **5. Create the virtual networks** (VMware → Edit → Virtual Network Editor, as administrator)
+- [x] **5. Create the virtual networks** (VMware → Edit → Virtual Network Editor, as administrator) — done
 
   | VMnet | Use | Type | DHCP | Host adapter |
   |---|---|---|---|---|
@@ -52,12 +52,15 @@ Images go in **`C:\ISO`** (outside the Git repo).
   | VMnet4 | Attacker 192.0.2.0/24 | Host-only | Off | Off |
   | VMnet14 | Branch 1 LAN 10.2.10.0/24 | Host-only | Off | Off |
 
+  - VMnet8 (NAT) stays as VMware created it (192.168.87.0/24 on this PC; it may differ on Niama's PC — D014).
+  - VMware Workstation only offers VMnet0–VMnet19 (D015); all numbers above fit.
   - Why: each VMnet is a virtual switch. DHCP is off because your devices give the addresses. The host adapter is only on VMnet1 so your PC administers devices without being inside the other networks.
 
-- [ ] **6. Install INET-RTR (Debian, no desktop)**
-  - How: 1 vCPU, 1 GB RAM, 10 GB disk, 4 adapters in this order: eth0 = VMnet2, eth1 = VMnet3, eth2 = VMnet4, eth3 = **NAT**.
-    Static addresses: eth0 **203.0.113.1/24**, eth1 **198.51.100.1/24**, eth2 **192.0.2.1/24**, eth3 = DHCP.
-    Enable routing (`net.ipv4.ip_forward=1`) and NAT out of eth3 with nftables (masquerade). Install `chrony` (NTP) and `iproute2` (tc netem is included).
+- [ ] **6. Install INET-RTR (Debian 13, no desktop)** — 🔄 installed; forwarding, NAT, chrony server, tests, snapshot remaining
+  - How: 1 vCPU, 1 GB RAM, 10 GB disk, 4 adapters in this order (Debian names them **ens33–ens36**, D017): ens33 = VMnet2, ens34 = VMnet3, ens35 = VMnet4, ens36 = **NAT** (VMnet8).
+    Static addresses: ens33 **203.0.113.1/24**, ens34 **198.51.100.1/24**, ens35 **192.0.2.1/24**, ens36 = DHCP.
+    Enable routing (`net.ipv4.ip_forward=1`) and NAT out of ens36 with nftables (masquerade). Install `chrony` and make it the **lab NTP server** (D013), timezone `Africa/Casablanca`; `iproute2` (tc netem) is included.
+    Files and apply/verify/rollback steps: `machine2/inet-router/README.md`.
   - Why: this VM *is* the Internet of the lab: it links WAN1, WAN2 and the attacker network, and gives real Internet access (needed for FortiGate licence activation and the cloud tunnel). Later you'll inject latency/loss here with `tc netem` (tests T2, T3).
   - Done when: from the router, `ping 1.1.1.1` works and `ip a` shows the 4 addresses. Save the config files to `machine2/inet-router/`.
 
@@ -66,7 +69,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
 ## Day 3 — ZeroTier link + FG-A1
 
 - [ ] **7. 👥 ZeroTier between the two machines**
-  - How: in ZeroTier Central create **2 networks** (WAN1, WAN2), disable *Auto-Assign IPs*. On INET-RTR install ZeroTier and join both. Authorise the members and tick **Allow Ethernet Bridging** for INET-RTR and Niama's bridge VM. On INET-RTR create `br-wan1` = eth0 + ZeroTier WAN1 interface (the IP **203.0.113.1** moves to `br-wan1`) and `br-wan2` = eth1 + ZeroTier WAN2 interface (IP **198.51.100.1**). Share the network IDs with Niama.
+  - How: in ZeroTier Central create **2 networks** (WAN1, WAN2), disable *Auto-Assign IPs*. On INET-RTR install ZeroTier and join both. Authorise the members and tick **Allow Ethernet Bridging** for INET-RTR and Niama's bridge VM. On INET-RTR create `br-wan1` = ens33 + ZeroTier WAN1 interface (the IP **203.0.113.1** moves to `br-wan1`) and `br-wan2` = ens34 + ZeroTier WAN2 interface (IP **198.51.100.1**). Share the network IDs with Niama.
   - Why: ZeroTier carries Ethernet (Layer 2), so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
   - Done when: **FG-HQ-01 (203.0.113.10) answers your router's ping** — test together.
 
@@ -123,7 +126,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - Done when: `https://10.99.0.21` opens from your PC; config saved in `machine2/fg-a1/`.
 
 - [ ] **10. PC-A1 (minimal Linux)**
-  - How: Debian netinst without desktop, 1 vCPU, 512 MB, 5 GB, adapter on VMnet14, DHCP. Add one temporary policy on FG-A1: port3 → port1, NAT on, to test Internet access.
+  - How: Debian 13 netinst without desktop, 1 vCPU, 512 MB, 5 GB, adapter on VMnet14, DHCP, timezone Africa/Casablanca. Add one temporary policy on FG-A1: port3 → port1, NAT on, to test Internet access.
   - Why: a test user for branch 1, without the 20 GB of a Windows VM.
   - Done when: PC-A1 gets 10.2.10.1xx and pings 10.2.10.1 and 203.0.113.1.
 
@@ -154,7 +157,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 - [ ] **14. Configure the Kali VM (attacker)**
   - How: shut down your existing Kali VM and move its folder to C: (VMware → File → Open the `.vmx` from the new place, answer **"I moved it"** so it keeps its MAC addresses). Settings: **one network adapter only, on VMnet4** (remove any NAT/bridged adapter so it can't reach your real network). 2 GB RAM is enough. In Kali, set a static address on that adapter (NetworkManager or `/etc/network/interfaces`): IP **192.0.2.100/24**, gateway **192.0.2.1**, DNS 192.0.2.1 or none. Check `nmap`, `hydra` and `sqlmap` are installed (`sudo apt install nmap hydra sqlmap` while the router gives Internet access). Snapshot it ("kali-lab-ok").
-  - Why: the attacker must sit at its planned address on its own network (VMnet4 → INET-RTR `eth2`), outside every site, so the T6–T8 attacks cross the firewalls like a real Internet attacker. One adapter on VMnet4 only keeps the attack tools inside the isolated lab.
+  - Why: the attacker must sit at its planned address on its own network (VMnet4 → INET-RTR `ens35`), outside every site, so the T6–T8 attacks cross the firewalls like a real Internet attacker. One adapter on VMnet4 only keeps the attack tools inside the isolated lab.
   - Done when: from Kali, `ip -br addr` shows 192.0.2.100/24, `ip route` shows `default via 192.0.2.1`, and `ping 192.0.2.1` works.
   - Note: the small test wordlist for Hydra (test T7) is in the repo at `machine2/kali/wordlists/passwords.txt`. Copy it to Kali before T7 (no real passwords in it).
 

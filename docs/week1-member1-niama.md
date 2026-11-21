@@ -33,7 +33,7 @@ You won't need everything running at the same time this week.
 
 - [ ] **4. Download the images (outside the Git folder, e.g. `D:\ISO` or `C:\ISO`)**
   - FortiGate-VM **7.4.13** for VMware: file **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware"). Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi (the *Firmware Images* page needs a paid contract).
-  - Windows Server (evaluation, Microsoft Evaluation Center)
+  - Windows Server **2022** (Standard Evaluation, ISO, Microsoft Evaluation Center) — decision D012
   - Wazuh OVA (official Wazuh documentation → Virtual Machine OVA)
   - Debian 13 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
   - A light client for PC-HQ (Debian/Ubuntu desktop or Windows 10/11 eval)
@@ -57,6 +57,7 @@ You won't need everything running at the same time this week.
   | VMnet13 | HA heartbeat 172.16.255.0/29 | Host-only | Off | Off |
 
   - Why: each VMnet is a virtual switch. DHCP is off because **your** servers (AD, FortiGate) give addresses, not VMware. The host adapter is only on VMnet1, so your PC can administer the devices without being part of the other networks.
+  - VMware Workstation only offers **VMnet0–VMnet19**. If a number is already taken, use another one (you use **VMnet19**) and write the mapping in `docs/decisions.md` (D015: "VMnet19 = role, subnet"). The subnet and role never change; **VMnet2 and VMnet3 must keep their numbers and subnets** (shared with Meriem via ZeroTier). VMnet8 (NAT) can keep your own subnet (192.168.159.0/24, D014).
   - Done when: the 7 networks exist with these settings.
 
 - [ ] **6. Import FG-HQ-01**
@@ -119,7 +120,7 @@ You won't need everything running at the same time this week.
   - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
 
 - [ ] **9. ZeroTier bridge VM**
-  - How: small Debian VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
+  - How: small Debian 13 VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
   - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
   - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
 
@@ -128,7 +129,8 @@ You won't need everything running at the same time this week.
 ## Day 4 — Active Directory server
 
 - [ ] **10. Install SRV-AD**
-  - How: Windows Server eval VM, 2 vCPU, 3 GB, 40 GB, adapter on VMnet11. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `siege.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
+  - How: Windows Server 2022 Standard Evaluation (**Desktop Experience**) VM, 2 vCPU, 3 GB RAM (4 GB if your PC allows it), 40 GB, adapter on VMnet11. Time zone **(UTC+01:00) Casablanca**; English UI recommended. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `siege.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
+  - Time (D013): all lab devices use timezone Africa/Casablanca and NTP from Meriem's INET-RTR (**203.0.113.1**) once ZeroTier works. On FG-HQ-01: `config system ntp` → `set ntpsync enable`, `set type custom`, server 203.0.113.1. SRV-AD then syncs from it (how exactly — via the FortiGate or a UDP 123 policy — is an open decision).
   - Why: AD is the central identity service (users, groups, later admin roles). It must have a fixed IP because everyone uses it as their DNS.
   - Done when: you can log in with the domain administrator account and `nslookup siege.lab` answers.
 
@@ -155,7 +157,7 @@ You won't need everything running at the same time this week.
   - Done when: the Wazuh dashboard opens from PC-HQ or SRV-AD (`https://10.1.20.20`).
 
 - [ ] **13. SRV-WEB-DMZ and PC-HQ**
-  - How: SRV-WEB-DMZ = minimal Debian on VMnet12, IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
+  - How: SRV-WEB-DMZ = minimal Debian 13 on VMnet12 (timezone Africa/Casablanca), IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
   - Why: the DMZ server is what Internet users (and Kali) will reach in later weeks; PC-HQ is your test user.
   - Done when: PC-HQ has a 10.1.10.x address and pings 10.1.10.1.
 
