@@ -34,7 +34,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 - [ ] **4. Download the images to C:\ISO**
   - FortiGate-VM **7.4.13** for VMware: **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware", Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi). Same file as Niama. Not the `FFW_` files (FortiFirewall) nor the `.out` "Upgrade" files. Unzip it in `C:\ISO\FortiGate-7.4.13`.
-  - Debian 12 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
+  - Debian 13 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
   - Why 7.4: SSL VPN (EF10, on FG-HQ) is removed in 7.6.3+ and 8.0; both FortiGates stay on the same version for IPsec / SD-WAN.
   - Kali: no download — you reuse your **existing Kali VM** (task 14, decision D010).
 

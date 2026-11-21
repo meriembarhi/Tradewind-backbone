@@ -35,7 +35,7 @@ You won't need everything running at the same time this week.
   - FortiGate-VM **7.4.13** for VMware: file **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware"). Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi (the *Firmware Images* page needs a paid contract).
   - Windows Server (evaluation, Microsoft Evaluation Center)
   - Wazuh OVA (official Wazuh documentation → Virtual Machine OVA)
-  - Debian 12 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
+  - Debian 13 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
   - A light client for PC-HQ (Debian/Ubuntu desktop or Windows 10/11 eval)
   - Why 7.4: SSL VPN tunnel mode (required, EF10) is removed in 7.6.3+ (and missing on 2 GB VMs from 7.6.0) and in 8.0. Don't take 7.6.x or 8.0.x even if they are listed first.
   - Meriem uses the **same file (7.4.13, build 2933)**: same version on both sides avoids IPsec / SD-WAN surprises. Don't take the `FFW_` files (FortiFirewall) or the `.out` "Upgrade" files.
