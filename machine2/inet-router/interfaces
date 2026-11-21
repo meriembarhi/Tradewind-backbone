@@ -1,29 +1,41 @@
 # /etc/network/interfaces — INET-RTR (Debian 13), Machine 2
-# Status: APPLIED and TESTED (2026-11-21, after reboot; snapshot "base-ok")
-# VMware adapter order = Linux name: ens33 = VMnet2, ens34 = VMnet3, ens35 = VMnet4, ens36 = VMnet8 (NAT)
-# Day 3 (ZeroTier): 203.0.113.1 and 198.51.100.1 move to br-wan1 / br-wan2 — see README.md
+# Status: APPLIED and TESTED (2026-11-21, W1 day 3 — ZeroTier tradewind-wan, decision D029). Copied from INET-RTR.
+# WAN IPs now on the bridges: br-wan1 = ens33 + ZeroTier VLAN 10, br-wan2 = ens34 + ZeroTier VLAN 20 (see zt-bridge.sh)
+# Previous version (before ZeroTier): git history of this file.
 
 source /etc/network/interfaces.d/*
-
 auto lo
 iface lo inet loopback
 
-# WAN1 "fibre" — VMnet2 — 203.0.113.0/24 (shared with Machine 1 via ZeroTier)
+# WAN1 - VMnet2 (port of br-wan1)
 auto ens33
-iface ens33 inet static
-    address 203.0.113.1/24
+iface ens33 inet manual
 
-# WAN2 "4G" — VMnet3 — 198.51.100.0/24 (shared with Machine 1 via ZeroTier)
+# WAN2 - VMnet3 (port of br-wan2)
 auto ens34
-iface ens34 inet static
-    address 198.51.100.1/24
+iface ens34 inet manual
 
-# Attacker network — VMnet4 — 192.0.2.0/24 (KALI 192.0.2.100)
+# WAN1 bridge = ens33 + ZeroTier VLAN 10
+auto br-wan1
+iface br-wan1 inet static
+    address 203.0.113.1/24
+    bridge_ports ens33
+    bridge_stp off
+    bridge_fd 0
+
+# WAN2 bridge = ens34 + ZeroTier VLAN 20
+auto br-wan2
+iface br-wan2 inet static
+    address 198.51.100.1/24
+    bridge_ports ens34
+    bridge_stp off
+    bridge_fd 0
+
+# Attacker - VMnet4
 auto ens35
 iface ens35 inet static
     address 192.0.2.1/24
 
-# Real Internet + SSH admin from the Windows host — VMnet8 NAT (DHCP, e.g. 192.168.87.129)
-# The only default route of the router comes from this DHCP lease.
+# Real Internet - VMnet8 NAT
 auto ens36
 iface ens36 inet dhcp

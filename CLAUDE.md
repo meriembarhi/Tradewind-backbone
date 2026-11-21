@@ -41,7 +41,8 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 | VMs | FG-HQ-01, FG-HQ-02, SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
-  bridges ens33/ens34 to the ZeroTier networks as br-wan1/br-wan2). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
+  bridges ens33/ens34 as br-wan1/br-wan2). One ZeroTier network `tradewind-wan` (88c5b1f3396b0b17): VLAN 10 = WAN1,
+  VLAN 20 = WAN2 (D029, `shared/zerotier.md`). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
 - Each member owns the VMs on their machine. Learning is shared by pairing, cross-testing and explain-back.
 - **Machine 2 choices** (decisions D007 + D010). Addresses are unchanged (section 4):
   - KALI = Meriem's **existing Kali VM**, moved to C:, one adapter on VMnet4, static 192.0.2.100/24, gw 192.0.2.1

@@ -53,6 +53,14 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-11-21 (W1 day 3) — Meriem: ZeroTier link, INET-RTR side done (task 7)
+- **Done:**
+  - Task 3 ✅ ZeroTier account (organization Tradewind, free plan).
+  - Task 7 ✅ **Meriem side**: one ZeroTier network **`tradewind-wan`** (ID `88c5b1f3396b0b17`, private, no auto-assign IPs) carrying **VLAN 10 = WAN1** and **VLAN 20 = WAN2** (D029, `shared/zerotier.md`). INET-RTR joined, authorised, Ethernet bridging allowed. `br-wan1` = ens33 + `ztpp6nv6bo.10` with 203.0.113.1/24, `br-wan2` = ens34 + `ztpp6nv6bo.20` with 198.51.100.1/24, both UP and forwarding; `zt-bridge.service` active. Config saved in `machine2/inet-router/` (`interfaces`, `zt-bridge.sh`, `zt-bridge.service`).
+  - Niama's guide written: `machine1/zerotier-bridge/README.md` (ZT-BRIDGE VM, same VLAN bridges, no IP).
+- **Next:** Niama builds ZT-BRIDGE and sends her ZeroTier address → Meriem authorises it + *Allow Ethernet Bridging*; joint test FG-HQ-01 ↔ 203.0.113.1 / 203.0.113.20 (task 7 done when it answers — W1 milestone for WAN1). Then tasks 11–16.
+- **Blockers:** none on Machine 2; waiting for ZT-BRIDGE on Machine 1.
+
 ## 2026-11-21 (night) — Meriem: PC-A1 done, licence troubleshooting
 - **Done:**
   - Task 10 ✅ PC-A1: Debian 13, 1 vCPU, 8 GB disk, one NIC on VMnet14 only, user `labadmin` (D027). DHCP lease **10.2.10.101** from FG-A1, SSH active, Internet via FG-A1 (`LAN-to-WAN-temp`) then INET-RTR. NTP: 203.0.113.1 selected; timezone Africa/Casablanca; console keyboard switched to US.

@@ -14,3 +14,4 @@
 *.conf text eol=lf
 *.sh   text eol=lf
 machine2/inet-router/interfaces text eol=lf
+*.service text eol=lf

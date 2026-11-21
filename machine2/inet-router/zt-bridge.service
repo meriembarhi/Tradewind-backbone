@@ -1,0 +1,14 @@
+# /etc/systemd/system/zt-bridge.service — INET-RTR (systemctl enable zt-bridge.service)
+# Status: APPLIED and TESTED (2026-11-21, W1 day 3 — ZeroTier tradewind-wan, decision D029). Copied from INET-RTR.
+[Unit]
+Description=Bridge ZeroTier VLANs to br-wan1 / br-wan2
+After=zerotier-one.service networking.service
+Wants=zerotier-one.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/zt-bridge.sh
+
+[Install]
+WantedBy=multi-user.target

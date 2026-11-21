@@ -28,7 +28,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
     `(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus` → must be **0**. Full guide: `docs/setup-nested-virtualization.md`.
   - Why: Proxmox (branch 2) is a hypervisor inside VMware; it only works if Windows' own hypervisor is off.
 
-- [ ] **3. Accounts** — Fortinet ✅ (university email) · ZeroTier ☐
+- [x] **3. Accounts** — Fortinet ✅ (university email) · ZeroTier ✅ (organization Tradewind, network `tradewind-wan`)
   - How: Fortinet support account (support.fortinet.com) and a ZeroTier account (my.zerotier.com).
   - Why: Fortinet = FortiGate image + licence for FG-A1. ZeroTier = the link between your machine and Niama's.
 
@@ -68,8 +68,8 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ## Day 3 — ZeroTier link + FG-A1
 
-- [ ] **7. 👥 ZeroTier between the two machines**
-  - How: in ZeroTier Central create **2 networks** (WAN1, WAN2), disable *Auto-Assign IPs*. On INET-RTR install ZeroTier and join both. Authorise the members and tick **Allow Ethernet Bridging** for INET-RTR and Niama's bridge VM. On INET-RTR create `br-wan1` = ens33 + ZeroTier WAN1 interface (the IP **203.0.113.1** moves to `br-wan1`) and `br-wan2` = ens34 + ZeroTier WAN2 interface (IP **198.51.100.1**). Share the network IDs with Niama.
+- [ ] **7. 👥 ZeroTier between the two machines** — Meriem side ✅ done 2026-11-21 (INET-RTR); waiting for Niama's ZT-BRIDGE and the joint test
+  - How: in ZeroTier Central create **ONE** network **`tradewind-wan`** (ID **`88c5b1f3396b0b17`**, private, *Auto-Assign IPs* off) — the free plan allows one network, so WAN1 and WAN2 are separated by 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2), **VLAN 20 = WAN2** (VMnet3) — D029, `shared/zerotier.md`. On INET-RTR install ZeroTier, join the network, authorise it and tick **Allow Ethernet Bridging**. Bridges: `br-wan1` = ens33 + `ztpp6nv6bo.10` (IP **203.0.113.1** moves to `br-wan1`), `br-wan2` = ens34 + `ztpp6nv6bo.20` (IP **198.51.100.1**). Files: `machine2/inet-router/interfaces`, `zt-bridge.sh`, `zt-bridge.service`. Niama's side (ZT-BRIDGE): **`machine1/zerotier-bridge/README.md`** — authorise her device and tick *Allow Ethernet Bridging* when she sends her ZeroTier address.
   - Why: ZeroTier carries Ethernet (Layer 2), so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
   - Done when: **FG-HQ-01 (203.0.113.10) answers your router's ping** — test together.
 

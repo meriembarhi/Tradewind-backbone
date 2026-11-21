@@ -28,7 +28,7 @@ You won't need everything running at the same time this week.
   - Optional: Claude Code (paid plan) can read `CLAUDE.md` and generate configs for you. Not required — the free claude.ai chat is enough for questions.
 
 - [ ] **3. Create the accounts**
-  - How: Fortinet support account (support.fortinet.com); join Meriem's ZeroTier networks later (she shares the network IDs).
+  - How: Fortinet support account (support.fortinet.com); join Meriem's ZeroTier network `tradewind-wan` later (ID 88c5b1f3396b0b17 — `shared/zerotier.md`).
   - Why: the Fortinet account gives the FortiGate-VM image **and** the licence.
 
 - [ ] **4. Download the images (outside the Git folder, e.g. `D:\ISO` or `C:\ISO`)**
@@ -136,9 +136,9 @@ You won't need everything running at the same time this week.
   - Why: these are the addresses of the specifications (§8.2). Admin access (HTTPS/SSH) only on port7 = the administration network (ES9).
   - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
 
-- [ ] **9. ZeroTier bridge VM**
-  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `labadmin`; 1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
-  - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
+- [ ] **9. ZeroTier bridge VM** — step-by-step guide: **`machine1/zerotier-bridge/README.md`**
+  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `labadmin`; 1 vCPU, 512 MB–1 GB, 8 GB), 3 adapters in this order: VMnet2, VMnet3, NAT. Install ZeroTier and join **ONE** network: **`tradewind-wan`, ID `88c5b1f3396b0b17`**. It carries both WAN links on 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2), **VLAN 20 = WAN2** (VMnet3) — D029, `shared/zerotier.md`. Send your ZeroTier address to Meriem: she authorises ZT-BRIDGE and ticks *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier VLAN 10; `br-wan2` = VMnet3 adapter + ZeroTier VLAN 20 (script `zt-bridge.sh` + service, as on Meriem's INET-RTR).
+  - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. One network with VLANs because the free ZeroTier plan allows only one network. No IP on the bridges because it's a pure "switch extension".
   - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
 
 ---

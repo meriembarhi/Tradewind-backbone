@@ -137,6 +137,12 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Local folder:** each member may rename their local folder to `Tradewind-backbone` (Git does not depend on the folder name).
 - **Example AD domain** in Niama's week-1 plan: `tradewind.lab` (was `siege.lab`). Final domain name chosen by Niama when she installs SRV-AD.
 
+## D029 — 2026-11-21 — One ZeroTier network with VLANs for WAN1/WAN2 (refines D002)
+- **Context:** the free ZeroTier plan allows only **one** network; D002 needed two L2 links (WAN1, WAN2) between the machines.
+- **Decision:** one private network **`tradewind-wan`** (ID `88c5b1f3396b0b17`, owner Meriem, auto-assign IPs off). WAN1 and WAN2 are separated by 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2, 203.0.113.0/24), **VLAN 20 = WAN2** (VMnet3, 198.51.100.0/24). Each bridging member (INET-RTR, ZT-BRIDGE) is authorised with *Allow Ethernet Bridging* and has no ZeroTier IP. Details: `shared/zerotier.md`.
+- **Implementation:** on each Linux member, `zt-bridge.sh` (+ `zt-bridge.service`) creates `<zt-if>.10` / `<zt-if>.20` and adds them to `br-wan1` / `br-wan2` with the VMnet2/VMnet3 adapters. INET-RTR keeps 203.0.113.1 / 198.51.100.1 on the bridges; ZT-BRIDGE has no IP on them.
+- **Consequences:** addresses unchanged; FortiGates, OPNsense and Kali see two separate WAN networks as before. The network ID is not a secret (private network, every device must be authorised).
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
