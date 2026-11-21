@@ -1,0 +1,54 @@
+# Secrets (PSKs, passwords, API keys) live only in a local .env — never commit them
+.env
+.env.*
+!.env.example
+
+# Private keys / certificates exported from devices
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Device backups that may contain secrets (FortiGate/OPNsense full backups)
+*.conf.bak
+*-backup-*.conf
+config-*.xml.bak
+
+# VM images, snapshots and large binaries
+*.vmdk
+*.vmx
+*.vmxf
+*.vmsd
+*.vmem
+*.vmsn
+*.vmss
+*.nvram
+*.iso
+*.ova
+*.ovf
+*.qcow2
+*.vma
+*.vma.zst
+
+# VM folders (VMware/Proxmox VM directories never belong in the repo)
+vms/
+VMs/
+*.vmwarevm/
+Virtual Machines/
+
+# Packet captures (can be large / sensitive)
+*.pcap
+*.pcapng
+
+# Cloud tooling state
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
+*~

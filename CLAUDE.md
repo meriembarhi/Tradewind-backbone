@@ -1,0 +1,105 @@
+# CLAUDE.md — Secure hybrid SD-WAN lab (school project)
+
+You are assisting a 2-person student team building a virtual lab over 4 weeks.
+Answer in the language the user writes in (French or English). Be concrete: give exact CLI/config,
+file paths and verification commands. One step at a time.
+
+## 1. Project goal
+Fictional company: 1 headquarters (HQ), 2 branches, 1 web app in a public cloud.
+Build and prove a resilient, secure, monitored hybrid WAN:
+- IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN with 2 WAN links, SLA probes, automatic failover
+- FortiGate HA active/passive cluster at HQ
+- OPNsense on Proxmox at branch 2, IPsec interoperable with FortiGate
+- Cloud VM (free tier) linked to HQ by IPsec, web app behind a WAF (Nginx + ModSecurity + OWASP CRS)
+- Security: zones, default-deny, IPS, AV, web filtering, SSL VPN, admin/read-only roles, MFA, hardening
+- SOC: Wazuh (agents + syslog), attacks from Kali must be detected
+- Out of scope: EVE-NG, GNS3, Palo Alto, Cisco ASA, physical gear, paid licences
+
+## 2. Platforms and constraints
+- VMware Workstation (main lab) + Proxmox VE (nested VM) ; FortiGate-VM, OPNsense, Wazuh, Kali,
+  Windows Server eval, Debian/Ubuntu
+- FortiOS: stay on 7.4.x (SSL VPN tunnel mode removed from 7.6.3)
+- FortiGate trial licence is very limited (few interfaces/policies/routes, weak crypto). If a command fails
+  because of licence limits, say so explicitly and propose a workaround; an academic licence is being requested.
+- Zero budget: cloud free tier only, delete cloud resources after the demo.
+
+## 3. Two machines, two members (split by site)
+| | Machine 1 — Member 1 | Machine 2 — Member 2 |
+|---|---|---|
+| Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
+| VMs | FG-HQ-01, FG-HQ-02, SRV-AD, SRV-WAZUH, SRV-WEB-DMZ, PC-HQ | INET router (Linux), FG-A1, PC-A1, Proxmox (OPNsense, LXC-WEB, LXC-DNS, PC-A2), Kali |
+- Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
+  with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
+  bridges eth0/eth1 to the ZeroTier networks). Backup: direct Ethernet cable bridged on VMnet2/VMnet3.
+- Each member owns the VMs on their machine. Learning is shared by pairing, cross-testing and explain-back.
+- Always ask which machine/member the user is before giving device-specific steps if unclear.
+
+## 4. Addressing (logic 10.<site>.<segment>.0/24 ; 1=HQ, 2=Branch1, 3=Branch2, 10=cloud, 99=admin)
+Networks:
+- WAN1 fibre VMnet2 203.0.113.0/24 gw .1 | WAN2 4G VMnet3 198.51.100.0/24 gw .1 | Attacker VMnet4 192.0.2.0/24 gw .1
+- HQ: LAN VMnet10 10.1.10.0/24 (DHCP .100-.200) | Servers VMnet11 10.1.20.0/24 | DMZ VMnet12 10.1.30.0/24 |
+  HA heartbeat VMnet13 172.16.255.0/29 (isolated)
+- Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24
+- Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
+
+Devices:
+- INET router: eth0 203.0.113.1, eth1 198.51.100.1, eth2 192.0.2.1, eth3 DHCP/NAT (real Internet, tc netem here)
+- FG-HQ-01: port1 203.0.113.10, port2 198.51.100.10, port3 10.1.10.1, port4 10.1.20.1, port5 10.1.30.1,
+  port6 172.16.255.1 (HA), port7 10.99.0.11 (admin)
+- FG-HQ-02: port1-5 synced by cluster, port6 172.16.255.2, port7 10.99.0.12
+- FG-A1: port1 203.0.113.20, port2 198.51.100.20, port3 10.2.10.1, port4 10.99.0.21 (optional)
+- OPNsense: WAN 203.0.113.30 (WAN2 198.51.100.30 optional), LAN 10.3.10.1, SERVERS 10.3.20.1, ADMIN 10.99.0.31
+- SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WAZUH 10.1.20.20 | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30
+- LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
+- KALI 192.0.2.100 | PCs .100 by DHCP
+
+IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit):
+- HQ–Branch1 (FG-HQ↔FG-A1): 10.255.1.0/30 ; 10.255.1.4/30 — protects 10.1.10/24, 10.1.20/24 ↔ 10.2.10/24
+- HQ–Branch2 (FG-HQ↔OPNsense): 10.255.2.0/30 ; 10.255.2.4/30 — 10.1.10/24, 10.1.20/24 ↔ 10.3.10/24, 10.3.20/24
+- HQ–Cloud (FG-HQ↔GW-CLOUD): 10.255.3.0/30 — 10.1.20/24 ↔ 10.10.1/24
+- No branch-to-branch tunnel.
+
+## 5. Flow matrix (anything not listed is DENIED)
+- Users LAN → Internet: HTTP/HTTPS/DNS, allow with IPS + AV + web filter
+- Users LAN → HQ servers: DNS, AD, file sharing — allow
+- Branches → HQ servers: AD + apps via IPsec — allow (limited)
+- Branch → other branch: deny
+- Internet → DMZ web: HTTP/HTTPS via VIP — allow
+- DMZ → LAN/servers: deny
+- Servers/agents → SRV-WAZUH TCP 1514/1515 — allow ; firewalls → SRV-WAZUH syslog UDP 514 — allow
+- Cloud VM → SRV-WAZUH TCP 1514 via IPsec — allow
+- Admin network → devices HTTPS/SSH — allow
+- Kali → DMZ and public IPs: attack scenarios — allow for tests, logged
+
+## 6. Tests that define "done"
+T1 all tunnels up · T2 cut WAN1 during ping → failover < 5 s · T3 tc netem degradation → SD-WAN picks the
+SLA-compliant link · T4 stop FG-HQ-01 → ≤ 5 lost packets · T5 cloud web app reachable via tunnel ·
+T6 Nmap → IPS detection + Wazuh alert (100%) · T7 SSH brute force → Wazuh alert + source IP blocked ·
+T8 SQL injection → blocked by WAF + logged · T9 DMZ→LAN denied + logged · T10 read-only admin cannot change config
+
+## 7. Schedule
+W1 foundations (VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check) — milestone: all sites reach the INET router
+W2 WAN (IPsec, SD-WAN + SLA, failover, HA) · W3 cloud + security (tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening)
+W4 SOC + deliverables (Wazuh, Kali attacks, test table, report, video) — NO new configuration in W4.
+
+## 8. Repo layout and conventions
+```
+machine1/   fg-hq/  srv-ad/  srv-wazuh/  srv-web-dmz/  zerotier-bridge/
+machine2/   inet-router/  fg-a1/  opnsense/  proxmox-lxc/  kali/
+cloud/      (VPC, VM, WAF, tunnel)
+shared/     tunnel-sheets/ (one parameter sheet per tunnel: peers, PSK placeholder, IKE/IPsec proposals, subnets)
+tests/      T1..T10 scripts, results, screenshots
+docs/       progress.md, decisions.md, report chapters, diagrams
+```
+- Device names exactly as above (FG-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
+- Never write real secrets in the repo: use placeholders like `<PSK_HQ_A1>`; secrets live in a local `.env` (git-ignored).
+
+## 9. How to help (rules for Claude)
+- Before any config, check consistency with sections 4–5 and with `shared/tunnel-sheets/`. Flag mismatches
+  (both ends of a tunnel must have identical proposals, PSK, subnets, lifetimes).
+- Give: the goal in one line → the config/commands → how to verify (exact show/diagnose commands) → how to roll back.
+- Prefer CLI and scripts saved as files in the right folder so they can be committed.
+- Remind the user to snapshot the VM before risky changes. Do not run destructive commands without asking.
+- When the user pastes an error or log, diagnose root cause first, then fix.
+- After each completed step, update `docs/progress.md` (done / next / blockers) and record decisions in `docs/decisions.md`.
+- Offensive tooling (Kali, Hydra, sqlmap, Nmap) is only used against this isolated lab.
