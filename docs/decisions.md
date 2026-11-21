@@ -34,7 +34,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   - **PC-A1** is a minimal Linux VM (Debian or Alpine, no desktop), not Windows.
   - **Docker is never installed on Windows.** Docker Desktop uses WSL2/Hyper-V and breaks nested virtualization, so Docker runs only inside Linux VMs.
   - **ISOs, images and backups go on the external disk D:**, never on C: and never in the Git repo.
-- **Implementation notes** (see `machine2/inet-router/kali/README.md`):
+- **Implementation notes** (container files later removed — see D010):
   - A macvlan container cannot reach its parent interface's own IP. So `192.0.2.1` is carried by a macvlan "shim" interface (`atk0`) on top of `eth2` instead of by `eth2` itself. The address does not change.
   - Docker runs with `"iptables": false` so it does not set the FORWARD policy to DROP and break the INET router's routing.
 - **Target:** Machine 2 uses about 25–30 GB on C:.

@@ -156,6 +156,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - How: shut down your existing Kali VM and move its folder to C: (VMware → File → Open the `.vmx` from the new place, answer **"I moved it"** so it keeps its MAC addresses). Settings: **one network adapter only, on VMnet4** (remove any NAT/bridged adapter so it can't reach your real network). 2 GB RAM is enough. In Kali, set a static address on that adapter (NetworkManager or `/etc/network/interfaces`): IP **192.0.2.100/24**, gateway **192.0.2.1**, DNS 192.0.2.1 or none. Check `nmap`, `hydra` and `sqlmap` are installed (`sudo apt install nmap hydra sqlmap` while the router gives Internet access). Snapshot it ("kali-lab-ok").
   - Why: the attacker must sit at its planned address on its own network (VMnet4 → INET-RTR `eth2`), outside every site, so the T6–T8 attacks cross the firewalls like a real Internet attacker. One adapter on VMnet4 only keeps the attack tools inside the isolated lab.
   - Done when: from Kali, `ip -br addr` shows 192.0.2.100/24, `ip route` shows `default via 192.0.2.1`, and `ping 192.0.2.1` works.
+  - Note: the small test wordlist for Hydra (test T7) is in the repo at `machine2/kali/wordlists/passwords.txt`. Copy it to Kali before T7 (no real passwords in it).
 
 - [ ] **15. 👥 Milestone test with Niama**
   - From INET-RTR: `ping 203.0.113.10` (FG-HQ-01), `ping 203.0.113.20` (FG-A1), `ping 203.0.113.30` (OPNsense).
