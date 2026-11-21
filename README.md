@@ -30,8 +30,7 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 |---|---|
 | [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
-| [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Work split across the two machines / members |
-| [repartition-sdwan-2-machines.md](docs/plan/repartition-sdwan-2-machines.md) | Same work split, Markdown version |
+| [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Full plan: work split, logical steps, remote work (ZeroTier), coordination, tests, risks |
 
 ## Secrets
 
