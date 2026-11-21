@@ -1,11 +1,11 @@
-# CLAUDE.md — Secure hybrid SD-WAN lab (school project)
+# CLAUDE.md — Tradewind-backbone: secure hybrid SD-WAN lab (school project)
 
 You are assisting a 2-person student team building a virtual lab over 4 weeks.
 Answer in the language the user writes in (French or English). Be concrete: give exact CLI/config,
 file paths and verification commands. One step at a time.
 
 ## 1. Project goal
-Fictional company: 1 headquarters (HQ), 2 branches, 1 web app in a public cloud.
+Fictional company **Tradewind** (logistics): 1 headquarters (HQ), 2 branches, 1 customer web app in a public cloud.
 Build and prove a resilient, secure, monitored hybrid WAN:
 - IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN with 2 WAN links, SLA probes, automatic failover
 - FortiGate HA active/passive cluster at HQ

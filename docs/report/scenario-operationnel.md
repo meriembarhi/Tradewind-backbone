@@ -1,4 +1,4 @@
-# Operational scenario — Kestrel Fret & Logistique
+# Operational scenario — Tradewind
 
 > Report chapter. Every IP address, subnet, interface, hostname, port and test ID below comes from
 > `CLAUDE.md` and `Architecture_SDWAN.pdf`. The company, people, departments and times are fictional.
@@ -8,7 +8,7 @@
 
 ## 1. Company & operational context
 
-**Kestrel Fret & Logistique** is a mid-sized freight forwarder (≈ 180 staff). It runs road and sea
+**Tradewind** is a mid-sized logistics company (freight forwarding, ≈ 180 staff). It runs road and sea
 shipments for industrial customers and sells a customer-facing **shipment-tracking portal**.
 
 | Site | Business role | Network |
