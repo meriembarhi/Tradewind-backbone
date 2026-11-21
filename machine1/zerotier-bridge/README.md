@@ -84,6 +84,21 @@ sudo zerotier-cli listnetworks
 Expected: `88c5b1f3396b0b17 tradewind-wan … OK PRIVATE zt<xxxxxxxx> -`
 The last column must be **`-`** (no IP). **Note the interface name `zt<xxxxxxxx>`** (e.g. `ztpp6nv6bo`): it is used in step 8.
 
+## 6b. Forbid ZeroTier from using the lab cards (IMPORTANT)
+Without this, ZeroTier tries to reach the Internet **through its own bridges** (br-wan1/br-wan2), which creates a loop:
+the link stays in RELAY with latency -1 and nothing passes.
+```bash
+sudo tee /var/lib/zerotier-one/local.conf > /dev/null <<'EOF'
+{
+  "settings": {
+    "interfacePrefixBlacklist": ["br-wan", "ens33", "ens34", "zt"]
+  }
+}
+EOF
+sudo systemctl restart zerotier-one
+```
+(If ZT-BRIDGE is already set up: also run `sudo systemctl restart zt-bridge` after a 10 s pause, then `sudo bridge link`.)
+
 ## 7. Network configuration (bridges without IP)
 ```bash
 sudo tee /etc/network/interfaces > /dev/null <<'EOF'
@@ -193,3 +208,4 @@ to `machine1/zerotier-bridge/` and update `docs/progress.md`.
 | Bridges OK but no ping | Both members have **Allow Ethernet Bridging** on? `sudo zerotier-cli peers` (INET-RTR should appear, DIRECT or RELAY) · FG-HQ-01 port1 really on **VMnet2**? |
 | FG-HQ-01 pings nothing at all | `get system status \| grep -i license` must be **Valid** |
 | `zt-bridge.service` failed | wrong interface name in the script (step 8) |
+| `zerotier-cli peers` shows the other bridge as RELAY with latency -1, and `tcpdump` on `zt….10` shows ARP requests for public IPs | step 6b missing (ZeroTier loop through the bridges) on one of the two sides |
