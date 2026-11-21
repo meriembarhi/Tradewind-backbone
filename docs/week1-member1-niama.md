@@ -1,0 +1,180 @@
+# Week 1 — Member 1 (Niama) — Machine 1: Headquarters (HQ)
+
+**Goal of the week:** every HQ device is installed with its addresses, and FG-HQ-01 can ping the
+Internet router (203.0.113.1) on Machine 2 through ZeroTier.
+**Week 1 milestone (specifications §11):** *all sites communicate with the Internet router.*
+
+Format of each task: **What → How → Why → Done when**.
+Tick the boxes as you go and push this file to Git at the end of each day.
+Ask Claude Code for the detailed commands of any step: *"I'm Niama, Member 1. Help me with task X of docs/week1-member1-niama.md."*
+
+**RAM budget on Machine 1:** FG-HQ-01 2 GB · FG-HQ-02 2 GB · SRV-AD 3 GB · SRV-WAZUH 4–6 GB · SRV-WEB-DMZ 0.5–1 GB · PC-HQ 1 GB · bridge VM 0.5 GB ≈ **14 GB**.
+You won't need everything running at the same time this week.
+
+---
+
+## Day 1 — Prepare the PC and the accounts
+
+- [ ] **1. Check the PC**
+  - How (PowerShell): `systeminfo | findstr /i "Mémoire Memory"` and `Get-PSDrive C`. Task Manager → Performance → CPU → *Virtualization: Enabled*.
+  - Why: the HQ is the heaviest site (Windows Server + Wazuh). You need ~150 GB free and ≥ 24 GB RAM.
+  - Done when: RAM, free disk and virtualization status are written in `docs/progress.md`.
+  - Note: you **don't** need to turn off Hyper-V (no Proxmox on your machine).
+
+- [ ] **2. Get the tools**
+  - How: install VMware Workstation Pro (free, Broadcom account), Git, GitHub CLI (`gh auth login`), Claude Code. Accept Meriem's GitHub invitation, then `gh repo clone meriembarhi/projet-sdwan`.
+  - Why: VMware runs the lab; Git is how you two share configs and docs; Claude Code reads `CLAUDE.md` to help you.
+  - Done when: `claude` opens in the cloned folder and summarises the project correctly.
+
+- [ ] **3. Create the accounts**
+  - How: Fortinet support account (support.fortinet.com); join Meriem's ZeroTier networks later (she shares the network IDs).
+  - Why: the Fortinet account gives the FortiGate-VM image **and** the licence.
+
+- [ ] **4. Download the images (outside the Git folder, e.g. `D:\ISO` or `C:\ISO`)**
+  - FortiGate-VM **7.4.x** for VMware (Fortinet portal → Support → VM Images → FortiGate → VMware ESXi/Workstation)
+  - Windows Server (evaluation, Microsoft Evaluation Center)
+  - Wazuh OVA (official Wazuh documentation → Virtual Machine OVA)
+  - Debian 12 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
+  - A light client for PC-HQ (Debian/Ubuntu desktop or Windows 10/11 eval)
+  - Why 7.4.x: SSL VPN tunnel mode (required, EF10) is removed in later versions.
+
+---
+
+## Day 2 — VMware networks + first FortiGate
+
+- [ ] **5. Create the virtual networks** (VMware → Edit → Virtual Network Editor, as administrator)
+
+  | VMnet | Use | Type | DHCP | Host adapter |
+  |---|---|---|---|---|
+  | VMnet1 | Administration 10.99.0.0/24 | Host-only | **Off** | **On**, host IP 10.99.0.1 |
+  | VMnet2 | WAN1 203.0.113.0/24 | Host-only | Off | **Off** |
+  | VMnet3 | WAN2 198.51.100.0/24 | Host-only | Off | Off |
+  | VMnet10 | HQ users LAN 10.1.10.0/24 | Host-only | Off | Off |
+  | VMnet11 | HQ servers 10.1.20.0/24 | Host-only | Off | Off |
+  | VMnet12 | DMZ 10.1.30.0/24 | Host-only | Off | Off |
+  | VMnet13 | HA heartbeat 172.16.255.0/29 | Host-only | Off | Off |
+
+  - Why: each VMnet is a virtual switch. DHCP is off because **your** servers (AD, FortiGate) give addresses, not VMware. The host adapter is only on VMnet1, so your PC can administer the devices without being part of the other networks.
+  - Done when: the 7 networks exist with these settings.
+
+- [ ] **6. Import FG-HQ-01**
+  - How: unzip the FortiGate image, open the `.ovf` in VMware, name it `FG-HQ-01`, 1 vCPU, 2 GB RAM. Add network adapters so that:
+    port1 = VMnet2 · port2 = VMnet3 · port3 = VMnet10 · port4 = VMnet11 · port5 = VMnet12 · port6 = VMnet13 · port7 = VMnet1.
+  - Why: the port order in FortiOS follows the adapter order in VMware. Getting this right now avoids hours of debugging.
+  - Done when: the VM boots and you can log in on the console (`admin`, empty password, then set a new one).
+
+- [ ] **7. Activate the licence and check its limits — IMPORTANT**
+  - How: the FortiGate needs Internet access to activate. Until the ZeroTier link to Meriem's router works, temporarily switch port1 to VMware's **NAT** network, set `port1` to DHCP, run `execute vm-license` or log in with your FortiCare account as prompted, then run `get system status`.
+  - Why: the free trial licence is very limited (few interfaces/policies/routes, weak crypto) and is **one per Fortinet account**. HA needs **two** licensed FortiGates. This is the project's biggest risk (§14).
+  - Done when: `docs/decisions.md` lists exactly what the licence allows (number of interfaces, policies, HA, SD-WAN, VPN). If HA or 7 interfaces are impossible, tell your supervisor **this week** and ask for an academic licence.
+
+---
+
+## Day 3 — Configure FG-HQ-01 + ZeroTier bridge
+
+- [ ] **8. Configure FG-HQ-01 interfaces** (switch port1 back to VMnet2 first)
+  - How (CLI, extract):
+    ```
+    config system global
+        set hostname FG-HQ-01
+    end
+    config system interface
+        edit port1
+            set ip 203.0.113.10 255.255.255.0
+            set allowaccess ping
+        next
+        edit port2
+            set ip 198.51.100.10 255.255.255.0
+            set allowaccess ping
+        next
+        edit port3
+            set ip 10.1.10.1 255.255.255.0
+            set allowaccess ping
+        next
+        edit port4
+            set ip 10.1.20.1 255.255.255.0
+            set allowaccess ping
+        next
+        edit port5
+            set ip 10.1.30.1 255.255.255.0
+            set allowaccess ping
+        next
+        edit port7
+            set ip 10.99.0.11 255.255.255.0
+            set allowaccess ping https ssh
+        next
+    end
+    config router static
+        edit 1
+            set gateway 203.0.113.1
+            set device port1
+        next
+    end
+    ```
+    (port6 = HA heartbeat, configured in week 2.)
+  - Why: these are the addresses of the specifications (§8.2). Admin access (HTTPS/SSH) only on port7 = the administration network (ES9).
+  - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
+
+- [ ] **9. ZeroTier bridge VM**
+  - How: small Debian VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Claude Code can write the config.
+  - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
+  - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
+
+---
+
+## Day 4 — Active Directory server
+
+- [ ] **10. Install SRV-AD**
+  - How: Windows Server eval VM, 2 vCPU, 3 GB, 40 GB, adapter on VMnet11. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `siege.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
+  - Why: AD is the central identity service (users, groups, later admin roles). It must have a fixed IP because everyone uses it as their DNS.
+  - Done when: you can log in with the domain administrator account and `nslookup siege.lab` answers.
+
+- [ ] **11. DHCP for the users LAN (with relay)**
+  - How: install the **DHCP** role on SRV-AD, scope **10.1.10.0/24**, range **.100 to .200**, gateway 10.1.10.1, DNS 10.1.20.10. On FG-HQ-01, enable DHCP relay on port3 towards 10.1.20.10:
+    ```
+    config system interface
+        edit port3
+            set dhcp-relay-service enable
+            set dhcp-relay-ip 10.1.20.10
+        next
+    end
+    ```
+  - Why: the DHCP server is on the servers network, but clients are on the users network. DHCP requests are broadcasts and don't cross a router by themselves — the FortiGate relays them. A classic real-world setup.
+  - Done when: PC-HQ (task 13) gets an address in 10.1.10.100–200.
+
+---
+
+## Day 5 — Wazuh, DMZ, client, milestone
+
+- [ ] **12. Import SRV-WAZUH**
+  - How: import the Wazuh OVA, set 2 vCPU, 4–6 GB RAM, adapter on VMnet11, static IP **10.1.20.20/24**, gateway 10.1.20.1, DNS 10.1.20.10.
+  - Why: Wazuh is installed in week 1 so it is ready to receive logs early (§11: no new configuration in week 4).
+  - Done when: the Wazuh dashboard opens from PC-HQ or SRV-AD (`https://10.1.20.20`).
+
+- [ ] **13. SRV-WEB-DMZ and PC-HQ**
+  - How: SRV-WEB-DMZ = minimal Debian on VMnet12, IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
+  - Why: the DMZ server is what Internet users (and Kali) will reach in later weeks; PC-HQ is your test user.
+  - Done when: PC-HQ has a 10.1.10.x address and pings 10.1.10.1.
+
+- [ ] **14. Temporary firewall policies for testing**
+  - How: create only what you need to test this week (e.g. LAN → servers, servers → WAN for updates). Count them against the licence limit.
+  - Why: a FortiGate blocks everything by default (§9). The real policy matrix comes in week 3.
+
+- [ ] **15. FG-HQ-02**
+  - How: import a second FortiGate-VM, **same adapter order** as FG-HQ-01. Only set hostname, port6 = 172.16.255.2/29 and port7 = 10.99.0.12/24. It needs its **own licence**.
+  - Why: HA is configured in week 2; this week we just check it boots and is licensed.
+
+- [ ] **16. 👥 Milestone test with Meriem**
+  - FG-HQ-01 → `execute ping 203.0.113.1` (router), `execute ping 203.0.113.20` (FG-A1), `execute ping 203.0.113.30` (OPNsense).
+  - Done when: all answer. Write the result in `docs/progress.md`.
+
+- [ ] **17. End of week**
+  - Snapshot every VM ("week1-ok"), export configs to `machine1/`, draw the first architecture diagram (draw.io) — it's your deliverable — and push everything.
+
+---
+
+## Concepts to learn this week (≈ 1 h/day, ask Claude Code to explain with your own addresses)
+- What a VMnet (virtual switch) is; host-only vs NAT vs bridged
+- FortiGate basics: interfaces, `allowaccess`, static routes, firewall policies, default deny
+- Active Directory, DNS, DHCP, DHCP relay
+- Why the admin network is separated from user networks
