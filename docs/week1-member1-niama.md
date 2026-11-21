@@ -146,10 +146,10 @@ You won't need everything running at the same time this week.
 ## Day 4 — Active Directory server
 
 - [ ] **10. Install SRV-AD**
-  - How: Windows Server 2022 Standard Evaluation (**Desktop Experience**) VM, 2 vCPU, 3 GB RAM (4 GB if your PC allows it), 40 GB, adapter on VMnet11. Time zone **(UTC+01:00) Casablanca**; English UI recommended. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `siege.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
+  - How: Windows Server 2022 Standard Evaluation (**Desktop Experience**) VM, 2 vCPU, 3 GB RAM (4 GB if your PC allows it), 40 GB, adapter on VMnet11. Time zone **(UTC+01:00) Casablanca**; English UI recommended. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `tradewind.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
   - Time (D013, D018): all lab devices use timezone Africa/Casablanca (**FortiGates: UTC**) and NTP from Meriem's INET-RTR (**203.0.113.1**) once ZeroTier works. On FG-HQ-01: `config system ntp` → `set ntpsync enable`, `set type custom`, server 203.0.113.1. SRV-AD then syncs from it (how exactly — via the FortiGate or a UDP 123 policy — is an open decision).
   - Why: AD is the central identity service (users, groups, later admin roles). It must have a fixed IP because everyone uses it as their DNS.
-  - Done when: you can log in with the domain administrator account and `nslookup siege.lab` answers.
+  - Done when: you can log in with the domain administrator account and `nslookup tradewind.lab` answers.
 
 - [ ] **11. DHCP for the users LAN (with relay)**
   - How: install the **DHCP** role on SRV-AD, scope **10.1.10.0/24**, range **.100 to .200**, gateway 10.1.10.1, DNS 10.1.20.10. On FG-HQ-01, enable DHCP relay on port3 towards 10.1.20.10:

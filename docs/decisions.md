@@ -135,6 +135,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Unchanged:** architecture, IP addresses, networks, VMnets, tunnels, device/VM names, hostnames, user accounts, configuration files and the PDFs in `docs/plan/`.
 - **GitHub repository renamed** (2026-11-21): `meriembarhi/projet-sdwan` → **`meriembarhi/Tradewind-backbone`** (still private). The old URL redirects to the new one. Remote: `https://github.com/meriembarhi/Tradewind-backbone.git`; clone commands in the docs updated. Existing clones: `git remote set-url origin https://github.com/meriembarhi/Tradewind-backbone.git`.
 - **Local folder:** each member may rename their local folder to `Tradewind-backbone` (Git does not depend on the folder name).
+- **Example AD domain** in Niama's week-1 plan: `tradewind.lab` (was `siege.lab`). Final domain name chosen by Niama when she installs SRV-AD.
 
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
