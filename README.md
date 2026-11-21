@@ -1,6 +1,6 @@
 # projet-sdwan — Secure hybrid SD-WAN lab
 
-School project (2 members, 4 weeks): a virtual lab for a fictional company with one headquarters (HQ), two branches and a web app in a public cloud, linked by a resilient, secure and monitored hybrid WAN.
+Project (2 members, 4 weeks): a virtual lab for a fictional company with one headquarters (HQ), two branches and a web app in a public cloud, linked by a resilient, secure and monitored hybrid WAN.
 
 - **WAN:** IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN on 2 WAN links with SLA probes and automatic failover; FortiGate HA active/passive cluster at HQ.
 - **Multi-vendor:** OPNsense (+ Suricata) on Proxmox at Branch 2, IPsec interoperable with FortiGate.
