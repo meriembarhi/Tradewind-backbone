@@ -22,7 +22,7 @@ You won't need everything running at the same time this week.
   - Note: you **don't** need to turn off Hyper-V (no Proxmox on your machine).
 
 - [ ] **2. Get the tools**
-  - How: install VMware Workstation Pro (free, Broadcom account), Git, GitHub CLI (`gh auth login`). Accept Meriem's GitHub invitation, then `gh repo clone meriembarhi/projet-sdwan`.
+  - How: install VMware Workstation Pro (free, Broadcom account), Git, GitHub CLI (`gh auth login`). Accept Meriem's GitHub invitation, then `gh repo clone meriembarhi/Tradewind-backbone`.
   - Why: VMware runs the lab; Git is how you two share configs and docs.
   - Done when: the repo is cloned on your PC and you can open `docs/week1-member1-niama.md`.
   - Optional: Claude Code (paid plan) can read `CLAUDE.md` and generate configs for you. Not required — the free claude.ai chat is enough for questions.

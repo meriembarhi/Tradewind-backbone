@@ -27,7 +27,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 - [ ] Download: FortiGate-VM 7.4.13 build 2933, Windows Server 2022 eval (D012), Wazuh OVA (official), Debian 13 netinst
 - [ ] Create the Fortinet support account
 - [ ] Test one FortiGate-VM and **note the trial licence limits** in `docs/decisions.md`
-- [ ] Accept the GitHub invitation and clone the repo: `git clone https://github.com/meriembarhi/projet-sdwan.git`
+- [ ] Accept the GitHub invitation and clone the repo: `git clone https://github.com/meriembarhi/Tradewind-backbone.git`
 
 ## Milestones
 | Week | Scope | Milestone | Status |

@@ -133,7 +133,8 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 ## D028 — 2026-11-21 — Company = Tradewind, project = Tradewind-backbone (names only, no technical change)
 - **Decision:** the fictional company is **Tradewind** (a logistics company: headquarters, branch 1, branch 2, customer web app in the cloud). It replaces "Kestrel Fret & Logistique" in the scenario. The project is called **Tradewind-backbone** (instead of "projet-sdwan").
 - **Unchanged:** architecture, IP addresses, networks, VMnets, tunnels, device/VM names, hostnames, user accounts, configuration files and the PDFs in `docs/plan/`.
-- **Not yet renamed:** the GitHub repository, the git remote URL, the local folder and the clone commands in the docs still use `projet-sdwan` (separate step).
+- **GitHub repository renamed** (2026-11-21): `meriembarhi/projet-sdwan` → **`meriembarhi/Tradewind-backbone`** (still private). The old URL redirects to the new one. Remote: `https://github.com/meriembarhi/Tradewind-backbone.git`; clone commands in the docs updated. Existing clones: `git remote set-url origin https://github.com/meriembarhi/Tradewind-backbone.git`.
+- **Local folder:** each member may rename their local folder to `Tradewind-backbone` (Git does not depend on the folder name).
 
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
