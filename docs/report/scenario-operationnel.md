@@ -81,7 +81,7 @@ There is **no branch-to-branch tunnel**. All inter-site traffic passes through t
 ### 1.5 The people in the story (all fictional)
 
 - **Niama** — network engineer, owns Machine 1 (Membre 1): Siège, HA, SOC.
-- **Meriem** — network engineer, owns Machine 2 (Membre 2): Internet router, agences, cloud and the red-team `KALI` container.
+- **Meriem** — network engineer, owns Machine 2 (Membre 2): Internet router, agences, cloud and the red-team `KALI` VM.
 - **Sofia** — SOC analyst on the Wazuh dashboard.
 - **Marc** — dispatcher at Agence 1 (VoIP user).
 - **Claire** — the finance controller, travelling for work (SSL VPN user).

@@ -26,7 +26,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Decision:** Niama is **Member 1** (Machine 1: HQ, HA, central security, SOC). Meriem (GitHub `meriembarhi`) is **Member 2** (Machine 2: simulated Internet, Branch 1, Branch 2, Cloud, Attacker).
 - **Reason:** Machine 2 needs less disk, and Meriem's PC already has nested virtualization ready. Niama's PC has more free disk for Windows Server + Wazuh.
 
-## D007 — 2026-11-21 — Machine 2 uses containers where possible (disk budget)
+## D007 — 2026-11-21 — Machine 2 uses containers where possible (disk budget) — *Kali and storage parts superseded by D010*
 - **Context:** Meriem's PC has about 55 GB free on C:.
 - **Decision:** all addresses stay exactly as in CLAUDE.md.
   - **KALI** is a Docker container *inside the INET router VM*, on a macvlan network attached to `eth2` (VMnet4), IP `192.0.2.100`, gateway `192.0.2.1`. There is no separate Kali VM.
@@ -44,6 +44,17 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 
 ## D009 — 2026-11-21 — Machine 1 keeps full VMs for SRV-AD and SRV-WAZUH
 - **Decision:** SRV-AD is a full Windows Server (eval) VM. SRV-WAZUH is a full VM from the **official Wazuh OVA**. Neither is containerised.
+
+## D010 — 2026-11-21 — Kali VM and storage on C: (supersedes D007 for Kali and storage)
+- **Context:** after cleanup, Meriem has about **106 GB free on C:**. The external D: disk is not used.
+- **Decision:**
+  - **KALI** = Meriem's **existing Kali VM**, moved to C:, with one adapter on **VMnet4**, static IP **192.0.2.100/24**, gateway **192.0.2.1** (INET router `eth2`). **No Docker container.** This replaces the KALI part of D007.
+  - **ISOs and images** go in **`C:\ISO`**, outside the Git repo. This replaces the "D:" rule of D007.
+  - **Unchanged from D007:** PC-A1 stays a minimal Linux VM; PC-A2 stays an LXC in Proxmox; Docker Desktop is never installed on Windows; all addresses are as in CLAUDE.md.
+- **Consequences:**
+  - Without Docker on the INET router, the D007 implementation notes (`atk0` macvlan shim, Docker `"iptables": false`) no longer apply: `192.0.2.1` stays directly on `eth2`.
+  - `machine2/inet-router/kali/docker-compose.yml` is removed.
+  - Machine 2 disk use is now about 50 GB on C:.
 
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.

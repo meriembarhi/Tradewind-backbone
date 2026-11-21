@@ -15,7 +15,8 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 - [ ] Boot into the **"Lab" Windows entry** (no hypervisor) — `docs/setup-nested-virtualization.md`, Method A
 - [ ] Check **VBS = 0** (`(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus`) and no "hypervisor detected" in `systeminfo`
 - [ ] Install VMware Workstation
-- [ ] Download images to **D:** (never C:, never the repo): FortiGate-VM 7.4.x, Proxmox VE ISO, OPNsense ISO, Debian netinst (INET router, PC-A1)
+- [ ] Download images to **`C:\ISO`** (outside the repo, D: not used — D010): FortiGate-VM 7.4.13 build 2933, Proxmox VE ISO, OPNsense ISO, Debian netinst (INET router, PC-A1)
+- [ ] Move the existing **Kali VM** to C: (one adapter on VMnet4, 192.0.2.100/24, gw 192.0.2.1 — D010)
 - [ ] Create the Fortinet support account
 - [ ] Test one FortiGate-VM and **note the trial licence limits** (interfaces, policies, routes, crypto) in `docs/decisions.md`
 - [ ] Create the ZeroTier account (for the WAN1/WAN2 L2 bridge)
@@ -51,6 +52,11 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-21 — Kali VM and storage on C: (D010)
+- **Done:** D010 recorded (Kali = existing Kali VM on VMnet4, no Docker container; ISOs in `C:\ISO`; D: not used). CLAUDE.md section 3, Meriem's week-1 plan (task 14) and Step 0 updated; `machine2/inet-router/kali/docker-compose.yml` removed.
+- **Next:** Step 0 checklists; move the Kali VM and set 192.0.2.100/24.
+- **Blockers:** FortiGate licence limits (academic licence requested).
 
 ## 2026-11-21 — Roles and Machine 2 container decisions
 - **Done:** roles recorded (Niama = Member 1, Meriem = Member 2); container choices for Machine 2 (KALI in Docker on the INET router, PC-A2 as LXC, PC-A1 minimal Linux); nested-virtualization guide added; `machine2/inet-router/kali/` created; CLAUDE.md section 3 updated; scenario roles swapped to match.

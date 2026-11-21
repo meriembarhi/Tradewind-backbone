@@ -1,7 +1,7 @@
 # Week 1 — Member 2 (Meriem) — Machine 2: Internet, Branch 1, Branch 2, Attacker
 
 **Goal of the week:** the simulated Internet works, branch 1 (FG-A1) and branch 2 (OPNsense on Proxmox) are
-installed with their addresses, Kali runs as a container, and everything can ping FG-HQ-01 (203.0.113.10)
+installed with their addresses, the Kali VM is on the attacker network, and everything can ping FG-HQ-01 (203.0.113.10)
 on Niama's machine through ZeroTier.
 **Week 1 milestone (specifications §11):** *all sites communicate with the Internet router* — and the router is yours,
 so **build it first**: everyone depends on it.
@@ -10,8 +10,8 @@ Format of each task: **What → How → Why → Done when**.
 Tick the boxes as you go and push this file to Git at the end of each day.
 Ask Claude Code for the detailed commands of any step: *"I'm Meriem, Member 2. Help me with task X of docs/week1-member2-meriem.md."*
 
-**Disk:** ~106 GB free on C: after cleanup; Machine 2 needs ≈ 25–30 GB (≈ 50 GB with the Kali VM). ISOs in `C:\ISO`.
-**RAM budget:** INET router + Kali container 1 GB · FG-A1 2 GB · PC-A1 0.5 GB · Proxmox 6 GB ≈ **9.5 GB**.
+**Disk:** ~106 GB free on C: after cleanup; Machine 2 needs ≈ 50 GB including the Kali VM. ISOs in `C:\ISO`. The external D: disk is not used (decision D010).
+**RAM budget:** INET router 1 GB · FG-A1 2 GB · PC-A1 0.5 GB · Proxmox 6 GB ≈ **9.5 GB**, plus Kali VM ≈ 2 GB (only switch it on for tests).
 
 ---
 
@@ -32,11 +32,11 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - How: Fortinet support account (support.fortinet.com) and a ZeroTier account (my.zerotier.com).
   - Why: Fortinet = FortiGate image + licence for FG-A1. ZeroTier = the link between your machine and Niama's.
 
-- [ ] **4. Download the images to D:\ISO**
+- [ ] **4. Download the images to C:\ISO**
   - FortiGate-VM **7.4.13** for VMware: **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware", Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi). Same file as Niama. Not the `FFW_` files (FortiFirewall) nor the `.out` "Upgrade" files. Unzip it in `C:\ISO\FortiGate-7.4.13`.
   - Debian 12 netinst (router, PC-A1) · Proxmox VE ISO · OPNsense ISO (amd64, dvd)
   - Why 7.4: SSL VPN (EF10, on FG-HQ) is removed in 7.6.3+ and 8.0; both FortiGates stay on the same version for IPsec / SD-WAN.
-  - Kali: Docker container (task 14), **or** reuse your existing Kali VM now that ~106 GB are free on C: (move it to C:, VMnet4, IP 192.0.2.100). Pick one and record it in `docs/decisions.md`.
+  - Kali: no download — you reuse your **existing Kali VM** (task 14, decision D010).
 
 ---
 
@@ -145,17 +145,17 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ---
 
-## Day 5 — Containers, Kali, milestone
+## Day 5 — LXC containers, Kali VM, milestone
 
 - [ ] **13. LXC containers in Proxmox**
   - How: download a Debian template in Proxmox, create `LXC-WEB` (10.3.20.10/24, gw 10.3.20.1, nginx), `LXC-DNS` (10.3.20.11/24, gw 10.3.20.1, a DNS server such as `bind9` or `unbound`), `PC-A2` (on vmbr2, DHCP). 1 vCPU, 256–512 MB, 2–4 GB each.
   - Why: containers share the Proxmox kernel → very light (§3: "VM and LXC containers"). LXC-DNS will also host a Wazuh agent later.
   - Done when: PC-A2 gets 10.3.10.1xx; LXC-WEB answers `curl http://10.3.20.10` from PC-A2 (after an OPNsense rule).
 
-- [ ] **14. Kali as a Docker container in INET-RTR**
-  - How: install Docker in INET-RTR, create a `macvlan` network on `eth2` (subnet 192.0.2.0/24, gateway 192.0.2.1), run the Kali container with IP **192.0.2.100**, install `nmap hydra sqlmap`. The `docker-compose.yml` is in `machine2/inet-router/kali/`.
-  - Why: it keeps the attacker at its planned address on its own network, without a 20–30 GB VM. Never install Docker Desktop on Windows: it breaks nested virtualization.
-  - Done when: from the container, `ping 192.0.2.1` works.
+- [ ] **14. Configure the Kali VM (attacker)**
+  - How: shut down your existing Kali VM and move its folder to C: (VMware → File → Open the `.vmx` from the new place, answer **"I moved it"** so it keeps its MAC addresses). Settings: **one network adapter only, on VMnet4** (remove any NAT/bridged adapter so it can't reach your real network). 2 GB RAM is enough. In Kali, set a static address on that adapter (NetworkManager or `/etc/network/interfaces`): IP **192.0.2.100/24**, gateway **192.0.2.1**, DNS 192.0.2.1 or none. Check `nmap`, `hydra` and `sqlmap` are installed (`sudo apt install nmap hydra sqlmap` while the router gives Internet access). Snapshot it ("kali-lab-ok").
+  - Why: the attacker must sit at its planned address on its own network (VMnet4 → INET-RTR `eth2`), outside every site, so the T6–T8 attacks cross the firewalls like a real Internet attacker. One adapter on VMnet4 only keeps the attack tools inside the isolated lab.
+  - Done when: from Kali, `ip -br addr` shows 192.0.2.100/24, `ip route` shows `default via 192.0.2.1`, and `ping 192.0.2.1` works.
 
 - [ ] **15. 👥 Milestone test with Niama**
   - From INET-RTR: `ping 203.0.113.10` (FG-HQ-01), `ping 203.0.113.20` (FG-A1), `ping 203.0.113.30` (OPNsense).
@@ -171,5 +171,5 @@ Images go in **`C:\ISO`** (outside the Git repo).
 - Linux networking: `ip addr`, `ip route`, IP forwarding, NAT (nftables masquerade)
 - Bridges (Linux `br-*`, Proxmox `vmbr*`) and why ZeroTier is Layer 2
 - FortiGate basics: interfaces, `allowaccess`, static routes, DHCP server, policies
-- Hypervisors, nested virtualization, VMs vs containers (LXC, Docker)
+- Hypervisors, nested virtualization, VMs vs containers (LXC)
 - OPNsense basics: interfaces, gateways, rules

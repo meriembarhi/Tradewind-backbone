@@ -1,3 +1,7 @@
+> ⚠️ **Superseded by decision D010 (2026-11-21):** KALI is now Meriem's existing **Kali VM** on VMnet4
+> (192.0.2.100/24, gw 192.0.2.1), not a Docker container. `docker-compose.yml` was removed; this folder is kept
+> only for reference. See `docs/week1-member2-meriem.md` task 14.
+
 # KALI container (Machine 2 — Member 2: Meriem)
 
 **Goal:** run the attacker `KALI` (`192.0.2.100`, gw `192.0.2.1`, VMnet4) as a Docker container inside the

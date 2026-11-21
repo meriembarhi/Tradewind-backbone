@@ -18,13 +18,13 @@ Full specification and rules: [CLAUDE.md](CLAUDE.md).
 | Member | Machine | Scope |
 |---|---|---|
 | **Member 1 — Niama** | Machine 1 | HQ: FortiGate HA cluster, central security, SOC (Wazuh) |
-| **Member 2 — Meriem** ([@meriembarhi](https://github.com/meriembarhi)) | Machine 2 | Simulated Internet, Branch 1, Branch 2 (Proxmox/OPNsense), Cloud, Attacker (KALI container) |
+| **Member 2 — Meriem** ([@meriembarhi](https://github.com/meriembarhi)) | Machine 2 | Simulated Internet, Branch 1, Branch 2 (Proxmox/OPNsense), Cloud, Attacker (KALI VM) |
 
 ## Repo layout
 
 ```
 machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ srv-web-dmz/ zerotier-bridge/   (Member 1 — Niama)
-machine2/   inet-router/ (incl. kali/ container) fg-a1/ opnsense/ proxmox-lxc/ kali/   (Member 2 — Meriem)
+machine2/   inet-router/ fg-a1/ opnsense/ proxmox-lxc/ kali/   (Member 2 — Meriem)
 cloud/      VPC, VM, WAF, tunnel
 shared/     tunnel-sheets/ — one parameter sheet per IPsec tunnel
 tests/      T1..T10 scripts, results, screenshots
@@ -44,8 +44,6 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 | File | Content |
 |---|---|
 | [docs/setup-nested-virtualization.md](docs/setup-nested-virtualization.md) | Enable nested virtualization on Windows ("Lab" boot entry without Hyper-V) for Proxmox inside VMware — Machine 2 only |
-| [machine2/inet-router/kali/README.md](machine2/inet-router/kali/README.md) | Run KALI as a Docker container inside the INET router (macvlan on eth2, 192.0.2.100) |
-
 ## Secrets
 
 Never commit real secrets. Use placeholders such as `<PSK_HQ_A1_WAN1>`; real values live in a local `.env` (git-ignored).
