@@ -56,7 +56,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - VMware Workstation only offers VMnet0–VMnet19 (D015); all numbers above fit.
   - Why: each VMnet is a virtual switch. DHCP is off because your devices give the addresses. The host adapter is only on VMnet1 so your PC administers devices without being inside the other networks.
 
-- [ ] **6. Install INET-RTR (Debian 13, no desktop)** — 🔄 installed; forwarding, NAT, chrony server, tests, snapshot remaining
+- [x] **6. Install INET-RTR (Debian 13, no desktop)** — done 2026-11-21: tested after reboot, snapshot "base-ok"; admin with `ssh inet-rtr` (SSH key)
   - How: 1 vCPU, 1 GB RAM, 10 GB disk, 4 adapters in this order (Debian names them **ens33–ens36**, D017): ens33 = VMnet2, ens34 = VMnet3, ens35 = VMnet4, ens36 = **NAT** (VMnet8).
     Static addresses: ens33 **203.0.113.1/24**, ens34 **198.51.100.1/24**, ens35 **192.0.2.1/24**, ens36 = DHCP.
     Enable routing (`net.ipv4.ip_forward=1`) and NAT out of ens36 with nftables (masquerade). Install `chrony` and make it the **lab NTP server** (D013), timezone `Africa/Casablanca`; `iproute2` (tc netem) is included.
@@ -73,60 +73,18 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - Why: ZeroTier carries Ethernet (Layer 2), so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
   - Done when: **FG-HQ-01 (203.0.113.10) answers your router's ping** — test together.
 
-- [ ] **8. Import and license FG-A1**
-  - How: open the FortiGate `.ovf`, name `FG-A1`, 1 vCPU, 2 GB. Adapters: port1 = VMnet2, port2 = VMnet3, port3 = VMnet14, port4 = VMnet1. Log in (`admin`, empty password → new password), activate the licence (it reaches the Internet through your router), run `get system status`.
+- [x] **8. Import and license FG-A1** — done 2026-11-21: EVAL licence (3 interfaces / 3 policies / 3 routes, low encryption, no FortiGuard)
+  - How: open `FortiGate-VM64.ovf`, name `FG-A1`, 1 vCPU, 2 GB. **Exactly 3 adapters** (remove NICs 4–10 — free licence = 3 interfaces, D021): port1 = VMnet2, port2 = VMnet3, port3 = VMnet14. Log in (`admin`, empty password → new password; the console is **US keyboard**, D022), activate the licence (it reaches the Internet through your router), run `get system status`.
   - Why: the licence is one per Fortinet account and very limited — note exactly what it allows in `docs/decisions.md` (interfaces, policies, SD-WAN, VPN). This decides whether the project needs an academic licence.
 
-- [ ] **9. Configure FG-A1**
-  - How (CLI, extract):
-    ```
-    config system global
-        set hostname FG-A1
-    end
-    config system interface
-        edit port1
-            set ip 203.0.113.20 255.255.255.0
-            set allowaccess ping
-        next
-        edit port2
-            set ip 198.51.100.20 255.255.255.0
-            set allowaccess ping
-        next
-        edit port3
-            set ip 10.2.10.1 255.255.255.0
-            set allowaccess ping
-        next
-        edit port4
-            set ip 10.99.0.21 255.255.255.0
-            set allowaccess ping https ssh
-        next
-    end
-    config router static
-        edit 1
-            set gateway 203.0.113.1
-            set device port1
-        next
-    end
-    config system dhcp server
-        edit 1
-            set interface port3
-            set default-gateway 10.2.10.1
-            set netmask 255.255.255.0
-            set dns-service default
-            config ip-range
-                edit 1
-                    set start-ip 10.2.10.100
-                    set end-ip 10.2.10.200
-                next
-            end
-        next
-    end
-    ```
-  - Why: addresses from §8.2; the branch has its own DHCP (EF11); admin only on the admin network (ES9). SD-WAN with the 2 links comes in week 2.
-  - Done when: `https://10.99.0.21` opens from your PC; config saved in `machine2/fg-a1/`.
+- [x] **9. Configure FG-A1** — done 2026-11-21, snapshot "base-ok"
+  - How: full CLI as applied (hostname, timezone UTC, interfaces, route, DNS cleartext, NTP 203.0.113.1, DHCP with `vci-match disable`, temporary policy `LAN-to-WAN-temp`, trusthost) in **`machine2/fg-a1/fg-a1-week1.md`**. Summary:
+    port1 203.0.113.20/24 (ping ssh), port2 198.51.100.20/24 (ping), port3 10.2.10.1/24 (ping); default route via 203.0.113.1 on port1; DHCP on port3 10.2.10.100–200; auto-firmware-upgrade disabled; admintimeout 30.
+  - Why: addresses from §8.2; the branch has its own DHCP (EF11). No admin port with the free licence (3 interfaces): administration by SSH only from INET-RTR (trusthost 203.0.113.1/32, D021) — `ssh fg-a1` from Windows. FortiGates use timezone UTC (D018). SD-WAN with the 2 links comes in week 2.
+  - Done when: `ssh fg-a1` works from Windows; `execute ping 203.0.113.1`, `8.8.8.8` and `google.com` answer; config saved in `machine2/fg-a1/`. ✅
 
-- [ ] **10. PC-A1 (minimal Linux)**
-  - How: Debian 13 netinst without desktop, 1 vCPU, 512 MB, 5 GB, adapter on VMnet14, DHCP, timezone Africa/Casablanca. Add one temporary policy on FG-A1: port3 → port1, NAT on, to test Internet access.
+- [ ] **10. PC-A1 (minimal Linux)** — 🔄 installing
+  - How: Debian 13 netinst without desktop (`docs/debian-standard.md`, user `admin`), 1 vCPU, 1 GB for the install (512 MB afterwards is enough), 8 GB disk, one adapter on VMnet14, DHCP from FG-A1, timezone Africa/Casablanca. FG-A1 policy `LAN-to-WAN-temp` (port3 → port1, NAT) already allows Internet access.
   - Why: a test user for branch 1, without the 20 GB of a Windows VM.
   - Done when: PC-A1 gets 10.2.10.1xx and pings 10.2.10.1 and 203.0.113.1.
 

@@ -18,7 +18,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 - [x] Download images to **`C:\ISO`** (outside the repo, D: not used — D010): FortiGate-VM 7.4.13 build 2933, Proxmox VE 9.2-1, OPNsense 26.7, Debian 13.7.0 netinst
 - [ ] Move the existing **Kali VM** to C: (one adapter on VMnet4, 192.0.2.100/24, gw 192.0.2.1 — D010)
 - [x] Create the Fortinet support account (university email)
-- [ ] Test one FortiGate-VM and **note the trial licence limits** (interfaces, policies, routes, crypto) in `docs/decisions.md`
+- [x] Test one FortiGate-VM and **note the trial licence limits** (interfaces, policies, routes, crypto) — FG-A1: 3 interfaces / 3 policies / 3 routes, low encryption, no FortiGuard
 - [ ] Create the ZeroTier account (for the WAN1/WAN2 L2 bridge)
 
 ### Niama — Member 1 (Machine 1)
@@ -52,6 +52,25 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-21 (evening) — Meriem: INET-RTR done, FG-A1 configured · Niama: FG-HQ-01 imported
+Tasks refer to the week-1 plans. No password in the repo (D025).
+
+### Meriem — Member 2 (Machine 2)
+- **Done:**
+  - Task 6 ✅ INET-RTR finished and tested after reboot: `ens33` 203.0.113.1/24 (VMnet2), `ens34` 198.51.100.1/24 (VMnet3), `ens35` 192.0.2.1/24 (VMnet4), `ens36` DHCP 192.168.87.129 (VMnet8 NAT). `ip_forward=1`, nftables masquerade on `ens36`, chrony serves the lab (stratum 3, synchronised). Internet + DNS OK. Snapshot "base-ok". Files: `machine2/inet-router/`.
+  - Admin access: SSH key (ed25519) from the Windows host to INET-RTR; `~/.ssh/config` shortcuts `inet-rtr` (192.168.87.129, user `meriem`) and `fg-a1` (203.0.113.20, user `admin`, ProxyJump `inet-rtr`).
+  - Task 8 ✅ FG-A1 imported from `FortiGate-VM64.ovf` (FortiOS 7.4.13 build 2933), 1 vCPU, 2 GB, exactly 3 NICs: port1 = VMnet2, port2 = VMnet3, port3 = VMnet14 (NICs 4–10 removed: licence limit, D021). Free permanent EVAL licence activated with Meriem's Fortinet account: Model EVAL, 1 CPU, 2 GB, max 3 interfaces / 3 policies / 3 routes, low encryption only, no FortiGuard.
+  - Task 9 ✅ FG-A1 configured (details and CLI: `machine2/fg-a1/fg-a1-week1.md`): port1 203.0.113.20/24 (ping ssh), port2 198.51.100.20/24 (ping), port3 10.2.10.1/24 (ping); default route via 203.0.113.1 on port1; DNS 8.8.8.8 / 1.1.1.1 cleartext (D020); auto-firmware-upgrade disabled (D019); timezone UTC (D018); NTP 203.0.113.1 (synchronised, offset ~9 ms); admintimeout 30; DHCP on port3 10.2.10.100–200 with vci-match disabled (D023); policy 1 `LAN-to-WAN-temp` (port3 → port1, ALL, NAT — temporary, replaced in week 3); admin trusthost 203.0.113.1/32 (D021). Tested: ping 203.0.113.1, 198.51.100.1, 8.8.8.8, google.com. Snapshot "base-ok". Licence use: 3/3 interfaces, 1/3 policies, 1/3 routes.
+  - Task 10 🔄 PC-A1 being installed: Debian 13 netinst, 1 vCPU, 1 GB (for the install), 8 GB disk, one NIC on VMnet14, DHCP from FG-A1, user `admin` (D024).
+- **Next this week:** finish task 10; task 3 (ZeroTier account); task 7 (ZeroTier with Niama); tasks 11–16 (Proxmox, OPNsense, LXC, Kali VM, milestone, end of week).
+- **Blockers:** free licence = 3 policies / 3 routes — SD-WAN and IPsec in week 2 need more (academic licence requested).
+
+### Niama — Member 1 (Machine 1) — what we know
+- VMware NAT (VMnet8) = 192.168.159.0/24 (D014). One planned network is on **VMnet19** (VMware on Windows only has VMnet0–VMnet19); mapping to be confirmed by Niama (D015).
+- FG-HQ-01 imported; port1 temporarily on VMnet8 NAT (DHCP 192.168.159.130) to activate the licence; DNS fixed (8.8.8.8 / 1.1.1.1, cleartext — D020).
+- Her admin password was typed on an AZERTY keyboard in the FortiGate console → it must be **re-set with a US keyboard layout** so it is stored as typed (D022).
+- **Next:** activate the licence with **her own** Fortinet account; disable auto-firmware-upgrade (D019); timezone UTC (D018); move port1 back to VMnet2 with 203.0.113.10/24, default route via 203.0.113.1, `allowaccess ping` only on port1; NTP 203.0.113.1 once ZeroTier works.
 
 ## 2026-11-21 — Meriem, week 1: Machine 2 networks, INET-RTR install, new decisions
 Tasks refer to `docs/week1-member2-meriem.md`.

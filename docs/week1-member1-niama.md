@@ -65,10 +65,27 @@ You won't need everything running at the same time this week.
     port1 = VMnet2 · port2 = VMnet3 · port3 = VMnet10 · port4 = VMnet11 · port5 = VMnet12 · port6 = VMnet13 · port7 = VMnet1.
   - Why: the port order in FortiOS follows the adapter order in VMware. Getting this right now avoids hours of debugging.
   - Done when: the VM boots and you can log in on the console (`admin`, empty password, then set a new one).
+  - ⚠️ The FortiGate console uses a **US (QWERTY) keyboard** (D022): switch Windows to US (Win+Space) before typing the password, or it is stored differently from what you typed. A password already typed on AZERTY must be re-set with the US layout. Once port7/SSH works, prefer SSH from Windows PowerShell (copy/paste works).
 
 - [ ] **7. Activate the licence and check its limits — IMPORTANT**
   - How: the FortiGate needs Internet access to activate. Until the ZeroTier link to Meriem's router works, temporarily switch port1 to VMware's **NAT** network, set `port1` to DHCP, run `execute vm-license` or log in with your FortiCare account as prompted, then run `get system status`.
   - Why: the free licence never expires but is very limited: **1 per Fortinet account, 1 CPU / 2 GB, max 3 interfaces, 3 firewall policies and 3 routes, low encryption only, no FortiGuard updates** (IPS/AV/web filter signatures). FG-HQ-01 needs 7 interfaces and many policies, and HA needs **two** licensed FortiGates — impossible with the free licence. This is the project's biggest risk (§14).
+  - Right after activation (same as FG-A1, see `machine2/fg-a1/fg-a1-week1.md`):
+    ```
+    config system fortiguard
+        set auto-firmware-upgrade disable
+    end
+    config system global
+        set timezone "UTC"
+    end
+    config system dns
+        set primary 8.8.8.8
+        set secondary 1.1.1.1
+        set protocol cleartext
+    end
+    ```
+    Why: stay on 7.4.13 build 2933 (D019); FortiOS maps Casablanca to UTC+1, so FortiGates use UTC (D018); the default DNS over TLS fails without a full licence (D020).
+  - Use **your own** Fortinet account (one free licence per account — Meriem's is already used by FG-A1).
   - Action this week: ask the supervisor whether the school (uit.ac.ma) can provide **academic FortiGate-VM licences** (Fortinet Academic Partner Program). Use your university email for the Fortinet account.
   - Done when: `docs/decisions.md` lists exactly what the licence allows (number of interfaces, policies, HA, SD-WAN, VPN). If HA or 7 interfaces are impossible, tell your supervisor **this week** and ask for an academic licence.
 
@@ -120,7 +137,7 @@ You won't need everything running at the same time this week.
   - Done when: from your PC, `https://10.99.0.11` opens the FortiGate web interface. Save the config to `machine1/fg-hq/fg-hq-01-week1.conf` (no passwords).
 
 - [ ] **9. ZeroTier bridge VM**
-  - How: small Debian 13 VM `ZT-BRIDGE` (1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
+  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `admin`; 1 vCPU, 512 MB, 8 GB), 3 adapters: VMnet2, VMnet3, NAT. Install ZeroTier, join the 2 networks Meriem gives you (WAN1, WAN2), ask her to authorise you and tick *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier WAN1 interface; `br-wan2` = VMnet3 adapter + ZeroTier WAN2 interface. Meriem can generate the bridge config and push it to the repo (`machine1/zerotier-bridge/`).
   - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. No IP on the bridges because it's a pure "switch extension".
   - Done when: **FG-HQ-01 pings 203.0.113.1** (Meriem's router) — do this test together.
 
@@ -130,7 +147,7 @@ You won't need everything running at the same time this week.
 
 - [ ] **10. Install SRV-AD**
   - How: Windows Server 2022 Standard Evaluation (**Desktop Experience**) VM, 2 vCPU, 3 GB RAM (4 GB if your PC allows it), 40 GB, adapter on VMnet11. Time zone **(UTC+01:00) Casablanca**; English UI recommended. Static IP **10.1.20.10/24**, gateway **10.1.20.1**, DNS **127.0.0.1**. Rename to `SRV-AD`, install **AD DS**, create a new forest (choose a domain name, e.g. `siege.lab`, and write it in `docs/decisions.md`). The DNS role is installed with AD.
-  - Time (D013): all lab devices use timezone Africa/Casablanca and NTP from Meriem's INET-RTR (**203.0.113.1**) once ZeroTier works. On FG-HQ-01: `config system ntp` → `set ntpsync enable`, `set type custom`, server 203.0.113.1. SRV-AD then syncs from it (how exactly — via the FortiGate or a UDP 123 policy — is an open decision).
+  - Time (D013, D018): all lab devices use timezone Africa/Casablanca (**FortiGates: UTC**) and NTP from Meriem's INET-RTR (**203.0.113.1**) once ZeroTier works. On FG-HQ-01: `config system ntp` → `set ntpsync enable`, `set type custom`, server 203.0.113.1. SRV-AD then syncs from it (how exactly — via the FortiGate or a UDP 123 policy — is an open decision).
   - Why: AD is the central identity service (users, groups, later admin roles). It must have a fixed IP because everyone uses it as their DNS.
   - Done when: you can log in with the domain administrator account and `nslookup siege.lab` answers.
 
@@ -157,7 +174,7 @@ You won't need everything running at the same time this week.
   - Done when: the Wazuh dashboard opens from PC-HQ or SRV-AD (`https://10.1.20.20`).
 
 - [ ] **13. SRV-WEB-DMZ and PC-HQ**
-  - How: SRV-WEB-DMZ = minimal Debian 13 on VMnet12 (timezone Africa/Casablanca), IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
+  - How: SRV-WEB-DMZ = minimal Debian 13 on VMnet12 (`docs/debian-standard.md`, user `admin`, timezone Africa/Casablanca), IP **10.1.30.10/24**, gw 10.1.30.1, `apt install nginx`. PC-HQ = light client on VMnet10, IP by DHCP.
   - Why: the DMZ server is what Internet users (and Kali) will reach in later weeks; PC-HQ is your test user.
   - Done when: PC-HQ has a 10.1.10.x address and pings 10.1.10.1.
 

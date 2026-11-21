@@ -1,5 +1,5 @@
 # /etc/network/interfaces — INET-RTR (Debian 13), Machine 2
-# Status: APPLIED (2026-11-21)
+# Status: APPLIED and TESTED (2026-11-21, after reboot; snapshot "base-ok")
 # VMware adapter order = Linux name: ens33 = VMnet2, ens34 = VMnet3, ens35 = VMnet4, ens36 = VMnet8 (NAT)
 # Day 3 (ZeroTier): 203.0.113.1 and 198.51.100.1 move to br-wan1 / br-wan2 — see README.md
 

@@ -21,7 +21,11 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 - VMware Workstation on Windows only has VMnet0–VMnet19 (D015). The VMnet *number* may differ on a machine;
   subnets/roles of section 4 never change, and VMnet2/VMnet3 keep their numbers on both machines.
   VMnet8 (NAT) is local to each machine and its subnet may differ (D014).
-- All devices: timezone Africa/Casablanca, NTP from INET-RTR (chrony) at 203.0.113.1 (D013); English UI recommended.
+- All devices: timezone Africa/Casablanca, **except FortiGates = UTC** (D018); all sync NTP from INET-RTR (chrony) at
+  203.0.113.1 (D013); English UI recommended.
+- FortiGates: stay on 7.4.13 build 2933 with auto-firmware-upgrade disabled (D019); DNS 8.8.8.8 / 1.1.1.1 cleartext (D020);
+  DHCP servers with vci-match disabled (D023); console keyboard = US layout (D022).
+- Debian VMs: standard user `admin` on every new VM, both machines (INET-RTR keeps `meriem`) — D024, `docs/debian-standard.md`.
 - FortiOS: stay on 7.4.x (SSL VPN tunnel mode removed from 7.6.3)
 - FortiGate trial licence is very limited (few interfaces/policies/routes, weak crypto). If a command fails
   because of licence limits, say so explicitly and propose a workaround; an academic licence is being requested.
@@ -63,7 +67,8 @@ Devices:
 - FG-HQ-01: port1 203.0.113.10, port2 198.51.100.10, port3 10.1.10.1, port4 10.1.20.1, port5 10.1.30.1,
   port6 172.16.255.1 (HA), port7 10.99.0.11 (admin)
 - FG-HQ-02: port1-5 synced by cluster, port6 172.16.255.2, port7 10.99.0.12
-- FG-A1: port1 203.0.113.20, port2 198.51.100.20, port3 10.2.10.1, port4 10.99.0.21 (optional)
+- FG-A1: port1 203.0.113.20, port2 198.51.100.20, port3 10.2.10.1, port4 10.99.0.21 (optional — **not configured**
+  with the free licence: 3 ports only, admin by SSH via INET-RTR, trusthost 203.0.113.1/32 — D021)
 - OPNsense: WAN 203.0.113.30 (WAN2 198.51.100.30 optional), LAN 10.3.10.1, SERVERS 10.3.20.1, ADMIN 10.99.0.31
 - SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WAZUH 10.1.20.20 | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30
 - LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
@@ -84,7 +89,7 @@ IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit)
 - DMZ → LAN/servers: deny
 - Servers/agents → SRV-WAZUH TCP 1514/1515 — allow ; firewalls → SRV-WAZUH syslog UDP 514 — allow
 - Cloud VM → SRV-WAZUH TCP 1514 via IPsec — allow
-- Admin network → devices HTTPS/SSH — allow
+- Admin network → devices HTTPS/SSH — allow (FG-A1, free licence: SSH only from INET-RTR 203.0.113.1 — D021)
 - Kali → DMZ and public IPs: attack scenarios — allow for tests, logged
 
 ## 6. Tests that define "done"
@@ -109,8 +114,8 @@ docs/       progress.md, decisions.md, report chapters, diagrams
 ```
 - Device names exactly as above (FG-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
 - Never write real secrets in the repo: use placeholders like `<PSK_HQ_A1>`; secrets live in a local `.env` (git-ignored).
-  Lab passwords stay local (password manager or `C:\ISO\lab-passwords.txt`), never equal to the username and never
-  in the T7 wordlist (D016).
+  Lab passwords stay local in `C:\ISO\lab-passwords.txt` (D025), never equal to the username and never in the T7
+  wordlist (D016). No password, hash, Fortinet account password or private key in any committed file.
 
 ## 9. How to help (rules for Claude)
 - Before any config, check consistency with sections 4–5 and with `shared/tunnel-sheets/`. Flag mismatches

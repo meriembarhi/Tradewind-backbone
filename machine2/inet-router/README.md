@@ -14,24 +14,42 @@ No secret in this folder: passwords are kept locally, never in Git (decision D01
 | 4 | `ens36` | VMnet8 (NAT) | Real Internet + SSH admin from the Windows host | DHCP (192.168.87.129 today) |
 
 The plan (CLAUDE.md, decisions D002/D007/D010, scenario) first called these `eth0`–`eth3`: `eth0` = `ens33`, `eth1` = `ens34`, `eth2` = `ens35`, `eth3` = `ens36` (decision D017).
-SSH from the Windows host: `ssh meriem@192.168.87.129` (the DHCP address can change — check with `ip -br a` on the console).
+
+## Admin access (SSH key)
+- Windows host → INET-RTR with an **ed25519 SSH key** (`ssh-keygen -t ed25519` on Windows; public key in `~/.ssh/authorized_keys` of `meriem` on INET-RTR). The private key stays in `C:\Users\<you>\.ssh\` — **never in the repo** (`.gitignore` excludes `*.key`/`*.pem`; D025).
+- Shortcuts in `C:\Users\<you>\.ssh\config` (no secret in it):
+  ```
+  Host inet-rtr
+      HostName 192.168.87.129
+      User meriem
+      IdentityFile ~/.ssh/id_ed25519
+
+  Host fg-a1
+      HostName 203.0.113.20
+      User admin
+      ProxyJump inet-rtr
+  ```
+- Use: `ssh inet-rtr` (router) and `ssh fg-a1` (FG-A1 through the router; FG-A1 trusts only 203.0.113.1 — D021).
+- `192.168.87.129` is a VMware NAT DHCP lease: if it changes, check `ip -br a` on the console and update `HostName`.
 
 ## Files
 
+All files below are **applied and tested** on INET-RTR (2026-11-21, after a reboot; snapshot **"base-ok"**).
+
 | File | Goes to | Purpose | Status |
 |---|---|---|---|
-| [`interfaces`](interfaces) | `/etc/network/interfaces` | Static IPs on ens33/ens34/ens35, DHCP on ens36 | **Applied** (2026-11-21) |
-| [`99-router.conf`](99-router.conf) | `/etc/sysctl.d/99-router.conf` | `net.ipv4.ip_forward=1` (the VM routes between networks) | **Pending** |
-| [`nftables.conf`](nftables.conf) | `/etc/nftables.conf` | NAT: masquerade out of `ens36` so lab addresses reach the real Internet | **Pending** |
-| [`chrony-lab.conf`](chrony-lab.conf) | `/etc/chrony/conf.d/lab.conf` | NTP server for the lab (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24) — decision D013 | **Pending** |
+| [`interfaces`](interfaces) | `/etc/network/interfaces` | Static IPs on ens33/ens34/ens35, DHCP on ens36 | ✅ Applied + tested |
+| [`99-router.conf`](99-router.conf) | `/etc/sysctl.d/99-router.conf` | `net.ipv4.ip_forward=1` (the VM routes between networks) | ✅ Applied + tested |
+| [`nftables.conf`](nftables.conf) | `/etc/nftables.conf` | NAT: masquerade out of `ens36` so lab addresses reach the real Internet | ✅ Applied + tested |
+| [`chrony-lab.conf`](chrony-lab.conf) | `/etc/chrony/conf.d/lab.conf` | NTP server for the lab (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24) — decision D013 | ✅ Applied + tested (stratum 3, synchronised) |
 
-`interfaces` is written from the plan: compare it with the VM once (`diff` after copying the file over, or read `/etc/network/interfaces`) and commit any difference.
+Test results (2026-11-21): the 4 addresses up after reboot, `ip_forward = 1`, masquerade rule loaded, Internet + DNS OK, chrony synchronised and serving the lab (FG-A1 synchronised to it, offset ~9 ms).
 
-## Apply the pending files (take a snapshot first: "inet-rtr-installed")
+## Rebuild from these files (only if the VM is lost — take a snapshot first)
 
 Copy the files to the VM (from the repo folder on Windows):
 ```powershell
-scp machine2/inet-router/99-router.conf machine2/inet-router/nftables.conf machine2/inet-router/chrony-lab.conf meriem@192.168.87.129:~
+scp machine2/inet-router/99-router.conf machine2/inet-router/nftables.conf machine2/inet-router/chrony-lab.conf inet-rtr:~
 ```
 Then on INET-RTR:
 ```bash
@@ -53,13 +71,13 @@ ss -ulnp | grep ':123'           # chronyd listening on UDP 123
 timedatectl                      # Time zone: Africa/Casablanca
 ```
 Later, from a lab device (e.g. KALI 192.0.2.100): `ping 192.0.2.1`, `ping 1.1.1.1` (goes through the NAT), and on the router `sudo chronyc clients` lists the devices using it.
-Then take the snapshot **"inet-rtr-ok"** and tick task 6 in `docs/week1-member2-meriem.md`.
+Then take the snapshot **"base-ok"**.
 
 ## Rollback
 - Forwarding: `sudo rm /etc/sysctl.d/99-router.conf && sudo sysctl -w net.ipv4.ip_forward=0`
 - NAT: `sudo nft flush ruleset && sudo systemctl disable nftables`
 - NTP server: `sudo rm /etc/chrony/conf.d/lab.conf && sudo systemctl restart chrony`
-- Or revert to the snapshot "inet-rtr-installed".
+- Or revert to the snapshot "base-ok".
 
 ## Note for later — day 3 (ZeroTier, task 7)
 The ZeroTier L2 bridges will take over the WAN addresses:
