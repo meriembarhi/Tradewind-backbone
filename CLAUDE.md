@@ -8,7 +8,8 @@ file paths and verification commands. One step at a time.
 Fictional company **Tradewind** (logistics): 1 headquarters (HQ), 2 branches, 1 customer web app in a public cloud.
 Build and prove a resilient, secure, monitored hybrid WAN:
 - IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN with 2 WAN links, SLA probes, automatic failover
-- FortiGate HA active/passive cluster at HQ
+- HQ high availability: two-tier HQ (D030) — FortiGate edge **FG-HQ** (IPsec hub, SD-WAN) + OPNsense **FW-HQ-01/02**
+  active/passive (CARP + pfsync) for the internal zones. (FortiGate HA cluster impossible with the free licence.)
 - OPNsense on Proxmox at branch 2, IPsec interoperable with FortiGate
 - Cloud VM (free tier) linked to HQ by IPsec, web app behind a WAF (Nginx + ModSecurity + OWASP CRS)
 - Security: zones, default-deny, IPS, AV, web filtering, SSL VPN, admin/read-only roles, MFA, hardening
@@ -38,7 +39,7 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 | | Machine 1 — Member 1: **Niama** | Machine 2 — Member 2: **Meriem** (GitHub `meriembarhi`) |
 |---|---|---|
 | Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
-| VMs | FG-HQ-01, FG-HQ-02, SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
+| VMs | FG-HQ (FortiGate edge), FW-HQ-01, FW-HQ-02 (OPNsense HA pair, D030), SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
   bridges ens33/ens34 as br-wan1/br-wan2). One ZeroTier network `tradewind-wan` (88c5b1f3396b0b17): VLAN 10 = WAN1,
@@ -61,16 +62,17 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 Networks:
 - WAN1 fibre VMnet2 203.0.113.0/24 gw .1 | WAN2 4G VMnet3 198.51.100.0/24 gw .1 | Attacker VMnet4 192.0.2.0/24 gw .1
 - HQ: LAN VMnet10 10.1.10.0/24 (DHCP .100-.200) | Servers VMnet11 10.1.20.0/24 | DMZ VMnet12 10.1.30.0/24 |
-  HA heartbeat VMnet13 172.16.255.0/29 (isolated)
+  HA pfsync VMnet13 172.16.255.0/29 (isolated) | HQ transit FG-HQ↔FW-HQ 10.1.0.0/29 (VMnet19, to confirm — D030)
 - Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24
 - Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
 
 Devices:
 - INET router (INET-RTR): ens33 (VMnet2) 203.0.113.1, ens34 (VMnet3) 198.51.100.1, ens35 (VMnet4) 192.0.2.1,
   ens36 (VMnet8) DHCP/NAT (real Internet, tc netem here) — D017; from W1 day 3 the WAN IPs sit on br-wan1/br-wan2
-- FG-HQ-01: port1 203.0.113.10, port2 198.51.100.10, port3 10.1.10.1, port4 10.1.20.1, port5 10.1.30.1,
-  port6 172.16.255.1 (HA), port7 10.99.0.11 (admin)
-- FG-HQ-02: port1-5 synced by cluster, port6 172.16.255.2, port7 10.99.0.12
+- FG-HQ (edge, D030): port1 203.0.113.10 (WAN1), port2 198.51.100.10 (WAN2), port3 10.1.0.1/29 (transit) — 3 interfaces;
+  admin through FW-HQ from 10.99.0.0/24
+- FW-HQ-01 / FW-HQ-02 (OPNsense, CARP): CARP VIPs = gateways 10.1.10.1, 10.1.20.1, 10.1.30.1 (nodes .2/.3 proposed);
+  transit 10.1.0.2 / 10.1.0.3 (VIP 10.1.0.4 proposed); pfsync 172.16.255.1 / .2; admin 10.99.0.11 / 10.99.0.12
 - FG-A1: port1 203.0.113.20, port2 198.51.100.20, port3 10.2.10.1, port4 10.99.0.21 (optional — **not configured**
   with the free licence: 3 ports only, admin by SSH via INET-RTR, trusthost 203.0.113.1/32 — D021)
 - OPNsense: WAN 203.0.113.30 (WAN2 198.51.100.30 optional), LAN 10.3.10.1, SERVERS 10.3.20.1, ADMIN 10.99.0.31
@@ -93,13 +95,16 @@ IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit)
 - DMZ → LAN/servers: deny
 - Servers/agents → SRV-WAZUH TCP 1514/1515 — allow ; firewalls → SRV-WAZUH syslog UDP 514 — allow
 - Cloud VM → SRV-WAZUH TCP 1514 via IPsec — allow
-- Admin network → devices HTTPS/SSH — allow (FG-A1, free licence: SSH only from INET-RTR 203.0.113.1 — D021)
+- Admin network → devices HTTPS/SSH — allow (FG-A1, free licence: SSH only from INET-RTR 203.0.113.1 — D021;
+  FG-HQ reached through FW-HQ over the transit 10.1.0.0/29 — D030)
+- HQ internal routing (D030): FG-HQ ↔ FW-HQ over 10.1.0.0/29, no NAT for branch/cloud networks
 - Kali → DMZ and public IPs: attack scenarios — allow for tests, logged
 
 ## 6. Tests that define "done"
 T1 all tunnels up · T2 cut WAN1 during ping → failover < 5 s · T3 tc netem degradation → SD-WAN picks the
-SLA-compliant link · T4 stop FG-HQ-01 → ≤ 5 lost packets · T5 cloud web app reachable via tunnel ·
-T6 Nmap → IPS detection + Wazuh alert (100%) · T7 SSH brute force → Wazuh alert + source IP blocked ·
+SLA-compliant link · T4 stop FW-HQ-01 → ≤ 5 lost packets (D030) · T5 cloud web app reachable via tunnel ·
+T6 Nmap → IPS detection (Suricata on FW-HQ; FortiGate IPS if
+FortiGuard available) + Wazuh alert (100%) · T7 SSH brute force → Wazuh alert + source IP blocked ·
 T8 SQL injection → blocked by WAF + logged · T9 DMZ→LAN denied + logged · T10 read-only admin cannot change config
 
 ## 7. Schedule
@@ -116,7 +121,7 @@ shared/     tunnel-sheets/ (one parameter sheet per tunnel: peers, PSK placehold
 tests/      T1..T10 scripts, results, screenshots
 docs/       progress.md, decisions.md, report chapters, diagrams
 ```
-- Device names exactly as above (FG-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
+- Device names exactly as above (FG-HQ, FW-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
 - Never write real secrets in the repo: use placeholders like `<PSK_HQ_A1>`; secrets live in a local `.env` (git-ignored).
   Lab passwords stay local in `C:\ISO\lab-passwords.txt` (D025), never equal to the username and never in the T7
   wordlist (D016). No password, hash, Fortinet account password or private key in any committed file.

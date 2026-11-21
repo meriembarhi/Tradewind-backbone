@@ -143,6 +143,19 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Implementation:** on each Linux member, `zt-bridge.sh` (+ `zt-bridge.service`) creates `<zt-if>.10` / `<zt-if>.20` and adds them to `br-wan1` / `br-wan2` with the VMnet2/VMnet3 adapters. INET-RTR keeps 203.0.113.1 / 198.51.100.1 on the bridges; ZT-BRIDGE has no IP on them.
 - **Consequences:** addresses unchanged; FortiGates, OPNsense and Kali see two separate WAN networks as before. The network ID is not a secret (private network, every device must be authorised).
 
+## D030 — 2026-11-21 — Two-tier HQ: FortiGate edge FG-HQ + OPNsense HA pair FW-HQ-01/02 (replaces the FortiGate HA cluster)
+- **Context:** the free FortiGate licence allows **3 interfaces, 3 policies, 3 routes** and one licence per account. The plan's FG-HQ-01 needed 7 interfaces, and FortiGate HA (FGCP) needs two licensed FortiGates — impossible. Niama has already built a two-tier HQ (`machine1/fg-hq/fg-hq.conf`, `machine1/fw-hq-01/config.xml`); we keep it instead of redoing it.
+- **Decision:**
+  - **FG-HQ** (FortiGate-VM 7.4.13, edge, single unit, 3 interfaces): port1 **203.0.113.10/24** (WAN1, VMnet2), port2 **198.51.100.10/24** (WAN2, VMnet3), port3 **10.1.0.1/29** (TRANSIT). Roles: IPsec hub, SD-WAN, Internet edge, VIP to the DMZ, SSL VPN.
+  - **FW-HQ-01 / FW-HQ-02** (OPNsense, active/passive with **CARP + pfsync**): internal firewall for USERS (VMnet10), SERVERS (VMnet11), DMZ (VMnet12), PFSYNC (VMnet13), ADMIN (VMnet1), TRANSIT. Roles: inter-zone policies (default deny), DHCP relay for the users LAN to SRV-AD, Suricata IDS/IPS.
+  - **New network — HQ transit 10.1.0.0/29**: FG-HQ .1, FW-HQ-01 .2, FW-HQ-02 .3 (proposed), CARP VIP .4 (proposed). VMnet to confirm by Niama (probably VMnet19 — D015).
+  - **Unchanged addresses for clients and servers:** the zone gateways **10.1.10.1, 10.1.20.1, 10.1.30.1** become CARP VIPs on FW-HQ; node addresses .2 (FW-HQ-01) and .3 (FW-HQ-02) proposed. PFSYNC on **172.16.255.0/29** (VMnet13): FW-HQ-01 .1, FW-HQ-02 .2. Admin: FW-HQ-01 **10.99.0.11**, FW-HQ-02 **10.99.0.12**.
+  - **Tunnels, SD-WAN, branch and cloud addressing unchanged** (FG-HQ keeps the hub WAN addresses).
+- **Tests:** **T4** = power off **FW-HQ-01** during a ping → FW-HQ-02 takes over, ≤ 5 lost packets. **T6** = Suricata on FW-HQ detects the Nmap scan of the DMZ (FortiGate IPS on FG-HQ only if FortiGuard signatures become available). T9/T10 checked on FW-HQ (and FG-HQ for admin roles).
+- **Routing:** FG-HQ routes 10.1.0.0/16 and 10.99.0.0/24 to the FW-HQ CARP VIP; FW-HQ has a default route to 10.1.0.1 and **no NAT** for branch/cloud networks. FG-HQ route/policy budget (3 + 3) to be worked out in week 2.
+- **Required fixes on FG-HQ (not a redo):** remove the factory `fortilink` address **10.255.1.1/24** (it overlaps the HQ–Branch1 transit 10.255.1.0/30); timezone **UTC** (D018, currently US/Pacific); re-export the config cleanly (`config system console` → `set output standard`) and run the disk check reported at boot. Remove the VMware files committed at the repo root.
+- **Consequences:** the specification's "FortiGate HA cluster at HQ" becomes OPNsense HA — **supervisor approval needed**; if an academic licence arrives, FortiGate HA can be reconsidered. `Architecture_SDWAN.pdf` is not edited: for the HQ, this decision overrides it. Meriem's Machine 2 configs are not affected.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
@@ -152,4 +165,5 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - SSL VPN port and client pool.
 - NTP for hosts behind the firewalls (D013): either add a flow "servers/devices → 203.0.113.1 UDP 123" (not in the CLAUDE.md section 5 matrix today), or let them sync from their gateway firewall / SRV-AD (domain time) which syncs from INET-RTR. (FG-A1 already serves NTP to its DHCP clients with `ntp-service local`.)
 - FG-A1 policy `LAN-to-WAN-temp` (ALL + NAT) is temporary: replace it in week 3 with the section 5 flows, within the 3-policy limit or with the academic licence.
-- Niama's VMnet19 role and subnet (D015).
+- Niama's VMnet19 role and subnet (D015) — probably the HQ transit 10.1.0.0/29 (D030).
+- D030 details to confirm with Niama: FW-HQ-02 and CARP VIP addresses (transit .3/.4, zones .2/.3), FG-HQ route/policy budget, supervisor approval of OPNsense HA instead of FortiGate HA.

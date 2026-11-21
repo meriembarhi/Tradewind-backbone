@@ -6,7 +6,7 @@
 ## 1. Endpoints
 | | HQ side (Machine 1) | Remote side (hq-cloud.md5) |
 |---|---|---|
-| Device | FG-HQ-01/02 (HA cluster) | GW-CLOUD |
+| Device | FG-HQ (edge FortiGate, D030) | GW-CLOUD |
 | WAN link | ____ (WAN1 or WAN2 — decision pending) | Cloud public IP |
 | Public / WAN IP | ____ | ____ (public IP from provider) |
 | Tunnel interface name | ____ | ____ |

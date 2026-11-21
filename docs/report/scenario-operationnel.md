@@ -21,7 +21,7 @@ shipments for industrial customers and sells a customer-facing **shipment-tracki
 ### 1.1 How the network is built
 
 - **Siège** runs on Machine 1:
-  - The hub FortiGate HA cluster: `FG-HQ-01` (active) and `FG-HQ-02` (passive). The heartbeat and config sync run on `172.16.255.0/29`, `VMnet13`.
+  - A two-tier HQ (decision D030): the hub FortiGate **`FG-HQ`** at the edge (WAN1 `203.0.113.10`, WAN2 `198.51.100.10`, transit `10.1.0.1/29`) runs IPsec and SD-WAN. Behind it, the OPNsense pair **`FW-HQ-01`** (active) / **`FW-HQ-02`** (passive) filters the internal zones; CARP and pfsync run on `172.16.255.0/29`, `VMnet13`. The two tiers meet on the transit `10.1.0.0/29`.
   - The user LAN `10.1.10.0/24` (`VMnet10`), where `PC-HQ` gets an address from the DHCP range `.100–.200`.
   - The server zone `10.1.20.0/24` (`VMnet11`): `SRV-AD` `10.1.20.10` (AD/DNS/DHCP) and `SRV-WAZUH` `10.1.20.20` (SIEM).
   - The DMZ `10.1.30.0/24` (`VMnet12`), which holds the public corporate website on `SRV-WEB-DMZ` `10.1.30.10`.
@@ -40,7 +40,7 @@ shipments for industrial customers and sells a customer-facing **shipment-tracki
   - User LAN `10.3.10.0/24` (`vmbr2`): `PC-A2` gets `10.3.10.100`.
   - Server zone `10.3.20.0/24` (`vmbr3`): `LXC-WEB` `10.3.20.10` and `LXC-DNS` `10.3.20.11`. `LXC-DNS` carries a Wazuh agent.
 - **Cloud:** `GW-CLOUD` `10.10.1.4` terminates the IPsec tunnel to HQ. `VM-CLOUD-WEB` `10.10.1.10` hosts the tracking portal behind **Nginx + ModSecurity + OWASP CRS**.
-- **Administration** runs only from `10.99.0.0/24` (`VMnet1` host-only, `10.99.0.1`). It uses `port7` on the FortiGates: `10.99.0.11` and `10.99.0.12`.
+- **Administration** runs only from `10.99.0.0/24` (`VMnet1` host-only, `10.99.0.1`). The HQ firewalls are reached on `10.99.0.11` (`FW-HQ-01`) and `10.99.0.12` (`FW-HQ-02`); `FG-HQ` is reached through them over the transit `10.1.0.0/29`.
 
 ### 1.2 IPsec hub-and-spoke
 
@@ -98,10 +98,10 @@ There is **no branch-to-branch tunnel**. All inter-site traffic passes through t
 Before staff arrive, Niama runs the morning checklist from the admin network:
 
 ```
-# FG-HQ (cluster primary), from 10.99.0.0/24
+# FG-HQ (edge), from 10.99.0.0/24 through FW-HQ
 get vpn ipsec tunnel summary
-get system ha status
 diagnose sys sdwan health-check
+# FW-HQ-01 (OPNsense): Interfaces → Virtual IPs → Status — CARP MASTER on FW-HQ-01, BACKUP on FW-HQ-02
 ```
 
 All **five tunnels** show `up`:
@@ -125,12 +125,12 @@ Because the tunnel crosses NAT, NAT-T (UDP 4500) carries it.
 
 ### 08:30 — Normal operations
 
-- **Logons:** `PC-A2` (`10.3.10.100`) logs on to `SRV-AD` `10.1.20.10`. The traffic goes `OPNsense` → WAN1 tunnel `10.255.2.0/30` → `FG-HQ` → `port4`. The policy is `A2-to-HQSRV-ad`.
-- **Browsing:** `PC-HQ` (`10.1.10.100`) browses the Internet via `port1`. IPS, AV and web filtering inspect the traffic. A gambling category is blocked by the web filter and logged.
+- **Logons:** `PC-A2` (`10.3.10.100`) logs on to `SRV-AD` `10.1.20.10`. The traffic goes `OPNsense` → WAN1 tunnel `10.255.2.0/30` → `FG-HQ` → transit `10.1.0.0/29` → `FW-HQ-01` → SERVERS. The policy is `A2-to-HQSRV-ad`.
+- **Browsing:** `PC-HQ` (`10.1.10.100`) browses the Internet via `FW-HQ-01` → `FG-HQ` `port1`. IPS, AV and web filtering inspect the traffic. A gambling category is blocked by the web filter and logged.
 - **VoIP:** Marc at Agence 1 starts his first call to the planning desk at the Siège. `FG-A1`'s SD-WAN rule for VoIP chooses the member with the best SLA (lowest latency/jitter/loss). This is the **WAN1 tunnel** (`10.255.1.0/30`).
 - **Web traffic:** customs forms and other web traffic from `10.2.10.0/24` are **spread across both tunnels**.
 - **SOC feeds** reach `SRV-WAZUH` `10.1.20.20`:
-  - **Syslog UDP 514** from `FG-HQ`, `FG-A1` and `OPNsense` (Suricata EVE alerts included).
+  - **Syslog UDP 514** from `FG-HQ`, `FW-HQ-01/02`, `FG-A1` and `OPNsense` (Suricata EVE alerts included).
   - **Agents on TCP 1514/1515** from `SRV-AD`, `SRV-WEB-DMZ`, `LXC-DNS` (via IPsec) and `VM-CLOUD-WEB` (via the cloud tunnel `10.255.3.0/30`).
 
 ### 10:05 — The fibre goes bad: link degradation (**T3**)
@@ -169,21 +169,15 @@ A digger cuts the fibre. Meriem brings WAN1 down on the router (`ip link set ens
 
 ### 13:30 — HQ firewall failure: HA switchover (**T4**)
 
-During lunch, `FG-HQ-01` (active) has a hardware fault. Niama simulates it by **powering off the `FG-HQ-01` VM**, after taking a snapshot. At the same moment a continuous ping runs from `PC-HQ` `10.1.10.100` to `PC-A1` `10.2.10.100` across the tunnels.
+During lunch, `FW-HQ-01` (active internal firewall) has a hardware fault. Niama simulates it by **powering off the `FW-HQ-01` VM**, after taking a snapshot. At the same moment a continuous ping runs from `PC-HQ` `10.1.10.100` to `PC-A1` `10.2.10.100` across the tunnels.
 
-1. `FG-HQ-02` stops receiving heartbeats on `port6` (`172.16.255.0/29`, `VMnet13`).
-2. `FG-HQ-02` takes over as primary, keeping the cluster's virtual MACs and IPs: WAN1 `203.0.113.10`, WAN2 `198.51.100.10`, `10.1.10.1`, `10.1.20.1`, `10.1.30.1`.
-3. Because configuration and sessions were synchronised, the IPsec SAs and SD-WAN state are already in place on `FG-HQ-02`.
+1. `FW-HQ-02` stops receiving CARP advertisements on `172.16.255.0/29` (`VMnet13`).
+2. `FW-HQ-02` becomes CARP **MASTER** and takes over the virtual gateways `10.1.10.1`, `10.1.20.1`, `10.1.30.1` and the transit VIP toward `FG-HQ`.
+3. Because states were synchronised by pfsync, existing sessions continue; `FG-HQ` and the IPsec tunnels are not touched.
 
-**Measured:** **≤ 5 lost packets** in the ping (T4). Niama checks from the admin network on `10.99.0.12`:
+**Measured:** **≤ 5 lost packets** in the ping (T4). Niama checks from the admin network on `10.99.0.12` (`FW-HQ-02`): *Interfaces → Virtual IPs → Status* shows every CARP VIP as **MASTER**; on `FG-HQ`, `get vpn ipsec tunnel summary` shows all tunnels still up.
 
-```
-get system ha status          # FG-HQ-02 = Primary
-diagnose sys ha status
-get vpn ipsec tunnel summary  # all tunnels still up
-```
-
-When `FG-HQ-01` is powered back on, it rejoins as secondary and resynchronises. Whether it takes the primary role back depends on the HA override setting, which is recorded in `docs/decisions.md`.
+When `FW-HQ-01` is powered back on, it returns as BACKUP or takes MASTER back depending on its CARP skew, which is recorded in `docs/decisions.md`.
 
 ### 14:15 — Customer portal check (**T5**)
 
@@ -211,9 +205,9 @@ nc -zv 10.1.20.10 389     # LDAP to SRV-AD
 ping 10.1.10.100          # PC-HQ
 ```
 
-- **Result:** every attempt is **denied** by the explicit policy `DMZ-to-LAN-deny` / `DMZ-to-SERVERS-deny`, which has logging enabled.
+- **Result:** every attempt is **denied** on `FW-HQ-01` by the explicit rule `DMZ-to-LAN-deny` / `DMZ-to-SERVERS-deny`, which has logging enabled.
 - `SRV-WEB-DMZ`'s Wazuh agent still talks to `SRV-WAZUH` `10.1.20.20` on TCP 1514/1515. A narrow policy placed *above* the deny allows this: `DMZ-to-SRV-WAZUH-wazuhagent`.
-- **SOC view:** Sofia sees the FortiGate deny logs (via syslog UDP 514) correlated in Wazuh. She opens an incident, and the DMZ host is isolated for rebuild.
+- **SOC view:** Sofia sees the `FW-HQ` deny logs (via syslog UDP 514) correlated in Wazuh. She opens an incident, and the DMZ host is isolated for rebuild.
 - **MITRE ATT&CK:** T1046 Network Service Discovery and an attempted T1021 Remote Services (lateral movement). Both are stopped by segmentation.
 
 The same afternoon a branch user tries to open a file share on Agence 2's server, `PC-A1` `10.2.10.100` → `LXC-WEB` `10.3.20.10`. The traffic reaches the hub, where the **Agence → Autre agence: DENIED** rule drops it and logs it.
@@ -226,7 +220,7 @@ The same afternoon a branch user tries to open a file share on Agence 2's server
   - She can reach only what her group allows: the finance share on `SRV-AD` `10.1.20.10`, via the policy `SSLVPN-to-HQSRV-files`.
   - When she tries to reach the DMZ or an agence network, the default-deny drops the traffic and logs it.
 - **Read-only admin:**
-  - Hugo, the auditor, logs in to `FG-HQ` from the admin network `10.99.0.0/24` on `https://10.99.0.11`, using his **read-only** profile plus MFA.
+  - Hugo, the auditor, logs in to `FW-HQ-01` from the admin network `10.99.0.0/24` on `https://10.99.0.11` (and to `FG-HQ` through it), using his **read-only** profile plus MFA.
   - He can read policies and logs. When he tries to edit a firewall policy or run `config system interface` in the CLI, he is **refused** for lack of permission.
 - **Hardening checks:**
   - Telnet and HTTP admin are disabled.
@@ -245,14 +239,14 @@ Management has ordered a quarterly attack simulation. Meriem launches it from `K
 #### Attack 1 — Reconnaissance scan (**T6**)
 
 ```bash
-nmap -sS -sV -T4 203.0.113.10     # HQ public WAN1 address
+nmap -sS -sV -T4 203.0.113.10     # HQ public WAN1 address (VIP to the DMZ web server)
 ```
 
 | Step | What happens |
 |---|---|
-| Detection | The FortiGate **IPS** on `FG-HQ` flags the scan: port-scan anomaly and Nmap signatures. Each event is logged. |
+| Detection | **Suricata** on `FW-HQ-01` flags the scan of the DMZ behind the VIP (Nmap signatures, port-scan rules); the FortiGate IPS on `FG-HQ` adds its own events if FortiGuard signatures are available (D030). Each event is logged. |
 | Transport | The IPS log goes over syslog UDP 514 → `SRV-WAZUH` `10.1.20.20` |
-| Alert | A Wazuh FortiGate decoder and rule raise an IPS alert with source `192.0.2.100` |
+| Alert | Wazuh decoders (Suricata / FortiGate) and rules raise an IPS alert with source `192.0.2.100` |
 | Result | Run 5 times: **5/5 detected (100%)** |
 | MITRE ATT&CK | **T1595.001** Active Scanning: Scanning IP Blocks · **T1046** Network Service Discovery |
 
@@ -307,13 +301,13 @@ The team records the results in `docs/progress.md` and opens a decision entry fo
 | **T1** | `FG-HQ` ↔ `FG-A1`, `OPNsense`, `GW-CLOUD` | `get vpn ipsec tunnel summary` + peer status | All tunnels up: `10.255.1.0/30`, `10.255.1.4/30`, `10.255.2.0/30`, `10.255.2.4/30`, `10.255.3.0/30` | 5/5 up at 07:45 |
 | **T2** | `PC-A1` `10.2.10.100` → `SRV-AD` `10.1.20.10` (continuous ping) | WAN1 down on router `ens33` (`203.0.113.1`) | SD-WAN moves to the WAN2 tunnel `10.255.1.4/30` in **< 5 s** | Loss < 5 s; call continued on WAN2 |
 | **T3** | Router `ens33` (WAN1, `VMnet2`) | `tc netem` delay/jitter/loss | SLA failed on WAN1 → VoIP moved to the SLA-compliant WAN2 member | VoIP moved to `10.255.1.4/30`; moved back after `tc qdisc del` |
-| **T4** | `PC-HQ` `10.1.10.100` → `PC-A1` `10.2.10.100` (continuous ping) | Power off `FG-HQ-01` | `FG-HQ-02` becomes primary (heartbeat `172.16.255.0/29`); **≤ 5 lost packets** | ≤ 5 lost; tunnels stayed up; checked on `10.99.0.12` |
+| **T4** | `PC-HQ` `10.1.10.100` → `PC-A1` `10.2.10.100` (continuous ping) | Power off `FW-HQ-01` | `FW-HQ-02` becomes CARP MASTER (pfsync `172.16.255.0/29`); **≤ 5 lost packets** | ≤ 5 lost; tunnels stayed up; checked on `10.99.0.12` |
 | **T5** | `SRV-AD` `10.1.20.10` → `VM-CLOUD-WEB` `10.10.1.10` | `curl` through tunnel `10.255.3.0/30` | Portal reachable through IPsec | HTTP 200; tunnel counters going up |
-| **T6** | `KALI` `192.0.2.100` → `203.0.113.10` | `nmap -sS -sV` | FortiGate IPS detects → syslog UDP 514 → Wazuh alert, **100%** | 5/5 runs detected · MITRE T1595.001 / T1046 |
+| **T6** | `KALI` `192.0.2.100` → `203.0.113.10` (VIP to DMZ) | `nmap -sS -sV` | Suricata on `FW-HQ` (+ FortiGate IPS if available) detects → syslog UDP 514 → Wazuh alert, **100%** | 5/5 runs detected · MITRE T1595.001 / T1046 |
 | **T7** | `KALI` `192.0.2.100` → `SRV-WEB-DMZ` `10.1.30.10` (SSH, test policy) | `hydra` SSH brute force | Wazuh agent reports failures → alert → **source IP blocked** | Alert + `firewall-drop` on `192.0.2.100` · MITRE T1110.001 |
 | **T8** | `KALI` `192.0.2.100` → `VM-CLOUD-WEB` `10.10.1.10` (public endpoint) | `sqlmap` | ModSecurity OWASP CRS blocks (403) → logged → Wazuh via tunnel | Blocked + logged · MITRE T1190 |
 | **T9** | `SRV-WEB-DMZ` `10.1.30.10` → `SRV-AD` `10.1.20.10` / `PC-HQ` `10.1.10.100`; also `PC-A1` → `LXC-WEB` `10.3.20.10` | SMB/LDAP/ICMP attempts | **Denied and logged** (DMZ → LAN/servers; Agence → autre agence) | All denied; logs in Wazuh · MITRE T1046 / T1021 stopped |
-| **T10** | Remote user → `203.0.113.10` (SSL VPN); auditor → `10.99.0.11` (read-only) | SSL VPN login + MFA; read-only admin tries to change config | VPN user reaches only allowed resources; **read-only admin cannot change config**; admin login only from `10.99.0.0/24` | VPN session OK with MFA; config edit refused; login from `10.1.10.100` rejected |
+| **T10** | Remote user → `203.0.113.10` (SSL VPN on `FG-HQ`); auditor → `10.99.0.11` (`FW-HQ-01`, read-only) | SSL VPN login + MFA; read-only admin tries to change config | VPN user reaches only allowed resources; **read-only admin cannot change config**; admin login only from `10.99.0.0/24` | VPN session OK with MFA; config edit refused; login from `10.1.10.100` rejected |
 
 ### Values not fixed by the specification (to decide and record in `docs/decisions.md`)
 

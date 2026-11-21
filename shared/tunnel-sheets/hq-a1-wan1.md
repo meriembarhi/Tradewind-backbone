@@ -6,7 +6,7 @@
 ## 1. Endpoints
 | | HQ side (Machine 1) | Remote side (hq-a1-wan1.md5) |
 |---|---|---|
-| Device | FG-HQ-01/02 (HA cluster) | FG-A1 |
+| Device | FG-HQ (edge FortiGate, D030) | FG-A1 |
 | WAN link | WAN1 — port1 (VMnet2) | WAN1 — port1 (VMnet2) |
 | Public / WAN IP | 203.0.113.10 | 203.0.113.20 |
 | Tunnel interface name | ____ | ____ |

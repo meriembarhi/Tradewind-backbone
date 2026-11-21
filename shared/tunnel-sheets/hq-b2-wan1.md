@@ -6,7 +6,7 @@
 ## 1. Endpoints
 | | HQ side (Machine 1) | Remote side (hq-b2-wan1.md5) |
 |---|---|---|
-| Device | FG-HQ-01/02 (HA cluster) | OPNsense (Proxmox) |
+| Device | FG-HQ (edge FortiGate, D030) | OPNsense (Proxmox) |
 | WAN link | WAN1 — port1 (VMnet2) | WAN — 203.0.113.0/24 |
 | Public / WAN IP | 203.0.113.10 | 203.0.113.30 |
 | Tunnel interface name | ____ | ____ |

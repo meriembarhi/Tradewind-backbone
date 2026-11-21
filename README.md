@@ -2,7 +2,7 @@
 
 Project (2 members, 4 weeks): a virtual lab for **Tradewind**, a fictional logistics company with one headquarters (HQ), two branches and a customer web app in a public cloud, linked by a resilient, secure and monitored hybrid WAN.
 
-- **WAN:** IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN on 2 WAN links with SLA probes and automatic failover; FortiGate HA active/passive cluster at HQ.
+- **WAN:** IPsec hub-and-spoke (HQ = hub), FortiGate SD-WAN on 2 WAN links with SLA probes and automatic failover; two-tier HQ: FortiGate edge FG-HQ + OPNsense active/passive pair FW-HQ-01/02 (decision D030).
 - **Multi-vendor:** OPNsense (+ Suricata) on Proxmox at Branch 2, IPsec interoperable with FortiGate.
 - **Cloud:** free-tier VM linked to HQ by IPsec, web app behind a WAF (Nginx + ModSecurity + OWASP CRS).
 - **Security:** zones with default-deny, IPS, AV, web filtering, SSL VPN, admin/read-only roles + MFA, hardening.
@@ -17,7 +17,7 @@ Full specification and rules: [CLAUDE.md](CLAUDE.md).
 
 | Member | Machine | Scope |
 |---|---|---|
-| **Member 1 — Niama** | Machine 1 | HQ: FortiGate HA cluster, central security, SOC (Wazuh) |
+| **Member 1 — Niama** | Machine 1 | HQ: FortiGate edge FG-HQ + OPNsense HA pair FW-HQ-01/02, central security, SOC (Wazuh) |
 | **Member 2 — Meriem** ([@meriembarhi](https://github.com/meriembarhi)) | Machine 2 | Simulated Internet, Branch 1, Branch 2 (Proxmox/OPNsense), Cloud, Attacker (KALI VM) |
 
 ## Repo layout
@@ -35,7 +35,7 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 
 | File | Content |
 |---|---|
-| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan |
+| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — for the HQ, decision D030 (two-tier HQ) overrides it |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
 | [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Full plan: work split, logical steps, remote work (ZeroTier), coordination, tests, risks |
 
