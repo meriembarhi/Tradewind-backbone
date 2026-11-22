@@ -185,6 +185,16 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Decision:** the consoles of FortiGate, Proxmox and OPNsense use a US keymap. A password typed there on an AZERTY keyboard may be stored with swapped letters (a/q, z/w, m, digits). Prefer setting passwords over **SSH or the web UI** (local layout, copy/paste), or switch Windows to US (Win+Space) before typing in a console.
 - **Consequences:** if a login fails after a console password change, retry with the AZERTY↔QWERTY swapped letters, then re-set the password over SSH / web UI.
 
+## D036 — 2026-11-22 — PVE VM resized after a second crash (supersedes D032)
+- **Context:** PVE crashed again around 13:53 ("the CPU has been disabled by the guest OS", silent triple fault, nothing in `journalctl -b -2`) although OPNsense already used `x86-64-v2-AES` (D031). Proxmox only used ~3.9 GB of its 10 GB.
+- **Decision:** VMware VM `PVE` = **6 GB RAM**, **1 socket × 4 cores** (was 4 sockets × 1 core), **USB controller removed**; VT-x/EPT on, performance counters and IOMMU off.
+- **Consequences:** if it crashes again, go down to **2 cores** and note what was running. `apparmor="DENIED"` lines for `dhclient` on `ens37` are unrelated noise.
+
+## D037 — 2026-11-22 — WAN1/WAN2 over VXLAN over ZeroTier (replaces the VLAN method of D029)
+- **Context:** the ZeroTier free plan only lets IPv4, IPv6 and ARP through; 802.1Q VLAN frames are dropped, so the VLAN 10/20 bridges of D029 carried nothing.
+- **Decision:** keep the single network `tradewind-wan`; give each bridge a ZeroTier IP (INET-RTR **10.139.151.1/24**, ZT-BRIDGE **10.139.151.2/24**) and carry WAN1 in **VXLAN 10** (→ `br-wan1`) and WAN2 in **VXLAN 20** (→ `br-wan2`), UDP 4789. Runbook: `shared/zerotier-vxlan-runbook.md`.
+- **Consequences:** lab addressing unchanged. `zt-bridge.sh` changes on both sides (old VLAN script kept as `.vlan-bak`); the repo copies are updated after the joint test. 10.139.151.0/24 exists only on the ZeroTier interfaces.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.

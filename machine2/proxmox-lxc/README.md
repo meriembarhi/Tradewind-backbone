@@ -7,8 +7,9 @@ No secret in this folder: the root password stays in `C:\ISO\lab-passwords.txt` 
 ## VMware VM `PVE`
 | Setting | Value |
 |---|---|
-| CPU | **4 vCPU**, *Virtualize Intel VT-x/EPT or AMD-V/RVI* ticked |
-| RAM | **10 GB** (D032 — 6 GB / 2 vCPU was not enough for the OPNsense install) |
+| CPU | **1 socket × 4 cores** (D036), *Virtualize Intel VT-x/EPT or AMD-V/RVI* ticked; performance counters and IOMMU **off** |
+| RAM | **6 GB** (D036 — Proxmox only uses ~3.9 GB; was 10 GB in D032) |
+| USB | controller **removed** (D036) |
 | Disk | 40 GB |
 | CD drive | Proxmox ISO **disconnected** after install |
 | NIC 1 | VMnet1 (admin) → `nic0` |

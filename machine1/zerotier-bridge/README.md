@@ -7,6 +7,10 @@ linked the two PCs. After this, FG-HQ-01 (203.0.113.10) can reach Meriem's route
 separated by VLANs: **VLAN 10 = WAN1**, **VLAN 20 = WAN2**. Meriem's INET-RTR does the same on her side (already done).
 ZT-BRIDGE is a pure Layer-2 "switch extension": **it has no IP address on WAN1/WAN2**.
 
+> **Update 2026-11-22 (D037):** the ZeroTier free plan drops 802.1Q VLAN frames, so the VLAN script of step 8 does not
+> pass traffic. Steps 1–7 stay valid; then follow **[`shared/zerotier-vxlan-runbook.md`](../../shared/zerotier-vxlan-runbook.md)**
+> (VXLAN over ZeroTier, done together with Meriem) instead of step 8's VLAN script.
+
 Time needed: ~45 min. Commands are pasted over SSH from Windows (copy/paste works there).
 
 > If Niama uses other VMnet numbers for WAN1/WAN2 (VMware on Windows only has VMnet0–VMnet19), replace

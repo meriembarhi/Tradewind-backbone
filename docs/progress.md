@@ -53,6 +53,16 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-11-22 (late) — Meriem: PVE crash #2, PVE resized; VXLAN runbook ready
+No password in the repo (D025).
+- **Incident:** PVE crashed again around **13:53** ("the CPU has been disabled by the guest OS" — silent triple fault, nothing in `journalctl -b -2`). OPNsense (VM 100) was already on CPU type `x86-64-v2-AES` (D031), so that was not the cause.
+- **Done (VMware settings of PVE, D036):** memory **10 GB → 6 GB** (Proxmox only used ~3.9 GB); processors **4 sockets × 1 core → 1 socket × 4 cores**; **USB controller removed**. VT-x/EPT stays **on**; performance counters and IOMMU stay **off**.
+  - If it crashes again: go down to **2 cores** and note what was running at the time (which VMs/CTs, what was being done).
+  - `apparmor="DENIED"` messages for `dhclient` on `ens37` in the PVE journal are **harmless noise** (not related to the crash).
+- **Done:** `shared/zerotier-vxlan-runbook.md` — WAN1/WAN2 over **VXLAN over ZeroTier** (vxlan10 → br-wan1, vxlan20 → br-wan2, endpoints INET-RTR 10.139.151.1 / ZT-BRIDGE 10.139.151.2), replaces the VLAN method blocked by the free plan (D037). Linked from `shared/zerotier.md` and `machine1/zerotier-bridge/README.md`.
+- **Next:** the VXLAN session with Niama (runbook steps 0 → 7), week-1 milestone **203.0.113.1 ↔ 203.0.113.10**.
+- **Blockers:** PVE stability under nested virtualization (watch after the resize).
+
 ## 2026-11-22 (evening) — Meriem: Kali VM ready (task 14) — week 1 done except the inter-machine link
 No password in the repo (D025).
 - **Done:**

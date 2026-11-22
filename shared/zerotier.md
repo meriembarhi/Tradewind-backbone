@@ -9,6 +9,10 @@
 | IP auto-assign | Off (the lab uses the addresses of the plan) |
 | Owner / admin | Meriem |
 
+> **Update 2026-11-22 (D037):** the free plan drops 802.1Q VLAN frames, so the VLAN method below does not pass traffic.
+> WAN1/WAN2 now go through **VXLAN over ZeroTier** (VXLAN 10 = WAN1, VXLAN 20 = WAN2) — runbook:
+> **[`zerotier-vxlan-runbook.md`](zerotier-vxlan-runbook.md)**. The sections below are kept for history.
+
 ## Why one network with VLANs
 The free plan allows only **one** network. WAN1 and WAN2 are carried on the same ZeroTier network,
 separated by 802.1Q VLANs:

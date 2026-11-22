@@ -10,21 +10,17 @@ Updated 2026-11-22 (evening). Do the steps in this order. Snapshot before each r
 
 **Meriem's week 1 is complete except the inter-machine link and the milestone (step 1 below).**
 
-## 1. 👥 With Niama: ZeroTier link via VXLAN over ZeroTier (task 7, week-1 milestone)
-- Why: the ZeroTier free plan drops 802.1Q (VLAN) frames, so the VLAN 10/20 bridges of D029 do not pass.
-- Fix: VXLAN over ZeroTier (UDP between the two members):
-  - ZeroTier Central managed IPs: **INET-RTR 10.139.151.1**, **ZT-BRIDGE 10.139.151.2**.
-  - INET-RTR (ZT-BRIDGE is the mirror, `local`/`remote` swapped):
-    ```bash
-    ip link add vxlan10 type vxlan id 10 local 10.139.151.1 remote 10.139.151.2 dstport 4789 dev ztpp6nv6bo
-    ip link add vxlan20 type vxlan id 20 local 10.139.151.1 remote 10.139.151.2 dstport 4789 dev ztpp6nv6bo
-    ip link set vxlan10 master br-wan1 up
-    ip link set vxlan20 master br-wan2 up
-    ```
-    and remove the `ztpp6nv6bo.10` / `.20` VLAN ports from the bridges (update `zt-bridge.sh`).
-- **Niama:** FG-HQ port1 → **VMnet2**, 203.0.113.10/24.
-- Test **203.0.113.1 ↔ 203.0.113.10** (INET-RTR `ping 203.0.113.10`, FG-HQ `execute ping 203.0.113.1`) = **week-1 milestone**. Then WAN2 (198.51.100.1 ↔ 198.51.100.10).
-- Record a decision refining D029; save the new files in `machine2/inet-router/` and `machine1/zerotier-bridge/`.
+## 1. 👥 With Niama: VXLAN over ZeroTier + week-1 milestone (task 7, task 15)
+Follow **`shared/zerotier-vxlan-runbook.md`, steps 0 → 7**, both online at the same time (~45 min):
+- Step 0–1: start INET-RTR / ZT-BRIDGE / FG-HQ, check ZeroTier is ONLINE and both members are authorised.
+- Step 2–3: new `zt-bridge.sh` on each side (VXLAN 10 → br-wan1, VXLAN 20 → br-wan2; endpoints INET-RTR **10.139.151.1**, ZT-BRIDGE **10.139.151.2**).
+- Step 4: ping 10.139.151.1 ↔ 10.139.151.2 (ZeroTier layer).
+- Step 5: Niama puts FG-HQ port1 on **VMnet2**, 203.0.113.10/24.
+- Step 6: **week-1 milestone 203.0.113.1 ↔ 203.0.113.10** (INET-RTR `ping 203.0.113.10`, FG-HQ `execute ping 203.0.113.1`).
+- Step 7: snapshots (INET-RTR `vxlan-ok`, ZT-BRIDGE `vxlan-ok`, FG-HQ `wan1-ok`); save the new `zt-bridge.sh` in `machine2/inet-router/` and `machine1/zerotier-bridge/`, update progress.
+- Then WAN2 (198.51.100.1 ↔ 198.51.100.10) once FG-HQ port2 is on VMnet3.
+
+**Watch PVE** (crashed twice): if it crashes again, set it to 2 cores and note what was running (D036).
 
 ## 2. Week 2 preparation
 - OPNsense IPsec to FG-HQ (HQ–Branch2, `shared/tunnel-sheets/`): agree proposals/PSK placeholder/subnets with Niama.
