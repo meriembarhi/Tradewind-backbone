@@ -156,6 +156,35 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Required fixes on FG-HQ (not a redo):** remove the factory `fortilink` address **10.255.1.1/24** (it overlaps the HQ–Branch1 transit 10.255.1.0/30); timezone **UTC** (D018, currently US/Pacific); re-export the config cleanly (`config system console` → `set output standard`) and run the disk check reported at boot. Remove the VMware files committed at the repo root.
 - **Consequences:** the specification's "FortiGate HA cluster at HQ" becomes OPNsense HA — **supervisor approval needed**; if an academic licence arrives, FortiGate HA can be reconsidered. `Architecture_SDWAN.pdf` regenerated as **v2** (21/11/2026) from `docs/plan/src/Architecture_SDWAN.html` (also shows D017, D021, D028, D029); the original v1 stays in Git history (`git show b5186a2:docs/plan/Architecture_SDWAN.pdf`). Meriem's Machine 2 configs are not affected.
 
+## D031 — 2026-11-22 — Nested VMs in Proxmox: CPU type x86-64-v2-AES, never "host"
+- **Context:** the first OPNsense VM (VM 100) used `--cpu host` and crashed the whole Proxmox VM ("the CPU has been disabled by the guest OS") under nested virtualization (VMware → Proxmox → guest).
+- **Decision:** every VM created inside Proxmox uses CPU type **`x86-64-v2-AES`**, never `host`.
+- **Consequences:** VM 100 (OPNsense) recreated with `x86-64-v2-AES`. LXC containers are not affected (they share the Proxmox kernel).
+
+## D032 — 2026-11-22 — PVE VM sized 10 GB RAM / 4 vCPU
+- **Context:** the plan's 6 GB / 2 vCPU was not enough for the OPNsense install under nested virtualization.
+- **Decision:** VMware VM `PVE` = **10 GB RAM, 4 vCPU** (VT-x/EPT ticked), 40 GB disk.
+- **Consequences:** less RAM left on Machine 2 for the other VMs; power off unused VMs during tests.
+
+## D033 — 2026-11-22 — Proxmox uses the no-subscription repository
+- **Decision:** `pve-enterprise` and Ceph enterprise repositories disabled, `pve-no-subscription` enabled (lab, zero budget, no paid subscription).
+- **Consequences:** updates work without a licence key; the "no valid subscription" banner in the web UI is expected and harmless.
+
+## D034 — 2026-11-22 — OPNsense (branch 2) interface mapping; GUI only from the admin network
+- **Decision:**
+  | OPNsense | vNIC | Proxmox bridge | Address |
+  |---|---|---|---|
+  | WAN | vtnet0 (net0) | vmbr1 (VMnet2, WAN1) | 203.0.113.30/24, gw 203.0.113.1 |
+  | LAN | vtnet1 (net1) | vmbr2 | 10.3.10.1/24 (DHCP .100–.200) |
+  | OPT1 → **SERVERS** | vtnet2 (net2) | vmbr3 | 10.3.20.1/24 |
+  | OPT2 → **ADMIN** | vtnet3 (net3) | vmbr0 (VMnet1) | 10.99.0.31/24 |
+- The web GUI is allowed **only from the admin network 10.99.0.0/24** (pass rule on ADMIN to This Firewall TCP 443), never from WAN.
+- **Consequences:** WAN2 (198.51.100.30) is still not connected (open decision below).
+
+## D035 — 2026-11-22 — US (QWERTY) consoles for FortiGate, Proxmox and OPNsense (extends D022)
+- **Decision:** the consoles of FortiGate, Proxmox and OPNsense use a US keymap. A password typed there on an AZERTY keyboard may be stored with swapped letters (a/q, z/w, m, digits). Prefer setting passwords over **SSH or the web UI** (local layout, copy/paste), or switch Windows to US (Win+Space) before typing in a console.
+- **Consequences:** if a login fails after a console password change, retry with the AZERTY↔QWERTY swapped letters, then re-set the password over SSH / web UI.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.

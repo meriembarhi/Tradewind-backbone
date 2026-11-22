@@ -92,14 +92,14 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ## Day 4 — Proxmox + OPNsense (branch 2)
 
-- [ ] **11. Proxmox VM**
+- [x] **11. Proxmox VM** — done 2026-11-22: 10 GB / 4 vCPU (D032), bridges vmbr0–vmbr3, no-subscription repo (D033) — `machine2/proxmox-lxc/README.md`
   - How: VM `PVE`, 2 vCPU, 6 GB RAM, 40 GB thin disk, **Processors → tick "Virtualize Intel VT-x/EPT or AMD-V/RVI"**. Adapters: VMnet1 (management) and VMnet2 (WAN for OPNsense). Install Proxmox, management IP **10.99.0.30/24**.
     In Proxmox create the bridges: `vmbr0` = management (VMnet1), `vmbr1` = WAN (VMnet2 adapter), `vmbr2` = LAN 10.3.10.0/24 (no physical port), `vmbr3` = SERVERS 10.3.20.0/24 (no physical port).
     Check inside Proxmox: `egrep -c '(vmx|svm)' /proc/cpuinfo` > 0.
   - Why: branch 2 shows a second virtualization platform and a second firewall vendor. vmbr2/vmbr3 are internal switches that only exist inside Proxmox.
   - Done when: the Proxmox web UI opens at `https://10.99.0.30:8006`.
 
-- [ ] **12. OPNsense VM inside Proxmox**
+- [ ] **12. OPNsense VM inside Proxmox** — 🔄 installed 2026-11-22 (VM 100, CPU `x86-64-v2-AES` — D031), pings 203.0.113.1 + 8.8.8.8; GUI access still to do — `machine2/opnsense/README.md`
   - How: upload the OPNsense ISO to Proxmox, VM with 1 vCPU, 2 GB, 16 GB, network cards on vmbr1, vmbr2, vmbr3, vmbr0. Assign: WAN = **203.0.113.30/24** (gateway 203.0.113.1), LAN = **10.3.10.1/24**, SERVERS = **10.3.20.1/24**, ADMIN = **10.99.0.31/24**. DHCP on LAN: .100 to .200.
   - Why: OPNsense is the branch 2 firewall; in week 2 it builds an IPsec tunnel with a FortiGate (multi-vendor interoperability, §2.2).
   - Done when: the OPNsense web UI opens at `https://10.99.0.31` and OPNsense pings 203.0.113.1.

@@ -53,6 +53,21 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-11-22 (morning) — Meriem: Proxmox online + bridges, OPNsense installed
+Tasks refer to `docs/week1-member2-meriem.md`. No password in the repo (D025).
+- **Done:**
+  - Task 11 ✅ **Proxmox VE** (VMware VM `PVE`): 10 GB RAM, 4 vCPU with *Virtualize Intel VT-x/EPT*, 40 GB disk (D032); Proxmox ISO disconnected from the VMware CD drive.
+    - Internet: 3rd VMware NIC on NAT = `ens37` (name not pinned), DHCP **192.168.87.130**, default via 192.168.87.2. The useless `gateway 10.99.0.1` was removed from `vmbr0`. Backups on the VM: `/etc/network/interfaces.bak`, `interfaces.bak2`.
+    - Repositories: `pve-enterprise` and Ceph enterprise disabled, `pve-no-subscription` added (D033); `apt full-upgrade` done (pve-manager 9.2.32, kernel 7.0.14-30-pve, rebooted).
+    - Bridges: `vmbr0` = `nic0` (VMnet1, admin **10.99.0.30/24**); `vmbr1` = `nic1` (VMnet2, WAN1, no IP); `vmbr2` = internal (branch 2 LAN 10.3.10.0/24, no IP); `vmbr3` = internal (branch 2 servers 10.3.20.0/24, no IP).
+    - Admin access: web UI `https://10.99.0.30:8006` (`root@pam`) and `ssh root@10.99.0.30` from Windows. Details: `machine2/proxmox-lxc/README.md`.
+  - Task 12 🔄 **OPNsense 26.7** installed (UFS) as Proxmox **VM 100**: 1 vCPU, CPU type `x86-64-v2-AES` (D031), 2 GB RAM (3 GB only during the install), 16 GB disk on `local-lvm`, boot from `scsi0`, ISO removed.
+    - NICs (D034): `net0` vtnet0 = vmbr1 = **WAN 203.0.113.30/24**, gateway 203.0.113.1, DNS 8.8.8.8; `net1` vtnet1 = vmbr2 = **LAN 10.3.10.1/24**, DHCP 10.3.10.100–200; `net2` vtnet2 = vmbr3 = **OPT1 (SERVERS) 10.3.20.1/24**; `net3` vtnet3 = vmbr0 = **OPT2 (ADMIN) 10.99.0.31/24**.
+    - Tested: ping 203.0.113.1 and 8.8.8.8 from OPNsense OK → branch 2 reaches the Internet through INET-RTR. Details: `machine2/opnsense/README.md`.
+  - **Incident:** the first OPNsense VM used `--cpu host` and crashed the whole Proxmox VM ("the CPU has been disabled by the guest OS") under nested virtualization (VMware → Proxmox → OPNsense). Fixed by recreating VM 100 with CPU type `x86-64-v2-AES` and giving PVE 10 GB / 4 vCPU (D031, D032).
+- **Next:** OPNsense web GUI from the admin network (temporary `pfctl -d`, then a pass rule on OPT2: TCP from OPT2 net to This Firewall port 443), rename OPT1 → SERVERS and OPT2 → ADMIN, timezone Africa/Casablanca and NTP 203.0.113.1; then the LXC containers (task 13). Order and snapshots: `docs/next-session.md`.
+- **Blockers:** ZeroTier (task 7) still blocked by the free plan's **Layer 2 Protocol Filter**; planned fix = VXLAN over ZeroTier, to do with Niama.
+
 ## 2026-11-21 — HQ design: two-tier HQ adopted (D030)
 - **Done:** Niama's HQ build (commit `c04963a`) kept instead of redone: **FG-HQ** (FortiGate edge, 3 interfaces: WAN1 203.0.113.10, WAN2 198.51.100.10, transit 10.1.0.1/29) + **FW-HQ-01/02** (OPNsense, CARP + pfsync) for the internal zones. D030 recorded; CLAUDE.md, README, tunnel sheets, scenario (T4 HA story, T6, T9, T10) and Niama's week-1 plan updated. No address of Machine 2, tunnels or branches changed.
 - **Architecture PDF v2:** `docs/plan/Architecture_SDWAN.pdf` regenerated from the new HTML source `docs/plan/src/Architecture_SDWAN.html` (5 pages, French). v1 in Git history.
