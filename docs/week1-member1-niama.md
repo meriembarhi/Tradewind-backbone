@@ -76,7 +76,7 @@ You won't need everything running at the same time this week.
 
 - [ ] **7. Activate the licence and check its limits — IMPORTANT**
   - How: the FortiGate needs Internet access to activate. Until the ZeroTier link to Meriem's router works, temporarily switch port1 to VMware's **NAT** network, set `port1` to DHCP, run `execute vm-license` or log in with your FortiCare account as prompted, then run `get system status`.
-  - Why: the free licence never expires but is very limited: **1 per Fortinet account, 1 CPU / 2 GB, max 3 interfaces, 3 firewall policies and 3 routes, low encryption only, no FortiGuard updates** (IPS/AV/web filter signatures). FG-HQ-01 needs 7 interfaces and many policies, and HA needs **two** licensed FortiGates — impossible with the free licence. This is the project's biggest risk (§14).
+  - Why: the free licence never expires but is very limited: **1 per Fortinet account, 1 CPU / 2 GB, max 3 interfaces, 3 firewall policies and 3 routes, low encryption only, no FortiGuard updates** (IPS/AV/web filter signatures). The original single FortiGate HQ (FG-HQ-01) needed 7 interfaces and many policies (hence the two-tier HQ, D030), and HA needs **two** licensed FortiGates — impossible with the free licence. This is the project's biggest risk (§14).
   - Right after activation (same as FG-A1, see `machine2/fg-a1/fg-a1-week1.md`):
     ```
     config system fortiguard
@@ -117,10 +117,10 @@ You won't need everything running at the same time this week.
     (the factory `fortilink` address 10.255.1.1/24 overlaps the HQ–Branch1 tunnel 10.255.1.0/30.) Then run the disk check FortiOS asks for (`execute disk list`, `execute disk scan <ref#>`) and re-export the config without paging: `config system console` → `set output standard` → `end`, then `show` → save as `machine1/fg-hq/fg-hq.conf` (no passwords).
   - Done when: from your PC, `https://10.99.0.11` opens FW-HQ-01, FG-HQ answers through the transit, and `show system interface fortilink` has no IP.
 
-- [ ] **9. ZeroTier bridge VM** — step-by-step guide: **`machine1/zerotier-bridge/README.md`**
-  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `labadmin`; 1 vCPU, 512 MB–1 GB, 8 GB), 3 adapters in this order: VMnet2, VMnet3, NAT. Install ZeroTier and join **ONE** network: **`tradewind-wan`, ID `88c5b1f3396b0b17`**. It carries both WAN links on 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2), **VLAN 20 = WAN2** (VMnet3) — D029, `shared/zerotier.md`. Send your ZeroTier address to Meriem: she authorises ZT-BRIDGE and ticks *Allow Ethernet Bridging*. Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + ZeroTier VLAN 10; `br-wan2` = VMnet3 adapter + ZeroTier VLAN 20 (script `zt-bridge.sh` + service, as on Meriem's INET-RTR).
-  - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. One network with VLANs because the free ZeroTier plan allows only one network. No IP on the bridges because it's a pure "switch extension".
-  - Done when: **FG-HQ pings 203.0.113.1** (Meriem's router) — do this test together.
+- [x] **9. ZeroTier bridge VM** — ✅ done 2026-11-22 (VXLAN, D037) — guide: **`machine1/zerotier-bridge/README.md`**, joint runbook: **`shared/zerotier-vxlan-runbook.md`**
+  - How: small Debian 13 VM `ZT-BRIDGE` (`docs/debian-standard.md`, user `labadmin`; 1 vCPU, 512 MB–1 GB, 8 GB), 3 adapters in this order: VMnet2, VMnet3, NAT. Install ZeroTier and join **ONE** network: **`tradewind-wan`, ID `88c5b1f3396b0b17`**. It carries both WAN links in **VXLAN** (the free plan drops 802.1Q VLAN frames): ZeroTier IP **10.139.151.2/24** on `ztpp6nv6bo`, INET-RTR's MAC pinned, **vxlan10 = WAN1** (VMnet2), **vxlan20 = WAN2** (VMnet3) — D037, `shared/zerotier.md`. Send your ZeroTier address to Meriem: she authorises ZT-BRIDGE (no Managed IP). Create 2 bridges **without IP**: `br-wan1` = VMnet2 adapter + `vxlan10`; `br-wan2` = VMnet3 adapter + `vxlan20` (script `machine1/zerotier-bridge/zt-bridge.sh` + service, paste over SSH).
+  - Why: this VM extends your VMnet2/VMnet3 to Meriem's machine over the Internet, as if a cable linked them. One network with VXLAN because the free ZeroTier plan allows only one network and drops VLAN tags. No IP on the bridges because it's a pure "switch extension".
+  - Done when: **FG-HQ pings 203.0.113.1** (Meriem's router) — ✅ 2026-11-22.
 
 ---
 
@@ -159,7 +159,7 @@ You won't need everything running at the same time this week.
   - How: second OPNsense VM, **same adapter order** as FW-HQ-01. Set hostname `fw-hq-02`, ADMIN 10.99.0.12/24, PFSYNC 172.16.255.2/29, TRANSIT 10.1.0.3/29 (proposed). No licence needed.
   - Why: CARP + pfsync HA is configured in week 2 (CARP VIPs = 10.1.10.1, 10.1.20.1, 10.1.30.1 and the transit VIP); T4 = power off FW-HQ-01.
 
-- [ ] **16. 👥 Milestone test with Meriem**
+- [x] **16. 👥 Milestone test with Meriem** — ✅ WAN1 reached 2026-11-22: INET-RTR ↔ FG-HQ 203.0.113.10, FG-HQ → FG-A1 203.0.113.20 and 8.8.8.8. OPNsense 203.0.113.30 blocks ICMP on WAN by default (expected). Still to do: WAN2, FW-HQ-01 Internet access (`docs/next-session.md`).
   - FG-HQ → `execute ping 203.0.113.1` (router), `execute ping 203.0.113.20` (FG-A1), `execute ping 203.0.113.30` (OPNsense).
   - Done when: all answer. Write the result in `docs/progress.md`.
 

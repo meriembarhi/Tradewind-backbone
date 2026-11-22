@@ -1,7 +1,7 @@
 # Week 1 — Member 2 (Meriem) — Machine 2: Internet, Branch 1, Branch 2, Attacker
 
 **Goal of the week:** the simulated Internet works, branch 1 (FG-A1) and branch 2 (OPNsense on Proxmox) are
-installed with their addresses, the Kali VM is on the attacker network, and everything can ping FG-HQ-01 (203.0.113.10)
+installed with their addresses, the Kali VM is on the attacker network, and everything can ping FG-HQ (203.0.113.10)
 on Niama's machine through ZeroTier.
 **Week 1 milestone (specifications §11):** *all sites communicate with the Internet router* — and the router is yours,
 so **build it first**: everyone depends on it.
@@ -68,10 +68,10 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ## Day 3 — ZeroTier link + FG-A1
 
-- [ ] **7. 👥 ZeroTier between the two machines** — Meriem side ✅ done 2026-11-21 (INET-RTR); 2026-11-22: the free plan drops 802.1Q frames → switch to **VXLAN over ZeroTier** with Niama (`docs/next-session.md`). Last open item of Meriem's week 1 (with task 15).
-  - How: in ZeroTier Central create **ONE** network **`tradewind-wan`** (ID **`88c5b1f3396b0b17`**, private, *Auto-Assign IPs* off) — the free plan allows one network, so WAN1 and WAN2 are separated by 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2), **VLAN 20 = WAN2** (VMnet3) — D029, `shared/zerotier.md`. On INET-RTR install ZeroTier, join the network, authorise it and tick **Allow Ethernet Bridging**. Bridges: `br-wan1` = ens33 + `ztpp6nv6bo.10` (IP **203.0.113.1** moves to `br-wan1`), `br-wan2` = ens34 + `ztpp6nv6bo.20` (IP **198.51.100.1**). Files: `machine2/inet-router/interfaces`, `zt-bridge.sh`, `zt-bridge.service`. Niama's side (ZT-BRIDGE): **`machine1/zerotier-bridge/README.md`** — authorise her device and tick *Allow Ethernet Bridging* when she sends her ZeroTier address.
-  - Why: ZeroTier carries Ethernet (Layer 2), so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
-  - Done when: **FG-HQ-01 (203.0.113.10) answers your router's ping** — test together.
+- [x] **7. 👥 ZeroTier between the two machines** — ✅ done 2026-11-22 with **VXLAN over ZeroTier** (D037; the free plan drops the 802.1Q frames of the first VLAN method, D029). WAN1 tested; WAN2 + reboot test still to do.
+  - How: in ZeroTier Central create **ONE** network **`tradewind-wan`** (ID **`88c5b1f3396b0b17`**, private, *Auto-Assign IPs* off) — the free plan allows one network, and WAN1/WAN2 travel in **VXLAN** between the ZeroTier IPs INET-RTR **10.139.151.1** and ZT-BRIDGE **10.139.151.2** (peer MAC pinned): **vxlan10 = WAN1** (VMnet2), **vxlan20 = WAN2** (VMnet3) — D037, `shared/zerotier.md`, `shared/zerotier-vxlan-runbook.md`. On INET-RTR install ZeroTier, join the network, authorise it (no Managed IP). Bridges: `br-wan1` = ens33 + `vxlan10` (IP **203.0.113.1** on `br-wan1`), `br-wan2` = ens34 + `vxlan20` (IP **198.51.100.1**). Files: `machine2/inet-router/interfaces`, `zt-bridge.sh`, `zt-bridge.service`. Niama's side (ZT-BRIDGE): **`machine1/zerotier-bridge/README.md`** — authorise her device when she sends her ZeroTier address.
+  - Why: VXLAN carries Ethernet (Layer 2) inside ZeroTier's IPv4, so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
+  - Done when: **FG-HQ (203.0.113.10) answers your router's ping** — ✅ 2026-11-22.
 
 - [x] **8. Import and license FG-A1** — done 2026-11-21: EVAL licence (3 interfaces / 3 policies / 3 routes, low encryption, no FortiGuard)
   - How: open `FortiGate-VM64.ovf`, name `FG-A1`, 1 vCPU, 2 GB. **Exactly 3 adapters** (remove NICs 4–10 — free licence = 3 interfaces, D021): port1 = VMnet2, port2 = VMnet3, port3 = VMnet14. Log in (`admin`, empty password → new password; the console is **US keyboard**, D022), activate the licence (it reaches the Internet through your router), run `get system status`.
@@ -119,8 +119,8 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - Done when: from Kali, `ip -br addr` shows 192.0.2.100/24, `ip route` shows `default via 192.0.2.1`, and `ping 192.0.2.1` works.
   - Note: the small test wordlist for Hydra (test T7) is in the repo at `machine2/kali/wordlists/passwords.txt`. Copy it to Kali before T7 (no real passwords in it).
 
-- [ ] **15. 👥 Milestone test with Niama**
-  - From INET-RTR: `ping 203.0.113.10` (FG-HQ-01), `ping 203.0.113.20` (FG-A1), `ping 203.0.113.30` (OPNsense).
+- [x] **15. 👥 Milestone test with Niama** — ✅ WAN1 reached 2026-11-22: INET-RTR → FG-HQ 203.0.113.10 ✅; FG-HQ → FG-A1 203.0.113.20 ✅ and 8.8.8.8 ✅. OPNsense 203.0.113.30 does not answer ping (WAN blocks ICMP by default — expected). WAN2 (198.51.100.1 ↔ .10) still to test.
+  - From INET-RTR: `ping 203.0.113.10` (FG-HQ), `ping 203.0.113.20` (FG-A1), `ping 203.0.113.30` (OPNsense).
   - From FG-A1: `execute ping 203.0.113.10`.
   - Done when: all answer. Write the result in `docs/progress.md`.
 

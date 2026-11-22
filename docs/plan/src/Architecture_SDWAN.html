@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Architecture SD-WAN hybride v2</title>
-<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2, 21/11/2026).
+<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.1, 22/11/2026: ZeroTier VLAN -> VXLAN, D037).
      Regenerate (PowerShell, from the repo root):
      & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-pdf-header-footer --print-to-pdf="docs\plan\Architecture_SDWAN.pdf" "docs\plan\src\Architecture_SDWAN.html"
      v1 (original plan) is in Git history: git show b5186a2:docs/plan/Architecture_SDWAN.pdf -->
@@ -67,7 +67,7 @@
 
     <rect x="28" y="44" width="300" height="58" rx="8" fill="#fbf1d4" stroke="#c9a227" stroke-width="1.5"/>
     <text class="tb" x="178" y="66" fill="#8a6b00">ZT-BRIDGE - pont ZeroTier (Debian)</text>
-    <text class="ts" x="178" y="86">VMnet2 ↔ VLAN 10 · VMnet3 ↔ VLAN 20 · sans IP</text>
+    <text class="ts" x="178" y="86">VMnet2 ↔ VXLAN 10 · VMnet3 ↔ VXLAN 20 · sans IP</text>
 
     <line x1="178" y1="102" x2="178" y2="122" stroke="#c9a227" stroke-width="2"/>
     <text class="tl" x="186" y="116" fill="#8a6b00">VMnet2 + VMnet3</text>
@@ -138,9 +138,9 @@
     <text class="tb" x="634" y="60" fill="#8a6b00">Internet réel</text>
     <text class="tb" x="634" y="76" fill="#8a6b00">+ ZeroTier</text>
     <text class="ts" x="634" y="94">réseau « tradewind-wan »</text>
-    <text class="t" x="634" y="113">VLAN 10 = WAN1</text>
+    <text class="t" x="634" y="113">VXLAN 10 = WAN1</text>
     <text class="ts" x="634" y="127">203.0.113.0/24</text>
-    <text class="t" x="634" y="146">VLAN 20 = WAN2</text>
+    <text class="t" x="634" y="146">VXLAN 20 = WAN2</text>
     <text class="ts" x="634" y="160">198.51.100.0/24</text>
     <line x1="328" y1="73" x2="546" y2="73" stroke="#c9a227" stroke-width="2.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
     <line x1="720" y1="100" x2="740" y2="100" stroke="#c9a227" stroke-width="2.5" marker-end="url(#arr)"/>
@@ -166,8 +166,8 @@
 
     <rect x="742" y="40" width="232" height="114" rx="8" fill="#ededed" stroke="#6b7280" stroke-width="1.5"/>
     <text class="tb" x="858" y="60" fill="#374151">INET-RTR - routeur Internet</text>
-    <text class="ts" x="858" y="79">br-wan1 (ens33 + VLAN 10) 203.0.113.1</text>
-    <text class="ts" x="858" y="95">br-wan2 (ens34 + VLAN 20) 198.51.100.1</text>
+    <text class="ts" x="858" y="79">br-wan1 (ens33 + vxlan10) 203.0.113.1</text>
+    <text class="ts" x="858" y="95">br-wan2 (ens34 + vxlan20) 198.51.100.1</text>
     <text class="ts" x="858" y="111">ens35 attaquant 192.0.2.1</text>
     <text class="ts" x="858" y="127">ens36 NAT → Internet réel</text>
     <text class="ts" x="858" y="144">Debian 13 · NTP du lab · tc netem</text>
@@ -242,7 +242,7 @@
       <ul class="k">
         <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC (Wazuh).</li>
         <li>Machine 2 = tout le reste : Internet simulé (INET-RTR), agence 1, agence 2, attaquant, et pilotage du cloud.</li>
-        <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier (VLAN 10 / VLAN 20).</li>
+        <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier, en VXLAN 10 / VXLAN 20 (D037 : l'offre gratuite bloque les VLAN 802.1Q).</li>
       </ul>
     </div>
     <div style="flex:1.3" class="legend">
@@ -253,7 +253,7 @@
       <div><span class="l" style="border-top:2px solid #1b7f74"></span>Transit / zones internes du siège</div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 1</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 1</span></footer>
 </section>
 
 <!-- ============================ PAGE 2 ============================ -->
@@ -324,7 +324,7 @@
       </ul>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 2</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 2</span></footer>
 </section>
 
 <!-- ============================ PAGE 3 ============================ -->
@@ -391,7 +391,7 @@
       </div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 3</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 3</span></footer>
 </section>
 
 <!-- ============================ PAGE 4 ============================ -->
@@ -456,7 +456,7 @@
     <tr><td><b>T8</b></td><td>Injection SQL (sqlmap)</td><td>le WAF filtre la requête</td><td>requête bloquée</td><td>événement journalisé</td></tr>
   </table>
   <p style="font-size:8pt;color:#6b7280;text-align:center;margin-top:2.5mm"><b>Bonus :</b> chaque attaque est rattachée à une technique MITRE ATT&amp;CK.</p>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 4</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 4</span></footer>
 </section>
 
 <!-- ============================ PAGE 5 ============================ -->
@@ -470,8 +470,8 @@
       <h3>Réseaux</h3>
       <table class="nw">
         <tr><th style="background:#2f6eb5">Réseau</th><th style="background:#2f6eb5">Site</th><th style="background:#2f6eb5">VMnet</th><th style="background:#2f6eb5">Adresse</th><th style="background:#2f6eb5">Passerelle</th></tr>
-        <tr><td>WAN1 (fibre)</td><td>Tous</td><td>VMnet2 · ZT VLAN 10</td><td>203.0.113.0/24</td><td>203.0.113.1</td></tr>
-        <tr><td>WAN2 (4G)</td><td>Tous</td><td>VMnet3 · ZT VLAN 20</td><td>198.51.100.0/24</td><td>198.51.100.1</td></tr>
+        <tr><td>WAN1 (fibre)</td><td>Tous</td><td>VMnet2 · ZT VXLAN 10</td><td>203.0.113.0/24</td><td>203.0.113.1</td></tr>
+        <tr><td>WAN2 (4G)</td><td>Tous</td><td>VMnet3 · ZT VXLAN 20</td><td>198.51.100.0/24</td><td>198.51.100.1</td></tr>
         <tr><td>Attaquant</td><td>Externe</td><td>VMnet4</td><td>192.0.2.0/24</td><td>192.0.2.1</td></tr>
         <tr class="new"><td>Transit FG-HQ ↔ FW-HQ</td><td>Siège</td><td>VMnet19 (à confirmer)</td><td>10.1.0.0/29</td><td>10.1.0.1 (FG-HQ)</td></tr>
         <tr><td>LAN utilisateurs</td><td>Siège</td><td>VMnet10</td><td>10.1.10.0/24</td><td>10.1.10.1 (VIP FW-HQ)</td></tr>
@@ -520,7 +520,7 @@
       <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4, numéro du VMnet de transit.</p>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2, 21/11/2026)</span><span>Page 5</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 5</span></footer>
 </section>
 
 </body>

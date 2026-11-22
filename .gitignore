@@ -65,3 +65,12 @@ desktop.ini
 *.zip
 *.bz2
 sauvegardes/
+
+# VMware runtime files (never commit a VM folder's content)
+*.scoreboard
+nvram
+*.log
+*.vmx
+*.vmdk
+*.vmsd
+*.nvram

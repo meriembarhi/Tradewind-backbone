@@ -193,7 +193,8 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 ## D037 — 2026-11-22 — WAN1/WAN2 over VXLAN over ZeroTier (replaces the VLAN method of D029)
 - **Context:** the ZeroTier free plan only lets IPv4, IPv6 and ARP through; 802.1Q VLAN frames are dropped, so the VLAN 10/20 bridges of D029 carried nothing.
 - **Decision:** keep the single network `tradewind-wan`; give each bridge a ZeroTier IP (INET-RTR **10.139.151.1/24**, ZT-BRIDGE **10.139.151.2/24**) and carry WAN1 in **VXLAN 10** (→ `br-wan1`) and WAN2 in **VXLAN 20** (→ `br-wan2`), UDP 4789. Runbook: `shared/zerotier-vxlan-runbook.md`.
-- **Consequences:** lab addressing unchanged. `zt-bridge.sh` changes on both sides (old VLAN script kept as `.vlan-bak`); the repo copies are updated after the joint test. 10.139.151.0/24 exists only on the ZeroTier interfaces.
+- **Implementation (2026-11-22, tested — WAN1 milestone reached):** both sides use `ztpp6nv6bo`; ARP between the ZeroTier IPs does not cross, so each `zt-bridge.sh` pins the peer MAC (`ip neigh replace`: ZT-BRIDGE `16:be:c9:2d:5c:63`, INET-RTR `16:94:82:c9:46:13`); scripts written without `||` (the VMware console drops `|`) and pasted over SSH. Files: `machine2/inet-router/zt-bridge.sh`, `machine1/zerotier-bridge/zt-bridge.sh`.
+- **Consequences:** lab addressing unchanged. Old VLAN script kept as `zt-bridge.sh.vlan-bak` on both VMs. 10.139.151.0/24 exists only on the ZeroTier interfaces. A ZeroTier reinstall changes the MAC → update `PEER_MAC` on the other side.
 
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.

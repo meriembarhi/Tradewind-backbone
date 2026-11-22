@@ -1,15 +1,15 @@
 # ZT-BRIDGE — Niama's ZeroTier bridge (Machine 1)
 
 **Goal:** extend Niama's **VMnet2 (WAN1)** and **VMnet3 (WAN2)** to Meriem's machine over the Internet, as if a cable
-linked the two PCs. After this, FG-HQ-01 (203.0.113.10) can reach Meriem's router INET-RTR (203.0.113.1) and FG-A1 (203.0.113.20).
+linked the two PCs. After this, FG-HQ (203.0.113.10) can reach Meriem's router INET-RTR (203.0.113.1) and FG-A1 (203.0.113.20).
 
-**How it works:** one ZeroTier network (`tradewind-wan`, ID **88c5b1f3396b0b17**) carries both WAN links,
-separated by VLANs: **VLAN 10 = WAN1**, **VLAN 20 = WAN2**. Meriem's INET-RTR does the same on her side (already done).
-ZT-BRIDGE is a pure Layer-2 "switch extension": **it has no IP address on WAN1/WAN2**.
+**Status 2026-11-22: done for WAN1** — week-1 milestone reached (INET-RTR ↔ FG-HQ, FG-HQ → FG-A1 and 8.8.8.8).
 
-> **Update 2026-11-22 (D037):** the ZeroTier free plan drops 802.1Q VLAN frames, so the VLAN script of step 8 does not
-> pass traffic. Steps 1–7 stay valid; then follow **[`shared/zerotier-vxlan-runbook.md`](../../shared/zerotier-vxlan-runbook.md)**
-> (VXLAN over ZeroTier, done together with Meriem) instead of step 8's VLAN script.
+**How it works:** one ZeroTier network (`tradewind-wan`, ID **88c5b1f3396b0b17**) carries both WAN links inside
+**VXLAN** (D037): **vxlan10 = WAN1** (→ `br-wan1`), **vxlan20 = WAN2** (→ `br-wan2`), UDP 4789 between the ZeroTier IPs
+**10.139.151.2** (ZT-BRIDGE) and **10.139.151.1** (INET-RTR). The free plan drops 802.1Q VLAN frames, so the first
+VLAN 10/20 method (D029) never passed traffic. ZT-BRIDGE is a pure Layer-2 "switch extension": **no IP on WAN1/WAN2**.
+Joint session with Meriem: **[`shared/zerotier-vxlan-runbook.md`](../../shared/zerotier-vxlan-runbook.md)**.
 
 Time needed: ~45 min. Commands are pasted over SSH from Windows (copy/paste works there).
 
@@ -86,7 +86,7 @@ Then check (wait ~30 s after Meriem's changes):
 sudo zerotier-cli listnetworks
 ```
 Expected: `88c5b1f3396b0b17 tradewind-wan … OK PRIVATE zt<xxxxxxxx> -`
-The last column must be **`-`** (no IP). **Note the interface name `zt<xxxxxxxx>`** (e.g. `ztpp6nv6bo`): it is used in step 8.
+The last column must be **`-`** (no managed IP). The interface is **`ztpp6nv6bo`** (same name as on INET-RTR: it is derived from the network ID).
 
 ## 6b. Forbid ZeroTier from using the lab cards (IMPORTANT)
 Without this, ZeroTier tries to reach the Internet **through its own bridges** (br-wan1/br-wan2), which creates a loop:
@@ -118,14 +118,14 @@ iface ens33 inet manual
 auto ens34
 iface ens34 inet manual
 
-# WAN1 bridge = ens33 + ZeroTier VLAN 10 (no IP: pure Layer 2)
+# WAN1 bridge = ens33 + vxlan10 (added by zt-bridge.sh; no IP: pure Layer 2)
 auto br-wan1
 iface br-wan1 inet manual
     bridge_ports ens33
     bridge_stp off
     bridge_fd 0
 
-# WAN2 bridge = ens34 + ZeroTier VLAN 20 (no IP: pure Layer 2)
+# WAN2 bridge = ens34 + vxlan20 (added by zt-bridge.sh; no IP: pure Layer 2)
 auto br-wan2
 iface br-wan2 inet manual
     bridge_ports ens34
@@ -139,27 +139,19 @@ EOF
 cat /etc/network/interfaces
 ```
 
-## 8. Script that plugs the ZeroTier VLANs into the bridges at every boot
-⚠️ Replace **`ztXXXXXXXX`** on the 3rd line by the interface name noted in step 6.
+## 8. VXLAN script that plugs WAN1/WAN2 into the bridges at every boot
+Paste **over SSH** (the VMware console drops `|`). The script is **`machine1/zerotier-bridge/zt-bridge.sh`** in the repo
+(identical to step 3 of the runbook): ZeroTier IP 10.139.151.2/24 on `ztpp6nv6bo`, INET-RTR's MAC
+`16:94:82:c9:46:13` pinned with `ip neigh replace` (ARP between the ZeroTier IPs does not cross), `vxlan10` → `br-wan1`,
+`vxlan20` → `br-wan2`.
 ```bash
-sudo tee /usr/local/sbin/zt-bridge.sh > /dev/null <<'EOF'
-#!/bin/sh
-# Attach ZeroTier VLAN 10 -> br-wan1 (WAN1) and VLAN 20 -> br-wan2 (WAN2)
-ZT=ztXXXXXXXX
-for i in $(seq 1 30); do ip link show "$ZT" >/dev/null 2>&1 && break; sleep 2; done
-ip link set "$ZT" up
-ip link show "$ZT.10" >/dev/null 2>&1 || ip link add link "$ZT" name "$ZT.10" type vlan id 10
-ip link show "$ZT.20" >/dev/null 2>&1 || ip link add link "$ZT" name "$ZT.20" type vlan id 20
-ip link set "$ZT.10" master br-wan1 up
-ip link set "$ZT.20" master br-wan2 up
-ip link set br-wan1 up
-ip link set br-wan2 up
-EOF
+sudo cp /usr/local/sbin/zt-bridge.sh /usr/local/sbin/zt-bridge.sh.vlan-bak 2>/dev/null
+# paste the "sudo tee /usr/local/sbin/zt-bridge.sh ... EOF" block of runbook step 3, then:
 sudo chmod +x /usr/local/sbin/zt-bridge.sh
 
 sudo tee /etc/systemd/system/zt-bridge.service > /dev/null <<'EOF'
 [Unit]
-Description=Bridge ZeroTier VLANs to br-wan1 / br-wan2
+Description=Bridge ZeroTier VXLAN to br-wan1 / br-wan2
 After=zerotier-one.service networking.service
 Wants=zerotier-one.service
 
@@ -171,8 +163,9 @@ ExecStart=/usr/local/sbin/zt-bridge.sh
 [Install]
 WantedBy=multi-user.target
 EOF
+sudo systemctl daemon-reload
 sudo systemctl enable zt-bridge.service
-cat /usr/local/sbin/zt-bridge.sh
+sudo systemctl restart zt-bridge
 ```
 Take a VMware **snapshot** `before-reboot` now.
 
@@ -188,28 +181,31 @@ systemctl status zt-bridge --no-pager
 ```
 Expected:
 - `br-wan1` and `br-wan2` **UP**, **without** IPv4 address; `ens35` has its 192.168.159.x address
-- `sudo bridge link`: `ens33` and `zt….10` → **master br-wan1**; `ens34` and `zt….20` → **master br-wan2**, all `forwarding`
+- `ip -br addr show ztpp6nv6bo` → **10.139.151.2/24**; `ip neigh show dev ztpp6nv6bo` → `10.139.151.1 lladdr 16:94:82:c9:46:13 PERMANENT`
+- `ping -c 3 10.139.151.1` answers (INET-RTR over ZeroTier)
+- `sudo bridge link`: `ens33` and `vxlan10` → **master br-wan1**; `ens34` and `vxlan20` → **master br-wan2**, all `forwarding`
 - `zt-bridge.service`: `active (exited)`, `status=0/SUCCESS`
 
 ## 10. 👥 Test with Meriem (both machines on)
-On **FG-HQ-01** (port1 on VMnet2 with 203.0.113.10/24, licence Valid):
+On **FG-HQ** (port1 on VMnet2 with 203.0.113.10/24, licence Valid):
 ```
 execute ping 203.0.113.1      (Meriem's INET-RTR)
 execute ping 203.0.113.20     (Meriem's FG-A1)
 execute ping 8.8.8.8          (Internet through INET-RTR)
 ```
 On Meriem's INET-RTR: `ping -c 3 203.0.113.10`.
-WAN2 (198.51.100.10 ↔ 198.51.100.1) is tested the same way once port2 of FG-HQ-01 is configured.
+WAN2 (198.51.100.10 ↔ 198.51.100.1) is tested the same way once port2 of FG-HQ is configured.
 
-If everything answers: **week-1 milestone reached for WAN1** ✅ → snapshot `zerotier-bridge-ok`, commit the config files
-to `machine1/zerotier-bridge/` and update `docs/progress.md`.
+✅ **Passed 2026-11-22 for WAN1** (week-1 milestone). Still to do: WAN2 test, reboot test of ZT-BRIDGE, snapshot `vxlan-ok`
+(and FG-HQ `wan1-ok`).
 
 ## Troubleshooting
 | Symptom | Check |
 |---|---|
 | `listnetworks` shows `ACCESS_DENIED` | Meriem has not authorised ZT-BRIDGE yet |
-| `listnetworks` shows an IP in the last column | Meriem: delete it in *Managed IPs*, keep *Do NOT Auto-Assign IPs* on |
-| Bridges OK but no ping | Both members have **Allow Ethernet Bridging** on? `sudo zerotier-cli peers` (INET-RTR should appear, DIRECT or RELAY) · FG-HQ-01 port1 really on **VMnet2**? |
-| FG-HQ-01 pings nothing at all | `get system status \| grep -i license` must be **Valid** |
-| `zt-bridge.service` failed | wrong interface name in the script (step 8) |
-| `zerotier-cli peers` shows the other bridge as RELAY with latency -1, and `tcpdump` on `zt….10` shows ARP requests for public IPs | step 6b missing (ZeroTier loop through the bridges) on one of the two sides |
+| `listnetworks` shows an IP in the last column | Meriem: delete it in *Managed IPs*, keep *Do NOT Auto-Assign IPs* on (the script sets 10.139.151.2) |
+| `ping 10.139.151.1` fails, `ip neigh` shows `FAILED`/`INCOMPLETE` | INET-RTR's MAC not pinned or wrong — compare with `ip link show ztpp6nv6bo` on INET-RTR, fix `PEER_MAC`, `sudo systemctl restart zt-bridge` |
+| `ping 10.139.151.1` OK but FG-HQ pings nothing | `sudo bridge link` (vxlan10 in br-wan1?) · `sudo tcpdump -ni ztpp6nv6bo udp port 4789` · FG-HQ port1 really on **VMnet2**? |
+| FG-HQ pings nothing at all | `get system status \| grep -i license` must be **Valid** (D026) |
+| `zt-bridge.service` failed | script pasted in the VMware console (lost `\|` characters) — paste it over SSH |
+| `zerotier-cli peers` shows INET-RTR as RELAY with latency -1 | step 6b missing (ZeroTier loop through the bridges) on one of the two sides |

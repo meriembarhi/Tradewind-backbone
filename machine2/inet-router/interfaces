@@ -1,6 +1,6 @@
 # /etc/network/interfaces — INET-RTR (Debian 13), Machine 2
 # Status: APPLIED and TESTED (2026-11-21, W1 day 3 — ZeroTier tradewind-wan, decision D029). Copied from INET-RTR.
-# WAN IPs now on the bridges: br-wan1 = ens33 + ZeroTier VLAN 10, br-wan2 = ens34 + ZeroTier VLAN 20 (see zt-bridge.sh)
+# WAN IPs now on the bridges: br-wan1 = ens33 + vxlan10, br-wan2 = ens34 + vxlan20 over ZeroTier (D037, see zt-bridge.sh)
 # Previous version (before ZeroTier): git history of this file.
 
 source /etc/network/interfaces.d/*
@@ -15,7 +15,7 @@ iface ens33 inet manual
 auto ens34
 iface ens34 inet manual
 
-# WAN1 bridge = ens33 + ZeroTier VLAN 10
+# WAN1 bridge = ens33 + vxlan10 (added by zt-bridge.sh)
 auto br-wan1
 iface br-wan1 inet static
     address 203.0.113.1/24
@@ -23,7 +23,7 @@ iface br-wan1 inet static
     bridge_stp off
     bridge_fd 0
 
-# WAN2 bridge = ens34 + ZeroTier VLAN 20
+# WAN2 bridge = ens34 + vxlan20 (added by zt-bridge.sh)
 auto br-wan2
 iface br-wan2 inet static
     address 198.51.100.1/24

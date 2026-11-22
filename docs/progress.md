@@ -43,7 +43,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T1 | All tunnels up | ☐ |
 | T2 | Cut WAN1 during ping → failover < 5 s | ☐ |
 | T3 | tc netem degradation → SD-WAN picks SLA-compliant link | ☐ |
-| T4 | Stop FG-HQ-01 → ≤ 5 lost packets | ☐ |
+| T4 | Stop FW-HQ-01 (OPNsense CARP, D030) → ≤ 5 lost packets | ☐ |
 | T5 | Cloud web app reachable via tunnel | ☐ |
 | T6 | Nmap → IPS detection + Wazuh alert | ☐ |
 | T7 | SSH brute force → Wazuh alert + source IP blocked | ☐ |
@@ -52,6 +52,17 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-22 (afternoon session, both) — ZeroTier link done with VXLAN · week-1 milestone reached for WAN1
+No password in the repo (D025). Architecture unchanged (D030: FG-HQ edge + FW-HQ-01/02).
+- **Done:**
+  - **ZeroTier link (Meriem task 7, Niama task 9) ✅ with VXLAN over ZeroTier** (D037). The 802.1Q VLAN method (D029) was confirmed dead by tcpdump: FG-HQ's ARP for 203.0.113.1 never got an answer.
+    - Both sides use interface `ztpp6nv6bo`. ZeroTier IPs: INET-RTR **10.139.151.1/24**, ZT-BRIDGE **10.139.151.2/24**. `vxlan10` (id 10) → `br-wan1`, `vxlan20` (id 20) → `br-wan2`, UDP 4789, remote = peer ZeroTier IP.
+    - ARP between the ZeroTier IPs does not cross → each `zt-bridge.sh` pins the peer MAC (`ip neigh replace`): INET-RTR → ZT-BRIDGE `16:be:c9:2d:5c:63`; ZT-BRIDGE → INET-RTR `16:94:82:c9:46:13`.
+    - Scripts without `||` (the VMware console drops `|`); pasted over SSH. Files: `machine2/inet-router/zt-bridge.sh`, `machine1/zerotier-bridge/zt-bridge.sh` (same as `shared/zerotier-vxlan-runbook.md` steps 2–3).
+  - **Week-1 milestone reached for WAN1** (Meriem task 15, Niama task 16): INET-RTR pings **FG-HQ 203.0.113.10** ✅; FG-HQ pings **FG-A1 203.0.113.20** ✅ and **8.8.8.8** via INET-RTR ✅.
+- **Next:** WAN2 test (198.51.100.1 ↔ 198.51.100.10); reboot test of INET-RTR and ZT-BRIDGE; snapshots `vxlan-ok`; FW-HQ-01 Internet access (details in `docs/next-session.md`).
+- **Blockers:** FW-HQ-01 cannot ping out yet; FG-HQ licence budget (3 policies / 3 routes) for the port3 → port1 NAT policy.
 
 ## 2026-11-22 (late) — Meriem: PVE crash #2, PVE resized; VXLAN runbook ready
 No password in the repo (D025).
