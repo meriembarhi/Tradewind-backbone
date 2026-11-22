@@ -4,6 +4,8 @@ OPNsense **26.7**, installed on **UFS**, as Proxmox **VM 100** inside PVE (`mach
 Role: branch 2 firewall (LAN + SERVERS), IPsec peer of FG-HQ in week 2 (`shared/tunnel-sheets/`).
 No secret in this folder: the root password stays in `C:\ISO\lab-passwords.txt` (D025). Set passwords over SSH / web UI, not in the console (US keymap — D035).
 
+**Status (2026-11-22): configured and tested.** Web GUI: **https://10.99.0.31** from the ADMIN network (10.99.0.0/24, e.g. Windows host 10.99.0.1).
+
 ## VM 100
 | Setting | Value |
 |---|---|
@@ -11,39 +13,69 @@ No secret in this folder: the root password stays in `C:\ISO\lab-passwords.txt` 
 | RAM | 2 GB (3 GB only during the install) |
 | Disk | 16 GB on `local-lvm`, boot from `scsi0` |
 | ISO | removed after install |
+| Start at boot | `onboot=1` (`qm set 100 --onboot 1`) |
 
 ## Interfaces (D034)
 | OPNsense | vNIC | Proxmox bridge | VMware / network | Address |
 |---|---|---|---|---|
-| WAN | vtnet0 (net0) | vmbr1 | VMnet2 (WAN1) | **203.0.113.30/24**, gateway 203.0.113.1, DNS 8.8.8.8 |
-| LAN | vtnet1 (net1) | vmbr2 | internal | **10.3.10.1/24**, DHCP 10.3.10.100–200 |
-| OPT1 → SERVERS | vtnet2 (net2) | vmbr3 | internal | **10.3.20.1/24** |
-| OPT2 → ADMIN | vtnet3 (net3) | vmbr0 | VMnet1 (admin) | **10.99.0.31/24** |
+| WAN | vtnet0 (net0) | vmbr1 | VMnet2 (WAN1) | **203.0.113.30/24**, gateway 203.0.113.1 |
+| LAN | vtnet1 (net1) | vmbr2 | internal | **10.3.10.1/24** |
+| SERVERS (was OPT1) | vtnet2 (net2) | vmbr3 | internal | **10.3.20.1/24** |
+| ADMIN (was OPT2) | vtnet3 (net3) | vmbr0 | VMnet1 (admin) | **10.99.0.31/24** |
 
 WAN2 (198.51.100.30) is not connected (open decision in `docs/decisions.md`).
+
+## System settings
+- Hostname **`opnsense`**, domain **`tradewind.lab`** (*System → Settings → General*).
+- Timezone **Africa/Casablanca**.
+- NTP: server **203.0.113.1** with `iburst` (*Services → Network Time → General*) — D013.
+
+## First GUI access — console trick
+By default only LAN gets the anti-lockout rule; the GUI is blocked from ADMIN (OPT2).
+1. VM 100 console → option **8 (Shell)** → `pfctl -d` (packet filter disabled temporarily).
+2. From Windows open **https://10.99.0.31**, log in.
+3. *Firewall → Rules → ADMIN*: add the rule below, **Apply** → applying reloads the rules and **re-enables pf**.
+4. Check the GUI still opens (the new rule now carries it).
+
+## Firewall rules
+| Interface | Action | Proto | Source | Destination | Port | Description |
+|---|---|---|---|---|---|---|
+| ADMIN | Pass | TCP | ADMIN net | This Firewall | 443 | `ADMIN-to-OPNsense-https` (web GUI) |
+| SERVERS | Pass | any | SERVERS net | any | any | **TEMPORARY** — servers outbound (apt, DNS forwarders); tighten with the flow matrix (CLAUDE.md §5) in week 3 |
+| LAN | (default) | | LAN net | any | | default "allow LAN to any" rules |
+
+## DHCP on LAN — Dnsmasq
+*Services → Dnsmasq DNS & DHCP*:
+- DNS function **off**: listen port **0** (DNS is served by LXC-DNS 10.3.20.11).
+- DHCP range on LAN: **10.3.10.100 – 10.3.10.200**, domain **`tradewind.lab`**.
+- DHCP option **6 (DNS server) = 10.3.20.11** (LXC-DNS, `machine2/branch2/lxc-dns/tradewind.conf`).
+- Gateway handed out: 10.3.10.1 (interface address, default).
 
 ## Test results (2026-11-22)
 | Test | Result |
 |---|---|
-| Console menu 7 → `ping 203.0.113.1` (INET-RTR) | ✅ |
+| `ping 203.0.113.1` (INET-RTR) | ✅ |
 | `ping 8.8.8.8` (Internet through INET-RTR) | ✅ |
-| Web GUI `https://10.99.0.31` | ☐ not yet (blocked by the default rules on OPT2) |
+| Web GUI `https://10.99.0.31` from ADMIN | ✅ |
+| PC-A2 (LXC 103, vmbr2) gets a DHCP lease | ✅ 10.3.10.159 |
+| PC-A2: `curl http://lxc-web.tradewind.lab` (DNS 10.3.20.11 + routing LAN → SERVERS) | ✅ |
 
-## Next steps (task 12 remainder)
-1. **Open the GUI from the admin network.** On the console, option **8 (Shell)**: `pfctl -d` (disables the packet filter temporarily).
-   From Windows (VMnet1 host adapter 10.99.0.1) open **https://10.99.0.31**.
-2. *Firewall → Rules → OPT2*: add **Pass, TCP, source OPT2 net, destination This Firewall, port 443 (HTTPS)**, description `ADMIN-to-OPNsense-https`. Apply.
-   Then re-enable the filter (*Firewall* reload, or `pfctl -e` in the shell) and check the GUI still opens.
-3. *Interfaces → [OPT1]*: description **SERVERS**; *Interfaces → [OPT2]*: description **ADMIN**.
-4. *System → Settings → General*: timezone **Africa/Casablanca**. *Services → Network Time → General*: server **203.0.113.1** only (D013).
-5. Proxmox snapshot **`base-ok`** of VM 100: `qm snapshot 100 base-ok`.
+## Snapshots (Proxmox)
+| Name | Content |
+|---|---|
+| `base-ok` | install + interfaces + GUI rule + NTP |
+| `branch2-ok` | + SERVERS temp rule + Dnsmasq DHCP (branch 2 working) |
 
 ## Verify
 - Console shell: `ifconfig vtnet0 vtnet1 vtnet2 vtnet3` → the 4 addresses above; `netstat -rn | grep default` → 203.0.113.1.
-- `pfctl -s rules | grep 443` → the ADMIN pass rule (after step 2).
+- `pfctl -s info | head -1` → `Status: Enabled`; `pfctl -s rules | grep 443` → the ADMIN rule.
 - *Services → Network Time → Status*: 203.0.113.1 selected.
+- *Services → Dnsmasq DNS & DHCP → Leases*: PC-A2 10.3.10.159.
 - From INET-RTR: `ping -c3 203.0.113.30`.
 
 ## Rollback
-- Proxmox: `qm rollback 100 base-ok` (once the snapshot exists).
-- Locked out of the GUI: console option 8 → `pfctl -d`, fix the rule, then `pfctl -e`.
+- Proxmox: `qm rollback 100 branch2-ok` (or `base-ok`).
+- Locked out of the GUI: console option 8 → `pfctl -d`, fix the rule in the GUI, **Apply** (re-enables pf).
+
+## Next (week 2)
+IPsec HQ–Branch2 with FG-HQ (both WAN links, `shared/tunnel-sheets/`); replace the TEMP SERVERS rule (week 3).

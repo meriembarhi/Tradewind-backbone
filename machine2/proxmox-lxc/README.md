@@ -1,7 +1,7 @@
 # PVE — Proxmox VE for branch 2 (Machine 2, Meriem)
 
 Proxmox VE 9.2 running as a VMware VM (nested virtualization — `docs/setup-nested-virtualization.md`).
-It hosts the branch 2 firewall (OPNsense, VM 100 — `machine2/opnsense/README.md`) and, from task 13, the LXC containers.
+It hosts the branch 2 firewall (OPNsense, VM 100 — `machine2/opnsense/README.md`) and the LXC containers lxc-web, lxc-dns and pc-a2 (CT 101–103).
 No secret in this folder: the root password stays in `C:\ISO\lab-passwords.txt` (D025).
 
 ## VMware VM `PVE`
@@ -115,9 +115,19 @@ brctl show                             # vmbr0 nic0, vmbr1 nic1, vmbr2/vmbr3 + t
 pveversion                             # pve-manager/9.2.32
 ```
 
+## LXC containers (task 13 — done 2026-11-22)
+Debian 13 template.
+| CT | Hostname | Bridge | Address | Role | Snapshot |
+|---|---|---|---|---|---|
+| 101 | `lxc-web` | vmbr3 | 10.3.20.10/24, gw 10.3.20.1 | nginx (Tradewind page), `nesting=1` | `nginx-ok` |
+| 102 | `lxc-dns` | vmbr3 | 10.3.20.11/24, gw 10.3.20.1 | dnsmasq — `machine2/branch2/lxc-dns/tradewind.conf` | `dns-ok` |
+| 103 | `pc-a2` | vmbr2 | DHCP from OPNsense (10.3.10.159) | branch 2 test user | `dhcp-ok` |
+
+Test ✅ from PC-A2: `curl http://lxc-web.tradewind.lab`.
+
+## Storage
+Thin pool `pve/data` 10.4 GB, ~40 % used (2026-11-22); ~4.8 GB free in the VG kept in reserve. Check: `lvs`, `vgs`.
+
 ## Snapshots
 - VMware snapshot of PVE: **"opnsense-installed"**.
-- Proxmox snapshot of VM 100: **"base-ok"** (`qm snapshot 100 base-ok`) once the GUI, interface names and NTP are set.
-
-## Next — LXC containers (task 13)
-Debian template, `LXC-WEB` 10.3.20.10/24 gw 10.3.20.1 (nginx) and `LXC-DNS` 10.3.20.11/24 gw 10.3.20.1 on **vmbr3**; `PC-A2` on **vmbr2** (DHCP from OPNsense). 1 vCPU, 256–512 MB, 2–4 GB each.
+- Proxmox snapshots: VM 100 `base-ok`, `branch2-ok`; CT 101 `nginx-ok`; CT 102 `dns-ok`; CT 103 `dhcp-ok`.
