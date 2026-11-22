@@ -68,7 +68,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
 
 ## Day 3 — ZeroTier link + FG-A1
 
-- [ ] **7. 👥 ZeroTier between the two machines** — Meriem side ✅ done 2026-11-21 (INET-RTR); waiting for Niama's ZT-BRIDGE and the joint test
+- [ ] **7. 👥 ZeroTier between the two machines** — Meriem side ✅ done 2026-11-21 (INET-RTR); 2026-11-22: the free plan drops 802.1Q frames → switch to **VXLAN over ZeroTier** with Niama (`docs/next-session.md`). Last open item of Meriem's week 1 (with task 15).
   - How: in ZeroTier Central create **ONE** network **`tradewind-wan`** (ID **`88c5b1f3396b0b17`**, private, *Auto-Assign IPs* off) — the free plan allows one network, so WAN1 and WAN2 are separated by 802.1Q VLANs: **VLAN 10 = WAN1** (VMnet2), **VLAN 20 = WAN2** (VMnet3) — D029, `shared/zerotier.md`. On INET-RTR install ZeroTier, join the network, authorise it and tick **Allow Ethernet Bridging**. Bridges: `br-wan1` = ens33 + `ztpp6nv6bo.10` (IP **203.0.113.1** moves to `br-wan1`), `br-wan2` = ens34 + `ztpp6nv6bo.20` (IP **198.51.100.1**). Files: `machine2/inet-router/interfaces`, `zt-bridge.sh`, `zt-bridge.service`. Niama's side (ZT-BRIDGE): **`machine1/zerotier-bridge/README.md`** — authorise her device and tick *Allow Ethernet Bridging* when she sends her ZeroTier address.
   - Why: ZeroTier carries Ethernet (Layer 2), so VMnet2/VMnet3 on both PCs behave like one switch over the Internet. The addressing plan stays identical.
   - Done when: **FG-HQ-01 (203.0.113.10) answers your router's ping** — test together.
@@ -113,7 +113,7 @@ Images go in **`C:\ISO`** (outside the Git repo).
   - Why: containers share the Proxmox kernel → very light (§3: "VM and LXC containers"). LXC-DNS will also host a Wazuh agent later.
   - Done when: PC-A2 gets 10.3.10.1xx; LXC-WEB answers `curl http://10.3.20.10` from PC-A2 (after an OPNsense rule).
 
-- [ ] **14. Configure the Kali VM (attacker)**
+- [x] **14. Configure the Kali VM (attacker)** — done 2026-11-22: `C:\VMs\kali-linux-2026.1-virtualbox-amd64`, 2 GB / 2 vCPU, single NIC VMnet4, profile `lab` 192.0.2.100/24 gw 192.0.2.1, SSH `ssh -J inet-rtr kali@192.0.2.100`, snapshot `kali-ready`; pings 8.8.8.8 and 203.0.113.20 ✅ (203.0.113.30 blocked by OPNsense WAN default — expected)
   - How: shut down your existing Kali VM and move its folder to C: (VMware → File → Open the `.vmx` from the new place, answer **"I moved it"** so it keeps its MAC addresses). Settings: **one network adapter only, on VMnet4** (remove any NAT/bridged adapter so it can't reach your real network). 2 GB RAM is enough. In Kali, set a static address on that adapter (NetworkManager or `/etc/network/interfaces`): IP **192.0.2.100/24**, gateway **192.0.2.1**, DNS 192.0.2.1 or none. Check `nmap`, `hydra` and `sqlmap` are installed (`sudo apt install nmap hydra sqlmap` while the router gives Internet access). Snapshot it ("kali-lab-ok").
   - Why: the attacker must sit at its planned address on its own network (VMnet4 → INET-RTR `ens35`), outside every site, so the T6–T8 attacks cross the firewalls like a real Internet attacker. One adapter on VMnet4 only keeps the attack tools inside the isolated lab.
   - Done when: from Kali, `ip -br addr` shows 192.0.2.100/24, `ip route` shows `default via 192.0.2.1`, and `ping 192.0.2.1` works.

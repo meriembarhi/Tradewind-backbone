@@ -35,8 +35,14 @@ The plan (CLAUDE.md, decisions D002/D007/D010, scenario) first called these `eth
       HostName 203.0.113.20
       User admin
       ProxyJump inet-rtr
+
+  Host kali
+      HostName 192.0.2.100
+      User kali
+      ProxyJump inet-rtr
   ```
-- Use: `ssh inet-rtr` (router) and `ssh fg-a1` (FG-A1 through the router; FG-A1 trusts only 203.0.113.1 — D021).
+- Use: `ssh inet-rtr` (router), `ssh fg-a1` (FG-A1 through the router; FG-A1 trusts only 203.0.113.1 — D021) and `ssh kali` (KALI on VMnet4 through the router; same as `ssh -J inet-rtr kali@192.0.2.100`).
+- Optional, no password prompt for Kali: `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh kali "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"` (public key only).
 - `192.168.87.129` is a VMware NAT DHCP lease: if it changes, check `ip -br a` on the console and update `HostName`.
 
 ## Files

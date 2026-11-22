@@ -16,10 +16,10 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 - [x] Check **VBS = 0** (`(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus`) and no "hypervisor detected" in `systeminfo`
 - [x] Install VMware Workstation
 - [x] Download images to **`C:\ISO`** (outside the repo, D: not used — D010): FortiGate-VM 7.4.13 build 2933, Proxmox VE 9.2-1, OPNsense 26.7, Debian 13.7.0 netinst
-- [ ] Move the existing **Kali VM** to C: (one adapter on VMnet4, 192.0.2.100/24, gw 192.0.2.1 — D010)
+- [x] Move the existing **Kali VM** to C: (one adapter on VMnet4, 192.0.2.100/24, gw 192.0.2.1 — D010) — done 2026-11-22
 - [x] Create the Fortinet support account (university email)
 - [x] Test one FortiGate-VM and **note the trial licence limits** (interfaces, policies, routes, crypto) — FG-A1: 3 interfaces / 3 policies / 3 routes, low encryption, no FortiGuard
-- [ ] Create the ZeroTier account (for the WAN1/WAN2 L2 bridge)
+- [x] Create the ZeroTier account (for the WAN1/WAN2 L2 bridge) — done 2026-11-21
 
 ### Niama — Member 1 (Machine 1)
 - [ ] Check RAM and about **150 GB free disk**
@@ -52,6 +52,18 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-22 (evening) — Meriem: Kali VM ready (task 14) — week 1 done except the inter-machine link
+No password in the repo (D025).
+- **Done:**
+  - Task 14 ✅ **KALI** (VMware): copied from D: to `C:\VMs\kali-linux-2026.1-virtualbox-amd64` (VirtualBox image converted), 2 GB RAM, 2 vCPU, **single NIC on VMnet4** (NAT adapter and USB removed).
+    - NetworkManager profile `lab`: **192.0.2.100/24**, gw **192.0.2.1**, DNS 8.8.8.8, autoconnect.
+    - `open-vm-tools-desktop` installed (clipboard), Docker disabled, SSH enabled — from Windows: `ssh -J inet-rtr kali@192.0.2.100` (or `ssh kali` with the Host entry in `machine2/inet-router/README.md`).
+    - Snapshot `kali-ready`.
+  - Tests from Kali: `ping 8.8.8.8` ✅ (ttl=127, through INET-RTR); FG-A1 `203.0.113.20` ✅ answers; OPNsense WAN `203.0.113.30` ❌ no answer — **expected** (default WAN block on OPNsense).
+- **Status:** Meriem's week 1 is **complete except the inter-machine link** (VXLAN over ZeroTier with Niama) and the **203.0.113.1 ↔ 203.0.113.10** milestone.
+- **Next:** VXLAN over ZeroTier with Niama (`docs/next-session.md`), then week 2 preparation.
+- **Blockers:** ZeroTier free plan drops 802.1Q frames (VXLAN fix to test with Niama).
 
 ## 2026-11-22 (afternoon) — Meriem: branch 2 finished (OPNsense configured, LXC-WEB, LXC-DNS, PC-A2)
 No password in the repo (D025).
