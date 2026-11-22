@@ -53,6 +53,23 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-11-22 (afternoon) — Meriem: branch 2 finished (OPNsense configured, LXC-WEB, LXC-DNS, PC-A2)
+No password in the repo (D025).
+- **Done:**
+  - Task 12 ✅ **OPNsense (VM 100)**: vtnet0 = WAN (vmbr1), vtnet1 = LAN (vmbr2) 10.3.10.1, vtnet2 = **SERVERS** (vmbr3) 10.3.20.1, vtnet3 = **ADMIN** (vmbr0) 10.99.0.31 — OPT1 renamed SERVERS, OPT2 renamed ADMIN (D034).
+    - Hostname `opnsense.tradewind.lab`, timezone Africa/Casablanca, NTP 203.0.113.1 `iburst`.
+    - Rules: ADMIN — pass TCP 443 to This Firewall (web GUI); SERVERS — pass any outbound (**TEMPORARY**, to tighten with the flow matrix in week 3).
+    - DHCP via **Dnsmasq** (DNS function off: port 0) on LAN 10.3.10.100–200, domain `tradewind.lab`, option 6 (DNS) = **10.3.20.11** (LXC-DNS).
+    - `onboot=1` (starts with Proxmox). Proxmox snapshots `base-ok`, `branch2-ok`.
+  - Task 13 ✅ **LXC containers** (Debian 13):
+    - **LXC 101 `lxc-web`** 10.3.20.10 on vmbr3, `nesting=1`, nginx with a Tradewind page. Snapshot `nginx-ok`.
+    - **LXC 102 `lxc-dns`** 10.3.20.11 on vmbr3, dnsmasq: `/etc/dnsmasq.d/tradewind.conf` (forwarders 8.8.8.8 / 1.1.1.1, host records `lxc-web.tradewind.lab` / `lxc-dns.tradewind.lab`, query log in `/var/log/dnsmasq.log`) — copy in `machine2/branch2/lxc-dns/`. Later: `server=/tradewind.lab/10.1.20.10` once the HQ tunnel is up. Snapshot `dns-ok`.
+    - **LXC 103 `pc-a2`** on vmbr2, DHCP → **10.3.10.159**. Test ✅ `curl http://lxc-web.tradewind.lab` from PC-A2 (DHCP + DNS + routing through OPNsense). Snapshot `dhcp-ok`.
+  - Storage: thin pool `pve/data` 10.4 GB, ~40 % used; ~4.8 GB free in the VG kept in reserve.
+  - Note: FortiGates display UTC (D018), Debian machines Africa/Casablanca (+01) — same clock, different display; **team decision pending** (keep or align for log correlation in Wazuh).
+- **Next (rest of week 1):** Kali VM on VMnet4, 192.0.2.100/24 gw 192.0.2.1 (task 14); ZeroTier link with Niama (VXLAN over ZeroTier plan — `docs/next-session.md` step 2).
+- **Blockers:** ZeroTier free plan's Layer 2 Protocol Filter (VXLAN fix to test with Niama).
+
 ## 2026-11-22 (morning) — Meriem: Proxmox online + bridges, OPNsense installed
 Tasks refer to `docs/week1-member2-meriem.md`. No password in the repo (D025).
 - **Done:**
