@@ -33,7 +33,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | Week | Scope | Milestone | Status |
 |---|---|---|---|
 | W1 | Foundations: VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check | All sites reach the INET router | In progress (Machine 2) |
-| W2 | WAN: IPsec, SD-WAN + SLA, failover, HA | T1–T4 pass | Not started |
+| W2 | WAN: IPsec, SD-WAN + SLA, failover, HA | T1–T4 pass | In progress (started 2026-11-30) |
 | W3 | Cloud + security: tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening | T5, T8–T10 pass | Not started |
 | W4 | SOC + deliverables: Wazuh, Kali attacks, test table, report, video (no new config) | T6–T7 pass, report delivered | Not started |
 
@@ -52,6 +52,28 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-11-30 (evening, both) — HQ–Branch1 IPsec tunnels up on WAN1 and WAN2 (week 2, task 4)
+No password in the repo (D025): PSKs in `C:\ISO\lab-passwords.txt`.
+- **Done:**
+  - WAN2 link checked: FG-A1 ↔ FG-HQ 198.51.100.10 answers (week-1 leftover closed for WAN2).
+  - Factory `fortilink` address 10.255.1.1/24 removed on FG-HQ (same fix as FG-A1).
+  - Tunnels `HQ-WAN1`/`HQ-WAN2` (FG-A1) ↔ `A1-WAN1`/`A1-WAN2` (FG-HQ): IKEv2, des-sha256, DH 14, route-based, transits 10.255.1.0/30 and 10.255.1.4/30. `selectors 1/1` on both; 5/5 pings through each tunnel. Sheets `shared/tunnel-sheets/hq-a1-wan1.md` / `hq-a1-wan2.md` filled.
+  - Policies needed to bring a route-based tunnel up (`no policy configured` otherwise): FG-A1 2 `A1-to-HQ` + 3 `HQ-to-A1`; FG-HQ 1 `HQ-to-A1` + 2 `A1-to-HQ` (A1-LAN 10.2.10.0/24 ↔ HQ-NETS 10.1.0.0/16). Licence use: FG-A1 policies 3/3, routes 1/3; FG-HQ policies 2/3.
+  - PSK mismatch fixed: the PSK typed in the VMware console (AZERTY) was stored differently → re-entered by copy-paste over SSH (D022/D035).
+- **Next:** snapshots `ipsec-ok` (FG-A1, FG-HQ); day 3 SD-WAN on FG-A1 — policies 2/3 must be deleted before HQ-WAN1/HQ-WAN2 join zone `ZN-VPN`, then recreated on the zone; routes to HQ (10.1.0.0/16) on FG-A1 and to 10.2.10.0/24 on FG-HQ; plan B for branch 2 (VPN-B2, option A behind OPNsense).
+- **Blockers:** HQ routing to FW-HQ (internal networks) still to confirm by Niama before PC-A1 ↔ HQ tests.
+
+## 2026-11-30 — Meriem: week 2 started — FG-A1 licence budget (task 1) + FortiGate ↔ OPNsense interop test (task 2)
+Plan: `docs/week2-member2-meriem.md`. No password in the repo (D025).
+- **Done:**
+  - Task 1 ✅ FG-A1 licence budget (details in `machine2/fg-a1/README.md`): phase 1 proposals **des-* only**, DH groups **not restricted** (DH 14 chosen), **IPsec tunnel interfaces do not count** against the 3-interface limit (2 test tunnels created), **SD-WAN and BGP accepted**. Factory `fortilink` address 10.255.1.1/24 removed on FG-A1 (overlapped the HQ–A1 transits). Snapshot `pre-w2`.
+  - Task 2 ✅ (result negative) temporary tunnel FG-A1 ↔ OPNsense (branch 2) on WAN1:
+    - OPNsense dropped all IKE packets: WAN option **Block bogon networks** blocks 203.0.113.0/24 and 198.51.100.0/24 (RFC 5737 documentation ranges) before any pass rule → disabled (D038).
+    - **Phase 1 works**: `IKE:DES_CBC/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/MODP_2048`, PSK auth OK (strongSwan 6.0.7 on OPNsense 26.7, custom `swanctl` file because the GUI has no DES).
+    - **Phase 2 impossible**: ESP `NULL/HMAC_SHA2_256` and `DES_CBC/HMAC_SHA2_256` are negotiated but the FreeBSD kernel refuses to install them (`unable to add SAD entry … Invalid argument (22)`) → `NO_PROP` (D039).
+- **Next:** clean up the test (FG-A1 TEST tunnel, policies 2–3, route 2; OPNsense `test-a1.conf` and the 4 `TEMP test IPsec A1` rules); team decision on branch 2 (academic licence and/or Linux strongSwan gateway, D039); HQ–A1 tunnels with Niama (task 4).
+- **Blockers:** HQ–Branch2 IPsec cannot carry traffic with the FortiGate EVAL licence (D039). Week-1 leftovers (WAN2 test, reboot test) still need Niama.
 
 ## 2026-11-22 (afternoon session, both) — ZeroTier link done with VXLAN · week-1 milestone reached for WAN1
 No password in the repo (D025). Architecture unchanged (D030: FG-HQ edge + FW-HQ-01/02).

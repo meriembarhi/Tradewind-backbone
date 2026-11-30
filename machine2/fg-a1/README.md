@@ -9,3 +9,19 @@ FortiOS 7.4.13 build 2933, free EVAL licence (3 interfaces / 3 policies / 3 rout
 | [`fg-a1-week1.md`](fg-a1-week1.md) | Week 1 configuration: interfaces, route, DNS, NTP, timezone, DHCP, temporary policy, admin access, licence limits, CLI blocks, tests, rollback |
 
 No password or full backup in this folder (D025).
+
+## EVAL licence budget test (week 2, task 1 — 2026-11-30)
+Snapshot before the test: `pre-w2`.
+
+| Item | Result |
+|---|---|
+| Licence status | Valid |
+| Phase 1 proposals offered | `des-md5`, `des-sha1`, `des-sha256`, `des-sha384`, `des-sha512` only (no AES, no null) → **`des-sha256`** chosen |
+| DH groups offered | 1, 2, 5, 14–21, 27–32 (not restricted) → **DH 14** chosen |
+| IPsec tunnel interfaces vs 3-interface limit | **Not counted**: `TEST` (port1) and `TEST2` (port2) both created without error, next to port1–3 |
+| SD-WAN (`config system sdwan` / `set status enable`) | **Accepted** (default zone `virtual-wan-link` and default health checks created, no members) |
+| BGP (`set as 65002`) | **Accepted**, then reset (`set as 0`) — plan B if 3 static routes are not enough |
+| Factory `fortilink` address 10.255.1.1/24 | **Removed** (`set ip 0.0.0.0 0.0.0.0`): it overlapped the HQ–A1 transits 10.255.1.0/30 and 10.255.1.4/30. No DHCP server was on fortilink |
+
+Left in place for task 2: phase 1 `TEST` (port1 → 203.0.113.30, IKEv2, des-sha256, DH14, test PSK not stored). `TEST2` deleted.
+Conclusion: 2 tunnels per spoke + SD-WAN fit on FG-A1; the remaining limits are 3 policies and 3 static routes.

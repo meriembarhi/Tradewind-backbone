@@ -196,6 +196,17 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Implementation (2026-11-22, tested — WAN1 milestone reached):** both sides use `ztpp6nv6bo`; ARP between the ZeroTier IPs does not cross, so each `zt-bridge.sh` pins the peer MAC (`ip neigh replace`: ZT-BRIDGE `16:be:c9:2d:5c:63`, INET-RTR `16:94:82:c9:46:13`); scripts written without `||` (the VMware console drops `|`) and pasted over SSH. Files: `machine2/inet-router/zt-bridge.sh`, `machine1/zerotier-bridge/zt-bridge.sh`.
 - **Consequences:** lab addressing unchanged. Old VLAN script kept as `zt-bridge.sh.vlan-bak` on both VMs. 10.139.151.0/24 exists only on the ZeroTier interfaces. A ZeroTier reinstall changes the MAC → update `PEER_MAC` on the other side.
 
+## D038 — 2026-11-30 — OPNsense WAN: "Block bogon networks" disabled
+- **Context:** the lab WAN ranges 203.0.113.0/24 (WAN1) and 198.51.100.0/24 (WAN2) are RFC 5737 documentation ranges, listed in OPNsense's bogon table. The default WAN option *Block bogon networks* adds a `block drop in quick … from <bogons>` rule that runs before any user pass rule: FG-A1's IKE packets were dropped (pflog rule 68). It also explains why Kali could not ping 203.0.113.30 in week 1.
+- **Decision:** on OPNsense (branch 2), *Interfaces → [WAN]*: **Block bogon networks** and **Block private networks** unchecked. WAN stays default-deny; only explicit pass rules open it.
+- **Consequences:** needed for every IPsec peer (FG-HQ 203.0.113.10 / 198.51.100.10). Same rule for FW-HQ-01/02 if they ever receive traffic from these ranges on a bogon-filtered interface. Check: `pfctl -sr | grep -i bogon` shows nothing for vtnet0.
+
+## D039 — 2026-11-30 — FortiGate EVAL ↔ OPNsense: IPsec phase 2 impossible (finding, decision pending)
+- **Context (test of 2026-11-30, FG-A1 ↔ OPNsense 26.7, temporary tunnel):** the FortiGate EVAL licence offers only `des-*` (phase 1) and `des-*` / `null-*` (phase 2). OPNsense's strongSwan 6.0.7 accepts DES for IKE: **phase 1 + PSK authentication work** (`DES_CBC/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/MODP_2048`). But the **FreeBSD kernel refuses ESP-NULL and ESP-DES** (`unable to add SAD entry … Invalid argument (22)`), so no CHILD_SA can be installed.
+- **Consequence:** with the EVAL licence, the HQ–Branch2 tunnels (FG-HQ ↔ OPNsense) cannot carry traffic. HQ–Branch1 (FortiGate ↔ FortiGate) is not affected; HQ–Cloud should work if GW-CLOUD is a Linux strongSwan (Linux kernel still accepts DES / NULL) — to verify.
+- **Options:** (A) academic/full FortiGate licence → AES on both ends (preferred, follows the specification); (B) small Debian VM with strongSwan in Proxmox as the branch-2 VPN gateway behind OPNsense (OPNsense stays the branch firewall) — needs supervisor approval; (C) wait.
+- **Decision:** pending (team + supervisor). Lab crypto with the EVAL licence is weak by construction (DES or no encryption): to be stated in the report; a real deployment uses AES-256-GCM.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
