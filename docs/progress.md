@@ -53,7 +53,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
-## 2026-12-05 — Meriem: plan B for branch 2 (D040), steps B1–B5b done
+## 2026-12-05 — Meriem: plan B for branch 2 (D040), steps B1–B5 done
 No password in the repo (D025). Explanations for the report: `docs/report/plan-b-vpn-b2.md`.
 - **Done:**
   - B1 ✅ Proxmox bridge **vmbr4** (no ports, no IP) — transit 10.3.0.0/29. Backup `/etc/network/interfaces.bak-vmbr4`.
@@ -63,8 +63,10 @@ No password in the repo (D025). Explanations for the report: `docs/report/plan-b
   - B4 ✅ strongSwan (`strongswan-swanctl`, `charon-systemd`) active; `swanctl --list-algs` has DES_CBC / NULL / MODP_2048; **kernel accepts ESP `cbc(des)` + `hmac(sha256)`** (test SA added then deleted) → plan B validated; `net.ipv4.ip_forward = 1` (`/etc/sysctl.d/99-vpn-b2.conf`).
   - B5a ✅ OPNsense Destination NAT: WAN UDP 500 and 4500 from 203.0.113.10 → 10.3.0.2 (firewall rule Pass).
   - B5b ✅ Source NAT mode Hybrid + manual rule WAN UDP src 10.3.0.2/32 → WAN address, static-port, log.
+  - B5c ✅ gateway `GW_VPNB2` 10.3.0.2 on TRANSIT (not upstream, monitored — online after page reload); route 10.1.0.0/16 via `GW_VPNB2` (`netstat -rn`: `10.1.0.0/16 10.3.0.2 UGS vtnet4`).
+  - B5d ✅ aliases `FG_HQ_WAN` (203.0.113.10, 198.51.100.10 — checked with `pfctl -t FG_HQ_WAN -T show`) and `VPNB2_OUT_PORTS` (53, 80, 123, 443); both Destination NAT rules now use FG_HQ_WAN (WAN1 + WAN2 tunnels). LAN: default allow kept (week 3). TRANSIT: R1 UDP 10.3.0.2 → FG_HQ_WAN · R2 TCP/UDP 10.3.0.2 → any VPNB2_OUT_PORTS · R3 ICMP 10.1.0.0/16 → 10.3.0.0/16 · R4 ICMP echo 10.3.0.2 → TRANSIT address · TEMP disabled. Tests: VPN-B2 ping 10.3.0.1 3/3, `apt update` OK.
   - Docs: architecture **v2.2** (`docs/plan/Architecture_SDWAN.pdf` + HTML source: VPN-B2, transit vmbr4 10.3.0.0/29, HQ–B2 tunnels with NAT-T), README (routine pull / git-sync, plan B), CLAUDE.md (addressing, VM list, documentation rule), `machine2/opnsense/README.md`, `machine2/proxmox-lxc/README.md` (VM 104, vmbr4), report doc + `docs/report/plan-b-vpn-b2.md`.
-- **Next:** B5c gateway `GW_VPNB2` + route 10.1.0.0/16; B5d rules (LAN → HQ, TRANSIT ← HQ, tighten the TEMP rule); add 198.51.100.10 (FG-HQ WAN2) to the port forwards (alias `FG_HQ_WAN`); strongSwan connection file for B2-WAN1/B2-WAN2; B6 with Niama (FG-HQ side, NAT-T on).
+- **Next:** B5e strongSwan connection file for B2-WAN1/B2-WAN2; B6 with Niama (FG-HQ side, NAT-T on).
 - **Blockers:** none on Machine 2. Boot into the "Lab" Windows entry is required (VT-x/EPT error seen when booting normal Windows).
 
 ## 2026-11-30 (evening, both) — HQ–Branch1 IPsec tunnels up on WAN1 and WAN2 (week 2, task 4)

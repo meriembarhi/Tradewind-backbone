@@ -86,17 +86,20 @@ EVAL licence. The tunnels end on **VPN-B2** (Proxmox VM 104, Debian + strongSwan
 |---|---|---|
 | Bogons | Interfaces → [WAN] | *Block bogon networks* + *Block private networks* unchecked (D038) |
 | TRANSIT interface | Interfaces → [TRANSIT] (vtnet4 = Proxmox `net4` on **vmbr4**, id `opt3`) | 10.3.0.1/29, IPv4 gateway rules **Disabled** |
-| Rule TRANSIT | Firewall → Rules → TRANSIT | TEMP pass TRANSIT net → any (VPN-B2 install) — **to tighten** |
+| Aliases | Firewall → Aliases | `FG_HQ_WAN` (Host(s)) = 203.0.113.10, 198.51.100.10 · `VPNB2_OUT_PORTS` (Port(s)) = 53, 80, 123, 443 |
 | Rule ADMIN | Firewall → Rules → ADMIN | pass TCP ADMIN net → 10.3.0.2 port 22 (SSH to VPN-B2) |
-| Destination NAT | Firewall → NAT → Destination NAT | WAN UDP 500 and UDP 4500, source 203.0.113.10/32 → 10.3.0.2 (same port), firewall rule **Pass** |
+| Destination NAT | Firewall → NAT → Destination NAT | WAN UDP 500 and UDP 4500, source **FG_HQ_WAN** → 10.3.0.2 (same port), firewall rule **Pass**, log |
 | Source NAT | Firewall → NAT → Source NAT, mode **Hybrid** | manual rule: WAN, UDP, source 10.3.0.2/32 → WAN address, **static-port**, log |
-| Gateway + route | System → Gateways / Routes | `GW_VPNB2` 10.3.0.2 on TRANSIT (not upstream); 10.1.0.0/16 via `GW_VPNB2` — *to do (B5c)* |
+| Gateway + route | System → Gateways / Routes | `GW_VPNB2` 10.3.0.2 on TRANSIT (not upstream, monitored — online); route 10.1.0.0/16 via `GW_VPNB2` (`netstat -rn`: `10.1.0.0/16 10.3.0.2 UGS vtnet4`) |
+| Rules LAN | Firewall → Rules → LAN | default "allow LAN to any" (IPv4/IPv6) kept → LAN → HQ allowed; **replace with the flow matrix in week 3** |
+| Rules TRANSIT | Firewall → Rules → TRANSIT | R1 pass UDP 10.3.0.2 → FG_HQ_WAN (tunnels, log) · R2 pass TCP/UDP 10.3.0.2 → any port VPNB2_OUT_PORTS (updates) · R3 pass ICMP 10.1.0.0/16 → 10.3.0.0/16 (HQ ping for T1, log) · R4 pass ICMP echo request 10.3.0.2 → TRANSIT address (diagnostic) · TEMP "TRANSIT net → any" (VPN-B2 install) **disabled** |
 
-To do: add FG-HQ WAN2 198.51.100.10 to the two Destination NAT rules (alias `FG_HQ_WAN`); B5c gateway/route; B5d rules
-(LAN → HQ, TRANSIT ← HQ per the flow matrix). Proxmox snapshot of VM 100 before the change: `pre-transit`.
+Everything else entering TRANSIT is blocked: HQ cannot open connections to branch 2 except ping; replies to
+connections opened by the branch come back through pf state.
+Tested 2026-12-05 after disabling TEMP: VPN-B2 `ping 10.3.0.1` 3/3 (R4), `apt update` OK (R2), `GW_VPNB2` online.
 
 The 30/11 interop test (temporary `test-a1` swanctl file, TEMP WAN rules) was removed.
 
 ## Next
-B5c–B5d above; B6 tunnels with FG-HQ (with Niama); Suricata IDS/IPS (week 3, IPS on LAN + TRANSIT, IDS on WAN);
+B5e strongSwan file on VPN-B2; B6 tunnels with FG-HQ (with Niama); Suricata IDS/IPS (week 3, IPS on LAN + TRANSIT, IDS on WAN);
 replace the TEMP SERVERS and TRANSIT rules with the flow matrix (week 3).
