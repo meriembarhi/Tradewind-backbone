@@ -207,6 +207,15 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Options:** (A) academic/full FortiGate licence → AES on both ends (preferred, follows the specification); (B) small Debian VM with strongSwan in Proxmox as the branch-2 VPN gateway behind OPNsense (OPNsense stays the branch firewall) — needs supervisor approval; (C) wait.
 - **Decision:** pending (team + supervisor). Lab crypto with the EVAL licence is weak by construction (DES or no encryption): to be stated in the report; a real deployment uses AES-256-GCM.
 
+## D040 — 2026-12-05 — Plan B for branch 2: VPN-B2 (Debian + strongSwan) behind OPNsense (option A of D039)
+- **Context:** D039 — the FortiGate EVAL licence only offers DES/NULL and OPNsense's FreeBSD kernel refuses ESP-DES/NULL. Test 2026-12-05: the Linux kernel of a Debian 13 VM accepts an ESP SA `cbc(des)` + `hmac(sha256)` (`ip xfrm state add` OK).
+- **Decision:** a small VM **VPN-B2** (Proxmox VM 104, Debian 13, strongSwan `swanctl`) terminates the HQ–Branch2 tunnels. It sits **behind OPNsense** on a dedicated transit **10.3.0.0/29** (`vmbr4`): OPNsense TRANSIT (vtnet4/opt3) **10.3.0.1**, VPN-B2 **10.3.0.2** (gw 10.3.0.1). OPNsense keeps every other role (WAN firewall, LAN/SERVERS gateway, DHCP, NAT, filtering of decrypted traffic, Suricata).
+  - OPNsense: Destination NAT WAN UDP 500 and 4500 from FG-HQ → 10.3.0.2 (associated pass rules); Source NAT mode **Hybrid** + manual rule WAN UDP src 10.3.0.2/32 → WAN address with **static-port**; gateway `GW_VPNB2` 10.3.0.2 (not upstream); route 10.1.0.0/16 via `GW_VPNB2`.
+  - FG-HQ: tunnels `B2-WAN1` (→ 203.0.113.30 via port1) / `B2-WAN2` (→ 203.0.113.30 via port2) with **NAT-T enabled**; peer address unchanged (203.0.113.30).
+  - Admin access: SSH to 10.3.0.2 only from 10.99.0.0/24 (Windows route 10.3.0.0/29 via 10.99.0.31 + OPNsense ADMIN rule TCP 22).
+- **Alternatives:** VPN-B2 directly on WAN1 with its own public IP (simpler, no NAT, but exposed and OPNsense no longer the single entry point); LXC instead of VM (fragile IPsec in a container); academic licence (preferred long term — still requested).
+- **Consequences:** HQ–Branch2 tunnel sheets need NAT-T on. Single point of failure for HQ–Branch2 (Internet unaffected). Deviation from the specification (tunnel not terminated on OPNsense) → supervisor approval. Full explanation for the report: `docs/report/plan-b-vpn-b2.md`. Rollback if a full licence arrives: power off VPN-B2, remove NAT/route/gateway, configure IPsec on OPNsense with AES.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.

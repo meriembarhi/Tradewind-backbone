@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Architecture SD-WAN hybride v2</title>
-<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.1, 22/11/2026: ZeroTier VLAN -> VXLAN, D037).
+<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.2, 05/12/2026: plan B agence 2 = VPN-B2 derrière OPNsense, D039/D040; v2.1 22/11/2026: VXLAN, D037).
      Regenerate (PowerShell, from the repo root):
      & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-pdf-header-footer --print-to-pdf="docs\plan\Architecture_SDWAN.pdf" "docs\plan\src\Architecture_SDWAN.html"
      v1 (original plan) is in Git history: git show b5186a2:docs/plan/Architecture_SDWAN.pdf -->
@@ -219,21 +219,27 @@
     <rect x="980" y="266" width="162" height="72" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
     <text class="tb" x="1061" y="286" fill="#1b7f74">OPNsense</text>
     <text class="ts" x="1061" y="304">WAN .30 (WAN2 .30 optionnel)</text>
-    <text class="ts" x="1061" y="322">IPsec + Suricata · admin .31</text>
+    <text class="ts" x="1061" y="322">Suricata · TRANSIT .1 · admin .31</text>
     <line x1="1018" y1="338" x2="1018" y2="366" stroke="#1b7f74" stroke-width="2"/>
     <line x1="1104" y1="338" x2="1104" y2="366" stroke="#1b7f74" stroke-width="2"/>
-    <rect x="980" y="366" width="76" height="160" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
-    <text class="tb" x="1018" y="390" fill="#1b7f74">LAN</text>
-    <text class="ts" x="1018" y="408">10.3.10.0/24</text>
-    <text class="t" x="1018" y="430">PC-A2</text>
-    <text class="ts" x="1018" y="446">DHCP (LXC)</text>
-    <rect x="1066" y="366" width="76" height="160" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
-    <text class="tb" x="1104" y="390" fill="#1b7f74">Serveurs</text>
-    <text class="ts" x="1104" y="408">10.3.20.0/24</text>
-    <text class="ts" x="1104" y="430">LXC-WEB .10</text>
-    <text class="ts" x="1104" y="446">LXC-DNS .11</text>
-    <text class="ts" x="1104" y="464">+ agent</text>
-    <text class="ts" x="1104" y="478">Wazuh</text>
+    <rect x="980" y="366" width="76" height="88" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="1018" y="388" fill="#1b7f74">LAN</text>
+    <text class="ts" x="1018" y="405">10.3.10.0/24</text>
+    <text class="t" x="1018" y="425">PC-A2</text>
+    <text class="ts" x="1018" y="441">DHCP (LXC)</text>
+    <rect x="1066" y="366" width="76" height="88" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
+    <text class="tb" x="1104" y="388" fill="#1b7f74">Serveurs</text>
+    <text class="ts" x="1104" y="405">10.3.20.0/24</text>
+    <text class="ts" x="1104" y="421">LXC-WEB .10</text>
+    <text class="ts" x="1104" y="436">LXC-DNS .11</text>
+    <text class="ts" x="1104" y="449">+ agent Wazuh</text>
+    <!-- Plan B (D039/D040): VPN-B2 behind OPNsense on transit vmbr4 -->
+    <line x1="1061" y1="338" x2="1061" y2="466" stroke="#c9a227" stroke-width="2"/>
+    <text class="tl" x="1064" y="462" fill="#7a5d00" font-size="8.5">vmbr4</text>
+    <rect x="980" y="466" width="162" height="64" rx="8" fill="#fff4d6" stroke="#c9a227" stroke-width="1.8"/>
+    <text class="tb" x="1061" y="485" fill="#7a5d00">VPN-B2 (plan B)</text>
+    <text class="ts" x="1061" y="502">transit 10.3.0.0/29 · .2</text>
+    <text class="ts" x="1061" y="518">IPsec DES vers FG-HQ (NAT-T)</text>
   </svg>
 
   <div class="row" style="margin-top:2mm">
@@ -242,6 +248,7 @@
       <ul class="k">
         <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC (Wazuh).</li>
         <li>Machine 2 = tout le reste : Internet simulé (INET-RTR), agence 1, agence 2, attaquant, et pilotage du cloud.</li>
+        <li>Agence 2 : le tunnel IPsec se termine sur VPN-B2 (Debian + strongSwan) derrière OPNsense, car le noyau d'OPNsense refuse le DES imposé par la licence FortiGate (D039, D040).</li>
         <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier, en VXLAN 10 / VXLAN 20 (D037 : l'offre gratuite bloque les VLAN 802.1Q).</li>
       </ul>
     </div>
@@ -253,7 +260,7 @@
       <div><span class="l" style="border-top:2px solid #1b7f74"></span>Transit / zones internes du siège</div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 1</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 1</span></footer>
 </section>
 
 <!-- ============================ PAGE 2 ============================ -->
@@ -281,10 +288,11 @@
     <text class="t" x="985" y="98">2 tunnels : WAN1 + WAN2</text>
 
     <rect x="820" y="196" width="330" height="108" rx="10" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.8"/>
-    <text class="tb" x="985" y="224" fill="#1b7f74" font-size="14">OPNsense (agence 2)</text>
-    <text class="t" x="985" y="246">réseaux : 10.3.10.0/24 + 10.3.20.0/24</text>
-    <text class="t" x="985" y="264">2 tunnels : WAN1 + WAN2</text>
-    <text class="ts" x="985" y="284">interopérabilité multi-constructeur</text>
+    <text class="tb" x="985" y="222" fill="#1b7f74" font-size="14">Agence 2 : VPN-B2 derrière OPNsense</text>
+    <text class="t" x="985" y="242">réseaux : 10.3.10.0/24 + 10.3.20.0/24</text>
+    <text class="t" x="985" y="260">2 tunnels : WAN1 + WAN2, NAT-T (pair 203.0.113.30)</text>
+    <text class="ts" x="985" y="280">strongSwan sous Linux : DES accepté, refusé par FreeBSD (D039)</text>
+    <text class="ts" x="985" y="295">OPNsense redirige UDP 500/4500 et filtre le trafic (D040)</text>
 
     <rect x="820" y="366" width="330" height="96" rx="10" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.8"/>
     <text class="tb" x="985" y="394" fill="#7b3fa6" font-size="14">GW-CLOUD (cloud)</text>
@@ -324,7 +332,7 @@
       </ul>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 2</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 2</span></footer>
 </section>
 
 <!-- ============================ PAGE 3 ============================ -->
@@ -391,7 +399,7 @@
       </div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 3</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 3</span></footer>
 </section>
 
 <!-- ============================ PAGE 4 ============================ -->
@@ -456,14 +464,14 @@
     <tr><td><b>T8</b></td><td>Injection SQL (sqlmap)</td><td>le WAF filtre la requête</td><td>requête bloquée</td><td>événement journalisé</td></tr>
   </table>
   <p style="font-size:8pt;color:#6b7280;text-align:center;margin-top:2.5mm"><b>Bonus :</b> chaque attaque est rattachée à une technique MITRE ATT&amp;CK.</p>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 4</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 4</span></footer>
 </section>
 
 <!-- ============================ PAGE 5 ============================ -->
 <section class="page">
   <div class="bar"></div>
   <h1>5. Le plan d'adressage en un coup d'oeil</h1>
-  <div class="sub">Logique : 10.&lt;site&gt;.&lt;segment&gt;.0/24 - 1 = siège, 2 = agence 1, 3 = agence 2, 10 = cloud, 99 = administration · <span style="background:#fff4d6;padding:0 1mm">surligné = nouveau en v2</span></div>
+  <div class="sub">Logique : 10.&lt;site&gt;.&lt;segment&gt;.0/24 - 1 = siège, 2 = agence 1, 3 = agence 2, 10 = cloud, 99 = administration · <span style="background:#fff4d6;padding:0 1mm">surligné = nouveau en v2 / v2.2</span></div>
 
   <div class="row">
     <div style="flex:1">
@@ -481,6 +489,7 @@
         <tr><td>LAN utilisateurs</td><td>Agence 1</td><td>VMnet14</td><td>10.2.10.0/24</td><td>10.2.10.1</td></tr>
         <tr><td>LAN utilisateurs</td><td>Agence 2</td><td>vmbr2</td><td>10.3.10.0/24</td><td>10.3.10.1</td></tr>
         <tr><td>Serveurs</td><td>Agence 2</td><td>vmbr3</td><td>10.3.20.0/24</td><td>10.3.20.1</td></tr>
+        <tr class="new"><td>Transit OPNsense ↔ VPN-B2</td><td>Agence 2</td><td>vmbr4</td><td>10.3.0.0/29</td><td>10.3.0.1 (OPNsense)</td></tr>
         <tr><td>Administration</td><td>Tous</td><td>VMnet1</td><td>10.99.0.0/24</td><td>10.99.0.1</td></tr>
         <tr><td>VPC cloud</td><td>Cloud</td><td>fournisseur</td><td>10.10.1.0/24</td><td>passerelle VPC</td></tr>
       </table>
@@ -489,7 +498,7 @@
       <table>
         <tr><th style="background:#7b3fa6">Tunnel</th><th style="background:#7b3fa6">Transit WAN1</th><th style="background:#7b3fa6">Transit WAN2</th></tr>
         <tr><td>Siège (FG-HQ) - Agence 1</td><td>10.255.1.0/30</td><td>10.255.1.4/30</td></tr>
-        <tr><td>Siège (FG-HQ) - Agence 2</td><td>10.255.2.0/30</td><td>10.255.2.4/30</td></tr>
+        <tr class="new"><td>Siège (FG-HQ) - Agence 2 (VPN-B2, NAT-T)</td><td>10.255.2.0/30</td><td>10.255.2.4/30</td></tr>
         <tr><td>Siège (FG-HQ) - Cloud</td><td>10.255.3.0/30</td><td>-</td></tr>
       </table>
     </div>
@@ -505,8 +514,9 @@
         <tr><td>SRV-WEB-DMZ</td><td>Siège</td><td>10.1.30.10</td><td>Serveur web</td></tr>
         <tr><td>PC-HQ</td><td>Siège</td><td>10.1.10.100 (DHCP)</td><td>Poste</td></tr>
         <tr><td>FG-A1</td><td>Agence 1</td><td>WAN .20 - LAN 10.2.10.1</td><td>Pare-feu SD-WAN (admin via INET-RTR)</td></tr>
-        <tr><td>PC-A1</td><td>Agence 1</td><td>10.2.10.100 (DHCP)</td><td>Poste</td></tr>
-        <tr><td>OPNsense</td><td>Agence 2</td><td>WAN .30 - admin 10.99.0.31</td><td>Pare-feu + Suricata</td></tr>
+        <tr><td>PC-A1</td><td>Agence 1</td><td>10.2.10.101 (DHCP)</td><td>Poste</td></tr>
+        <tr><td>OPNsense</td><td>Agence 2</td><td>WAN .30 - TRANSIT 10.3.0.1 - admin .31</td><td>Pare-feu + Suricata</td></tr>
+        <tr class="new"><td>VPN-B2</td><td>Agence 2</td><td>10.3.0.2 (gw 10.3.0.1)</td><td>Passerelle IPsec (strongSwan, D040)</td></tr>
         <tr><td>PVE (Proxmox)</td><td>Agence 2</td><td>10.99.0.30</td><td>Hyperviseur</td></tr>
         <tr><td>LXC-WEB</td><td>Agence 2</td><td>10.3.20.10</td><td>Serveur web</td></tr>
         <tr><td>LXC-DNS</td><td>Agence 2</td><td>10.3.20.11</td><td>DNS + agent Wazuh</td></tr>
@@ -520,7 +530,7 @@
       <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4, numéro du VMnet de transit.</p>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.1, 22/11/2026)</span><span>Page 5</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 5</span></footer>
 </section>
 
 </body>

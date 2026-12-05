@@ -77,5 +77,26 @@ By default only LAN gets the anti-lockout rule; the GUI is blocked from ADMIN (O
 - Proxmox: `qm rollback 100 branch2-ok` (or `base-ok`).
 - Locked out of the GUI: console option 8 → `pfctl -d`, fix the rule in the GUI, **Apply** (re-enables pf).
 
-## Next (week 2)
-IPsec HQ–Branch2 with FG-HQ (both WAN links, `shared/tunnel-sheets/`); replace the TEMP SERVERS rule (week 3).
+## Plan B — VPN-B2 (D039 / D040, 2026-12-05)
+OPNsense cannot carry the HQ–Branch2 IPsec: its FreeBSD kernel refuses ESP-DES/NULL, the only ciphers of the FortiGate
+EVAL licence. The tunnels end on **VPN-B2** (Proxmox VM 104, Debian + strongSwan) behind OPNsense. Report text:
+`docs/report/plan-b-vpn-b2.md`.
+
+| Setting | Where | Value |
+|---|---|---|
+| Bogons | Interfaces → [WAN] | *Block bogon networks* + *Block private networks* unchecked (D038) |
+| TRANSIT interface | Interfaces → [TRANSIT] (vtnet4 = Proxmox `net4` on **vmbr4**, id `opt3`) | 10.3.0.1/29, IPv4 gateway rules **Disabled** |
+| Rule TRANSIT | Firewall → Rules → TRANSIT | TEMP pass TRANSIT net → any (VPN-B2 install) — **to tighten** |
+| Rule ADMIN | Firewall → Rules → ADMIN | pass TCP ADMIN net → 10.3.0.2 port 22 (SSH to VPN-B2) |
+| Destination NAT | Firewall → NAT → Destination NAT | WAN UDP 500 and UDP 4500, source 203.0.113.10/32 → 10.3.0.2 (same port), firewall rule **Pass** |
+| Source NAT | Firewall → NAT → Source NAT, mode **Hybrid** | manual rule: WAN, UDP, source 10.3.0.2/32 → WAN address, **static-port**, log |
+| Gateway + route | System → Gateways / Routes | `GW_VPNB2` 10.3.0.2 on TRANSIT (not upstream); 10.1.0.0/16 via `GW_VPNB2` — *to do (B5c)* |
+
+To do: add FG-HQ WAN2 198.51.100.10 to the two Destination NAT rules (alias `FG_HQ_WAN`); B5c gateway/route; B5d rules
+(LAN → HQ, TRANSIT ← HQ per the flow matrix). Proxmox snapshot of VM 100 before the change: `pre-transit`.
+
+The 30/11 interop test (temporary `test-a1` swanctl file, TEMP WAN rules) was removed.
+
+## Next
+B5c–B5d above; B6 tunnels with FG-HQ (with Niama); Suricata IDS/IPS (week 3, IPS on LAN + TRANSIT, IDS on WAN);
+replace the TEMP SERVERS and TRANSIT rules with the flow matrix (week 3).

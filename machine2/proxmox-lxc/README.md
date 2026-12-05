@@ -126,9 +126,24 @@ Debian 13 template.
 
 Test ✅ from PC-A2: `curl http://lxc-web.tradewind.lab`.
 
+## VM 104 — VPN-B2 (plan B, D040, 2026-12-05)
+| Item | Value |
+|---|---|
+| Create | `qm create 104 --name vpn-b2 --memory 1024 --cores 1 --cpu x86-64-v2-AES --ostype l26 --scsihw virtio-scsi-single --scsi0 local-lvm:4 --net0 virtio,bridge=vmbr4 --ide2 local:iso/debian-13.7.0-amd64-netinst.iso,media=cdrom` |
+| After install | `qm set 104 --ide2 none --memory 512 --onboot 1` |
+| OS | Debian 13 minimal (SSH server + standard utilities, 1.1 GB used), user `labadmin`, root disabled |
+| Network | `ens18` 10.3.0.2/29, gw 10.3.0.1 (OPNsense TRANSIT), DNS 8.8.8.8 |
+| IPsec | `strongswan-swanctl` + `charon-systemd`; kernel accepts ESP `cbc(des)` + `hmac(sha256)` (tested); `net.ipv4.ip_forward = 1` in `/etc/sysctl.d/99-vpn-b2.conf` |
+| Admin | `ssh labadmin@10.3.0.2` from Windows (route `10.3.0.0/29 via 10.99.0.31` + OPNsense ADMIN rule) |
+| Snapshot | `base-ok` |
+
+## Bridges
+`vmbr0` admin (nic0, 10.99.0.30) · `vmbr1` WAN1 (nic1) · `vmbr2` branch 2 LAN · `vmbr3` branch 2 servers ·
+**`vmbr4` transit OPNsense ↔ VPN-B2 (no port, no IP, 2026-12-05)** — backup `/etc/network/interfaces.bak-vmbr4`.
+
 ## Storage
-Thin pool `pve/data` 10.4 GB, ~40 % used (2026-11-22); ~4.8 GB free in the VG kept in reserve. Check: `lvs`, `vgs`.
+Thin pool `pve/data` 10.4 GB, ~40 % used (2026-11-22), 49.65 % on 2026-12-05 before VPN-B2 — keep under 75 %; ~4.8 GB free in the VG kept in reserve. Check: `lvs`, `vgs`.
 
 ## Snapshots
 - VMware snapshot of PVE: **"opnsense-installed"**.
-- Proxmox snapshots: VM 100 `base-ok`, `branch2-ok`; CT 101 `nginx-ok`; CT 102 `dns-ok`; CT 103 `dhcp-ok`.
+- Proxmox snapshots: VM 100 `base-ok`, `branch2-ok`, `pre-transit`; VM 104 `base-ok`; CT 101 `nginx-ok`; CT 102 `dns-ok`; CT 103 `dhcp-ok`.

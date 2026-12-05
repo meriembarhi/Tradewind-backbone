@@ -39,7 +39,7 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 | | Machine 1 — Member 1: **Niama** | Machine 2 — Member 2: **Meriem** (GitHub `meriembarhi`) |
 |---|---|---|
 | Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
-| VMs | FG-HQ (FortiGate edge), FW-HQ-01, FW-HQ-02 (OPNsense HA pair, D030), SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
+| VMs | FG-HQ (FortiGate edge), FW-HQ-01, FW-HQ-02 (OPNsense HA pair, D030), SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM 100; **VPN-B2 VM 104**, Debian + strongSwan, D040; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
   bridges ens33/ens34 as br-wan1/br-wan2). One ZeroTier network `tradewind-wan` (88c5b1f3396b0b17) carrying WAN1/WAN2 in
@@ -64,7 +64,8 @@ Networks:
 - WAN1 fibre VMnet2 203.0.113.0/24 gw .1 | WAN2 4G VMnet3 198.51.100.0/24 gw .1 | Attacker VMnet4 192.0.2.0/24 gw .1
 - HQ: LAN VMnet10 10.1.10.0/24 (DHCP .100-.200) | Servers VMnet11 10.1.20.0/24 | DMZ VMnet12 10.1.30.0/24 |
   HA pfsync VMnet13 172.16.255.0/29 (isolated) | HQ transit FG-HQ↔FW-HQ 10.1.0.0/29 (VMnet19, to confirm — D030)
-- Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24
+- Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24 |
+  Branch2 transit OPNsense↔VPN-B2 vmbr4 10.3.0.0/29 (D040)
 - Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
 
 Devices:
@@ -76,14 +77,17 @@ Devices:
   transit 10.1.0.2 / 10.1.0.3 (VIP 10.1.0.4 proposed); pfsync 172.16.255.1 / .2; admin 10.99.0.11 / 10.99.0.12
 - FG-A1: port1 203.0.113.20, port2 198.51.100.20, port3 10.2.10.1, port4 10.99.0.21 (optional — **not configured**
   with the free licence: 3 ports only, admin by SSH via INET-RTR, trusthost 203.0.113.1/32 — D021)
-- OPNsense: WAN 203.0.113.30 (WAN2 198.51.100.30 optional), LAN 10.3.10.1, SERVERS 10.3.20.1, ADMIN 10.99.0.31
+- OPNsense: WAN 203.0.113.30 (WAN2 198.51.100.30 optional), LAN 10.3.10.1, SERVERS 10.3.20.1, ADMIN 10.99.0.31,
+  TRANSIT (vtnet4/opt3) 10.3.0.1/29 (D040)
+- VPN-B2 (Proxmox VM 104, Debian 13 + strongSwan): 10.3.0.2/29, gw 10.3.0.1 — terminates HQ–Branch2 IPsec behind
+  OPNsense (D039/D040); OPNsense forwards UDP 500/4500 from FG-HQ to it, static-port source NAT
 - SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WAZUH 10.1.20.20 | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30
 - LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
 - KALI 192.0.2.100 | PCs .100 by DHCP
 
 IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit):
 - HQ–Branch1 (FG-HQ↔FG-A1): 10.255.1.0/30 ; 10.255.1.4/30 — protects 10.1.10/24, 10.1.20/24 ↔ 10.2.10/24
-- HQ–Branch2 (FG-HQ↔OPNsense): 10.255.2.0/30 ; 10.255.2.4/30 — 10.1.10/24, 10.1.20/24 ↔ 10.3.10/24, 10.3.20/24
+- HQ–Branch2 (FG-HQ↔VPN-B2 behind OPNsense 203.0.113.30, NAT-T on — D040): 10.255.2.0/30 ; 10.255.2.4/30 — 10.1.10/24, 10.1.20/24 ↔ 10.3.10/24, 10.3.20/24
 - HQ–Cloud (FG-HQ↔GW-CLOUD): 10.255.3.0/30 — 10.1.20/24 ↔ 10.10.1/24
 - No branch-to-branch tunnel.
 
@@ -135,4 +139,16 @@ docs/       progress.md, decisions.md, report chapters, diagrams
 - Remind the user to snapshot the VM before risky changes. Do not run destructive commands without asking.
 - When the user pastes an error or log, diagnose root cause first, then fix.
 - After each completed step, update `docs/progress.md` (done / next / blockers) and record decisions in `docs/decisions.md`.
+- **Documentation rule (requested by Meriem, 2026-12-05): every change to the project — architecture, addressing,
+  device, config, decision, plan — is written to the repo in the same session, without being asked:**
+  - `docs/progress.md` (entry of the day), `docs/decisions.md` (new Dxxx or update), this `CLAUDE.md` (sections 3–5 when
+    addressing, devices or tunnels change), the device folder (`machine1/…`, `machine2/…`, `cloud/`), the tunnel sheets in
+    `shared/tunnel-sheets/`, the week plan (`docs/weekN-member2-meriem.md`), and `docs/report/` for report material;
+  - the shared report doc "Rapport de projet — Tradewind-backbone" (https://claude.ai/artifact/FeL5oA5DYDxyM8uVcmEras):
+    update the chapter concerned (tests table T1–T10 status, difficulties table);
+  - Meriem's `C:\Users\vPro\Desktop\Troubleshooting.txt` (outside the repo): add every problem met
+    (symptom → cause → solution) and every notion explained, numbered after the last entry;
+  - files are written on Meriem's PC; she commits and pushes with `scripts\git-sync.ps1` (secret check). Remind her to
+    push at the end of a session. Never put secrets in any of these files (D025).
+- For each step, explain the **principle** and its **usefulness in the project** before the commands (requested by Meriem).
 - Offensive tooling (Kali, Hydra, sqlmap, Nmap) is only used against this isolated lab.
