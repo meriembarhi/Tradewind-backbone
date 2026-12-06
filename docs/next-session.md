@@ -9,7 +9,7 @@ INET-RTR → FG-A1 → PVE. Start with `git pull`; end with `scripts\git-sync.ps
 - ✅ Docs: D040, `docs/report/plan-b-vpn-b2.md`, architecture v2.2, READMEs, CLAUDE.md, report doc, Troubleshooting.txt
 - ⚠️ Push to GitHub: `git-sync.ps1` (or the Claude Code prompt) — check it was done.
 
-## ▶️ Resume here (updated 2026-12-06)
+## ▶️ Resume here (updated 2026-12-06) — plan of the week: `docs/week3-member2-meriem.md`
 - ✅ Jury screenshots weeks 1–2 · ✅ C5 Suricata IDS/IPS (D041, T6 preview blocked).
 1. Push: `scripts\git-sync.ps1`.
 2. Fix **LXC-DNS** (CT 102): `pct exec 102 -- systemctl status dnsmasq --no-pager` (PC-A2 cannot resolve names).

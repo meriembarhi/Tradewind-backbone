@@ -143,7 +143,8 @@ docs/       progress.md, decisions.md, report chapters, diagrams
   device, config, decision, plan — is written to the repo in the same session, without being asked:**
   - `docs/progress.md` (entry of the day), `docs/decisions.md` (new Dxxx or update), this `CLAUDE.md` (sections 3–5 when
     addressing, devices or tunnels change), the device folder (`machine1/…`, `machine2/…`, `cloud/`), the tunnel sheets in
-    `shared/tunnel-sheets/`, the week plan (`docs/weekN-member2-meriem.md`), and `docs/report/` for report material;
+    `shared/tunnel-sheets/`, the week plans (`docs/weekN-member1-niama.md`, `docs/weekN-member2-meriem.md`, overview
+    `docs/plan/plan-4-weeks.md` — tick tasks and update the status tables), and `docs/report/` for report material;
   - the shared report doc "Rapport de projet — Tradewind-backbone" (https://claude.ai/artifact/FeL5oA5DYDxyM8uVcmEras):
     update the chapter concerned (tests table T1–T10 status, difficulties table);
   - Meriem's `C:\Users\vPro\Desktop\Troubleshooting.txt` (outside the repo): add every problem met

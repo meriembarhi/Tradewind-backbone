@@ -37,7 +37,17 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 |---|---|
 | [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — **v2.2** (two-tier HQ D030, ZeroTier VXLAN D037, branch 2 VPN-B2 D040). Source: [`docs/plan/src/Architecture_SDWAN.html`](docs/plan/src/Architecture_SDWAN.html); v1 in Git history (`b5186a2`) |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
-| [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Full plan: work split, logical steps, remote work (ZeroTier), coordination, tests, risks |
+| [plan-4-weeks.md](docs/plan/plan-4-weeks.md) | **Current 4-week plan** (updated 2026-12-06, aligned with D030–D041): overview by member, joint sessions, test ownership and status, deliverables, risks |
+| [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Kickoff split (20/11, historical — superseded by `plan-4-weeks.md`): logical steps, remote work, coordination |
+
+**Detailed weekly plans** (What → How → Why → Done when → Evidence):
+
+| Week | Niama (Member 1, Machine 1) | Meriem (Member 2, Machine 2) |
+|---|---|---|
+| W1 21/11–29/11 | [week1-member1-niama.md](docs/week1-member1-niama.md) | [week1-member2-meriem.md](docs/week1-member2-meriem.md) |
+| W2 30/11–06/12 | [week2-member1-niama.md](docs/week2-member1-niama.md) | [week2-member2-meriem.md](docs/week2-member2-meriem.md) |
+| W3 07/12–13/12 | [week3-member1-niama.md](docs/week3-member1-niama.md) | [week3-member2-meriem.md](docs/week3-member2-meriem.md) |
+| W4 14/12–20/12 | [week4-member1-niama.md](docs/week4-member1-niama.md) | [week4-member2-meriem.md](docs/week4-member2-meriem.md) |
 
 ## Guides
 

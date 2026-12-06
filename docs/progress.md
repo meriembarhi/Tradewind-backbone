@@ -87,6 +87,9 @@ No password in the repo (D025). Explanations for the report: `docs/report/plan-b
   GW_VPNB2 online throughout. Screenshots w3-03 … w3-10 in `docs/report/img/` (annotated).
 - Found: **LXC-DNS (10.3.20.11) does not answer DNS** (PC-A2 cannot resolve names; ping and HTTP by IP OK) → fix next.
 - testmynids.org is now a parked domain (no `uid=0(root)` test page) — do not use it.
+- **Plans aligned with D030–D041:** new `docs/plan/plan-4-weeks.md` (current overview, replaces the 20/11 split PDF), and the
+  missing weekly plans `week2/3/4-member1-niama.md`, `week3/4-member2-meriem.md` (Niama's statuses "to confirm" by her).
+  README links all 8 weekly plans.
   - Docs: architecture **v2.2** (`docs/plan/Architecture_SDWAN.pdf` + HTML source: VPN-B2, transit vmbr4 10.3.0.0/29, HQ–B2 tunnels with NAT-T), README (routine pull / git-sync, plan B), CLAUDE.md (addressing, VM list, documentation rule), `machine2/opnsense/README.md`, `machine2/proxmox-lxc/README.md` (VM 104, vmbr4), report doc + `docs/report/plan-b-vpn-b2.md`.
 - **Next:** B6 with Niama (FG-HQ B2-WAN1/B2-WAN2, NAT-T, policies 1/2 extended, route 10.3.0.0/16); previously: strongSwan connection file for B2-WAN1/B2-WAN2; B6 with Niama (FG-HQ side, NAT-T on).
 - **Blockers:** none on Machine 2. Boot into the "Lab" Windows entry is required (VT-x/EPT error seen when booting normal Windows).
