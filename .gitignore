@@ -1,4 +1,4 @@
-﻿# Secrets (PSKs, passwords, API keys) live only in a local .env â€” never commit them
+﻿# Secrets (PSKs, passwords, API keys) live only in a local .env - never commit them
 .env
 .env.*
 !.env.example
