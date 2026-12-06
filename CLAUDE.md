@@ -155,4 +155,8 @@ docs/       progress.md, decisions.md, report chapters, diagrams
   ("📸 Screenshot now: …"), at the moment the output is on screen: what must be visible, and the file name under
   `tests/results/<test>/` or `docs/report/img/`. Covers tests T1–T10 (before / during / after), key config states
   (tunnels up, SD-WAN, Suricata alerts, Wazuh alerts, WAF blocks) and anything the report needs. Remind her to blur secrets.
+- **Screenshot editing rule (requested by Meriem, 2026-12-06):** when she sends screenshots, Claude picks the ones worth
+  keeping for the report (drops duplicates), crops/annotates them (red boxes on what matters, a short label), checks the
+  result visually, and saves them itself to `docs/report/img/` (or `tests/results/<test>/`) with the naming scheme
+  `wN-NN-device-subject.png`. She does not save them herself.
 - Offensive tooling (Kali, Hydra, sqlmap, Nmap) is only used against this isolated lab.

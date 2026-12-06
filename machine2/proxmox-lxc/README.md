@@ -105,7 +105,7 @@ qm shutdown 100
 qm set 100 --memory 2048 --ide2 none,media=cdrom --boot order=scsi0
 qm start 100
 ```
-Verify: `qm config 100` → `cpu: x86-64-v2-AES`, `cores: 1`, `memory: 2048`, `boot: order=scsi0`, net0–net3 on vmbr1/vmbr2/vmbr3/vmbr0.
+Verify: `qm config 100` → `cpu: x86-64-v2-AES`, `cores: 2`, `memory: 3072` (raised from 1 core / 2 GB on 2026-12-06 for Suricata; snapshot `pre-suricata` taken before; PVE has 4 vCPU, 9.7 GB RAM), `boot: order=scsi0`, net0–net3 on vmbr1/vmbr2/vmbr3/vmbr0.
 
 ## Verify PVE
 ```bash

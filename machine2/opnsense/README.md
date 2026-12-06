@@ -100,6 +100,21 @@ Tested 2026-12-05 after disabling TEMP: VPN-B2 `ping 10.3.0.1` 3/3 (R4), `apt up
 
 The 30/11 interop test (temporary `test-a1` swanctl file, TEMP WAN rules) was removed.
 
+## Suricata IDS/IPS (week 3 C5, 2026-12-06 — D041)
+| Item | Where | Value |
+|---|---|---|
+| Resources | Proxmox `qm set 100` | 2 cores, 3 GB (was 1 / 2 GB); snapshot `pre-suricata` |
+| Offloading | Interfaces → Settings | Hardware CRC, TSO, LRO disabled (ticked); VLAN filtering default (no VLANs) |
+| Settings | Services → Intrusion Detection → Administration → Settings | Enabled; Capture mode **Netmap (IPS)**; interfaces **WAN, LAN, SERVERS, TRANSIT**; promiscuous off; pattern matcher default; HOME_NET 192.168/16, 10/8, 172.16/12 + **203.0.113.30/32**; syslog alerts + eve syslog on; rotate weekly, keep 4 |
+| Rulesets | Download | ET Open emerging-**scan, exploit, web_server, sql, attack_response, dos** (downloaded 2026-12-06 13:37) |
+| Rules | Rules | 320 ET SCAN rules enabled and set to **drop** (manual adjustments) |
+| Policy | Policy | `IPS: drop scan/exploit/sql/web_server (D041)`: rulesets exploit/scan/sql/web_server, action Alert → **Drop** |
+
+Tests 2026-12-06: Kali `nmap -sS -Pn -p 1-200 203.0.113.30` → sid 2009582 *allowed* (IDS phase), then **blocked** (51 entries, WAN);
+GW_VPNB2 online throughout. Evidence: `docs/report/img/w3-0*-suricata-*.png`, `w3-09-kali-nmap-after-ips.png`, `w3-10-suricata-scan-blocked.png`.
+Notes: "flowbit … is checked but not set" warnings are harmless (rule pairs split across rulesets not enabled);
+"syslog output deprecated" is a Suricata notice. The OPNsense IPsec service is still enabled but unused since plan B → disable it.
+
 ## Next
-B5e strongSwan file on VPN-B2; B6 tunnels with FG-HQ (with Niama); Suricata IDS/IPS (week 3, IPS on LAN + TRANSIT, IDS on WAN);
+B5e strongSwan file on VPN-B2; B6 tunnels with FG-HQ (with Niama); Suricata ✅ (D041);
 replace the TEMP SERVERS and TRANSIT rules with the flow matrix (week 3).

@@ -216,6 +216,23 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Alternatives:** VPN-B2 directly on WAN1 with its own public IP (simpler, no NAT, but exposed and OPNsense no longer the single entry point); LXC instead of VM (fragile IPsec in a container); academic licence (preferred long term — still requested).
 - **Consequences:** HQ–Branch2 tunnel sheets need NAT-T on. Single point of failure for HQ–Branch2 (Internet unaffected). Deviation from the specification (tunnel not terminated on OPNsense) → supervisor approval. Full explanation for the report: `docs/report/plan-b-vpn-b2.md`. Rollback if a full licence arrives: power off VPN-B2, remove NAT/route/gateway, configure IPsec on OPNsense with AES.
 
+## D041 — 2026-12-06 — Suricata on OPNsense: netmap IPS on 4 interfaces, IDS phase then drop by ruleset
+- **Context:** week 3 C5 (ES3, T6). The plan said "IPS on LAN + TRANSIT, IDS on WAN", but on OPNsense the capture mode
+  (Netmap IPS / PCAP IDS) is **global** for all selected interfaces: block or alert is decided per rule (policies), not per interface.
+- **Decision:** OPNsense 26.7, VM 100 raised to 2 cores / 3 GB (snapshot `pre-suricata`). Hardware CRC/TSO/LRO offload disabled
+  (prerequisite for netmap). Suricata **Capture mode = Netmap (IPS)** on **WAN, LAN, SERVERS, TRANSIT** (not ADMIN);
+  syslog + eve syslog output on (for Wazuh, week 4). **HOME_NET** = RFC1918 + **203.0.113.30/32** (branch 2 public IP, otherwise an
+  attack on it is "external → external" and ET rules ignore it). Rulesets ET Open: scan, exploit, web_server, sql, attack_response, dos.
+  - Phase 1 (IDS): every rule on *alert*; the 320 ET SCAN rules enabled (most Nmap rules are disabled by default).
+  - Phase 2 (IPS): policy `IPS: drop scan/exploit/sql/web_server (D041)` (rulesets exploit/scan/sql/web_server, action alert → **drop**);
+    ET SCAN rules also set to drop on the Rules tab, because manual per-rule changes (rule adjustments) override policies.
+    attack_response and dos stay on alert (false-positive risk).
+- **Result (2026-12-06):** Nmap SYN scan from Kali 192.0.2.100 → 203.0.113.30: sid 2009582 "ET SCAN NMAP -sS window 1024" first
+  *allowed* (IDS), then **blocked** on WAN (51 probes); Kali sees 200 filtered ports. GW_VPNB2 stays online (tunnel path not affected).
+- **Limits:** ET rules target EXTERNAL → HOME; internal attacks (PC-A2 → LXC-WEB SQL injection) are not detected by default —
+  SQL injection is tested from outside in T8 (WAF). Encrypted ESP is not inspected on WAN; decrypted traffic is seen on TRANSIT.
+- **Rollback:** Settings → untick Enabled → Apply, or snapshot `pre-suricata`.
+
 ## Open decisions
 - IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
 - HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.

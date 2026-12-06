@@ -78,7 +78,15 @@ No password in the repo (D025). Explanations for the report: `docs/report/plan-b
   w2-05 VPN-B2 `swanctl --list-conns` (hq, hq-nets 10.3.0.0/16 ↔ 10.1.0.0/16). w2-01 (DES refused log) not captured yet (log may have rotated).
 - OPNsense: NAT rule descriptions corrected from D039 to **D040** (Destination NAT ×2, Source NAT), applied.
 - Note: strongSwan 6 shows `dpd_action = restart` as "dpd action is start" (same behaviour).
-- Next: push, then week 3 C5 Suricata on OPNsense.
+- INET-RTR: admin account `meriem` renamed `labadmin` (same UID 1000, home moved); all Debian VMs now use `labadmin` (D027).
+- Week 3 **C5 Suricata** started: PVE had 5.6 GB available, 4 vCPU → OPNsense VM 100 raised to **2 cores / 3 GB**
+  (`qm set 100 --memory 3072 --cores 2`), snapshot `pre-suricata` taken before.
+- **C5 Suricata done (D041):** offloading already disabled; Netmap IPS on WAN/LAN/SERVERS/TRANSIT; ET Open scan/exploit/web_server/sql/
+  attack_response/dos; 320 ET SCAN rules enabled; HOME_NET + 203.0.113.30/32; IDS test: Nmap from Kali → sid 2009582 *allowed*;
+  IPS policy (exploit/scan/sql/web_server → drop) + ET SCAN set to drop → same scan **blocked** on WAN (51 entries), Kali 200 filtered ports.
+  GW_VPNB2 online throughout. Screenshots w3-03 … w3-10 in `docs/report/img/` (annotated).
+- Found: **LXC-DNS (10.3.20.11) does not answer DNS** (PC-A2 cannot resolve names; ping and HTTP by IP OK) → fix next.
+- testmynids.org is now a parked domain (no `uid=0(root)` test page) — do not use it.
   - Docs: architecture **v2.2** (`docs/plan/Architecture_SDWAN.pdf` + HTML source: VPN-B2, transit vmbr4 10.3.0.0/29, HQ–B2 tunnels with NAT-T), README (routine pull / git-sync, plan B), CLAUDE.md (addressing, VM list, documentation rule), `machine2/opnsense/README.md`, `machine2/proxmox-lxc/README.md` (VM 104, vmbr4), report doc + `docs/report/plan-b-vpn-b2.md`.
 - **Next:** B6 with Niama (FG-HQ B2-WAN1/B2-WAN2, NAT-T, policies 1/2 extended, route 10.3.0.0/16); previously: strongSwan connection file for B2-WAN1/B2-WAN2; B6 with Niama (FG-HQ side, NAT-T on).
 - **Blockers:** none on Machine 2. Boot into the "Lab" Windows entry is required (VT-x/EPT error seen when booting normal Windows).

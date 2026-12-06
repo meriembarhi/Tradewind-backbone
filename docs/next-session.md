@@ -1,6 +1,6 @@
 # Next session — Meriem (Machine 2)
 
-Updated 2026-12-05 (end of day). Boot Windows into the **"Lab"** entry first (VBS = 0), then start
+Updated 2026-12-06. Boot Windows into the **"Lab"** entry first (VBS = 0), then start
 INET-RTR → FG-A1 → PVE. Start with `git pull`; end with `scripts\git-sync.ps1`. Snapshot before each risky change.
 
 ## Done on 2026-12-05 (plan B, D040)
@@ -9,13 +9,14 @@ INET-RTR → FG-A1 → PVE. Start with `git pull`; end with `scripts\git-sync.ps
 - ✅ Docs: D040, `docs/report/plan-b-vpn-b2.md`, architecture v2.2, READMEs, CLAUDE.md, report doc, Troubleshooting.txt
 - ⚠️ Push to GitHub: `git-sync.ps1` (or the Claude Code prompt) — check it was done.
 
-## ▶️ Resume here (stopped 2026-12-05 evening)
-1. Finish the jury screenshots (`docs/report/screenshots-checklist.md`, saved in `docs/report/img/`):
-   ✅ done 06/12 (1, 3, 3b, 4, 5, 5b, 6) — only 2 (DES log) left, optional.
-2. Push: `scripts\git-sync.ps1` (if not done on 05/12).
-3. Start **C5 Suricata on OPNsense**: on root@pve `free -h` + `qm config 100 | grep -E "memory|cores"`, raise RAM if needed, snapshot `pre-suricata`.
-- Niama: her PC had the Windows hypervisor on (VBS running, VMware VT-x error). `hypervisorlaunchtype Off` is set on her
-  `{current}` entry; she must turn Memory Integrity off, restart and check msinfo32 (VBS "Non activée") — Troubleshooting 35.
+## ▶️ Resume here (updated 2026-12-06)
+- ✅ Jury screenshots weeks 1–2 · ✅ C5 Suricata IDS/IPS (D041, T6 preview blocked).
+1. Push: `scripts\git-sync.ps1`.
+2. Fix **LXC-DNS** (CT 102): `pct exec 102 -- systemctl status dnsmasq --no-pager` (PC-A2 cannot resolve names).
+3. Disable the unused OPNsense IPsec service (VPN → IPsec → Connections → untick Enable IPsec) — snapshot first.
+4. Tighten branch 2 rules (flow matrix) + FG-A1 `LAN-to-WAN-temp`.
+5. Cloud: C1 account + budget alert → C2 VPC/VM-CLOUD-WEB → C3 WAF → C4 T8.
+- Niama: hypervisor fix (Troubleshooting 35); GitHub collaborator + clone/`gh auth login` steps given 06/12.
 
 ## 1. Plan B on OPNsense ✅ done 2026-12-05 (B5c gateway/route, B5d aliases + TRANSIT rules R1–R4, TEMP disabled)
 
