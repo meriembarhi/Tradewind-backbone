@@ -26,8 +26,8 @@ Build and prove a resilient, secure, monitored hybrid WAN:
   203.0.113.1 (D013); English UI recommended.
 - FortiGates: stay on 7.4.13 build 2933 with auto-firmware-upgrade disabled (D019); DNS 8.8.8.8 / 1.1.1.1 cleartext (D020);
   DHCP servers with vci-match disabled (D023); console keyboard = US layout (D022).
-- Debian VMs: standard user `labadmin` on every new VM, both machines (the installer refuses `admin`; INET-RTR keeps
-  `meriem`) — D027, `docs/debian-standard.md`.
+- Debian VMs: standard user `labadmin` on every new VM, both machines (the installer refuses `admin`; INET-RTR's
+  `meriem` was renamed `labadmin` on 2026-12-06, so every Debian VM now uses `labadmin`) — D027, `docs/debian-standard.md`.
 - FortiGate troubleshooting: if forwarded traffic is silently dropped, first check `get system status | grep -i license`
   (EVAL licence "Invalid" when FortiGuard is unreachable → re-enter vm-license-options, `execute vm-license`) — D026.
 - FortiOS: stay on 7.4.x (SSL VPN tunnel mode removed from 7.6.3)
@@ -151,4 +151,8 @@ docs/       progress.md, decisions.md, report chapters, diagrams
   - files are written on Meriem's PC; she commits and pushes with `scripts\git-sync.ps1` (secret check). Remind her to
     push at the end of a session. Never put secrets in any of these files (D025).
 - For each step, explain the **principle** and its **usefulness in the project** before the commands (requested by Meriem).
+- **Screenshot rule (requested by Meriem, 2026-12-05): say explicitly when to take a screenshot for the report**
+  ("📸 Screenshot now: …"), at the moment the output is on screen: what must be visible, and the file name under
+  `tests/results/<test>/` or `docs/report/img/`. Covers tests T1–T10 (before / during / after), key config states
+  (tunnels up, SD-WAN, Suricata alerts, Wazuh alerts, WAF blocks) and anything the report needs. Remind her to blur secrets.
 - Offensive tooling (Kali, Hydra, sqlmap, Nmap) is only used against this isolated lab.

@@ -14,6 +14,21 @@ Ask Claude: *"I'm Meriem, Member 2. Help me with task X of docs/week2-member2-me
 
 ---
 
+## Status 2026-12-05 — solo part of week 2 done, joint part on hold
+| Step | State |
+|---|---|
+| 1 licence budget · 2 interop test · 4 HQ–A1 tunnels | ✅ (30/11) |
+| Plan B branch 2 (replaces tasks 6–7, D040): B1 vmbr4 · B2 TRANSIT · B3 VPN-B2 · B4 strongSwan · B5 OPNsense NAT/route/rules · B5e tunnel file | ✅ (05/12) |
+| End of week (solo): FG-A1 licence Valid + export `fg-a1-week2.md`, OPNsense backup (`C:\ISO\backups`), T2/T3 scripts in `tests/` | ✅ (05/12) |
+| **B6** branch 2 tunnels on FG-HQ (`machine1/fg-hq/ipsec-hq-b2.md`) | ⏸ on hold — joint session with Niama |
+| **5** SD-WAN on FG-A1 | ⏸ on hold — needs FG-HQ up |
+| **8–9** T2 / T3 | ⏸ on hold — joint |
+| **0** reboot test INET-RTR / ZT-BRIDGE | ⏸ on hold — joint |
+
+Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T8). Plan in `docs/next-session.md`.
+
+---
+
 ## Two constraints that drive the whole week (read first)
 
 1. **FortiGate EVAL licence = 3 interfaces / 3 policies / 3 routes, low crypto only.**

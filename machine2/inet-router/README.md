@@ -1,6 +1,6 @@
 # INET-RTR — simulated Internet router (Machine 2, Meriem)
 
-Debian 13 (trixie), no desktop. 1 vCPU, 1 GB RAM, 10 GB disk. SSH server; admin user `meriem` with sudo; root login disabled.
+Debian 13 (trixie), no desktop. 1 vCPU, 1 GB RAM, 10 GB disk. SSH server; admin user `labadmin` with sudo (renamed from `meriem` on 2026-12-06, same UID 1000, home `/home/labadmin`); root login disabled.
 Timezone `Africa/Casablanca`. Packages: `nftables`, `chrony`, `tcpdump`, `bridge-utils`, `zerotier-one` (`iproute2` provides `tc netem`).
 No secret in this folder: passwords are kept locally, never in Git (decision D016).
 
@@ -24,12 +24,12 @@ Bridges (since W1 day 3; VXLAN since 2026-11-22, decision D037 — `shared/zerot
 The plan (CLAUDE.md, decisions D002/D007/D010, scenario) first called these `eth0`–`eth3`: `eth0` = `ens33`, `eth1` = `ens34`, `eth2` = `ens35`, `eth3` = `ens36` (decision D017).
 
 ## Admin access (SSH key)
-- Windows host → INET-RTR with an **ed25519 SSH key** (`ssh-keygen -t ed25519` on Windows; public key in `~/.ssh/authorized_keys` of `meriem` on INET-RTR). The private key stays in `C:\Users\<you>\.ssh\` — **never in the repo** (`.gitignore` excludes `*.key`/`*.pem`; D025).
+- Windows host → INET-RTR with an **ed25519 SSH key** (`ssh-keygen -t ed25519` on Windows; public key in `~/.ssh/authorized_keys` of `labadmin` on INET-RTR). The private key stays in `C:\Users\<you>\.ssh\` — **never in the repo** (`.gitignore` excludes `*.key`/`*.pem`; D025).
 - Shortcuts in `C:\Users\<you>\.ssh\config` (no secret in it):
   ```
   Host inet-rtr
       HostName 192.168.87.129
-      User meriem
+      User labadmin
       IdentityFile ~/.ssh/id_ed25519
 
   Host fg-a1

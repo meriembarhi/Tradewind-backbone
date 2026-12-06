@@ -7,6 +7,8 @@ FortiOS 7.4.13 build 2933, free EVAL licence (3 interfaces / 3 policies / 3 rout
 | File | Content |
 |---|---|
 | [`fg-a1-week1.md`](fg-a1-week1.md) | Week 1 configuration: interfaces, route, DNS, NTP, timezone, DHCP, temporary policy, admin access, licence limits, CLI blocks, tests, rollback |
+| [`ipsec-hq-a1.md`](ipsec-hq-a1.md) | Procedure for the HQ–Branch1 tunnels (joint session 2026-11-30) |
+| [`fg-a1-week2.md`](fg-a1-week2.md) | Week 2 export (2026-12-05): tunnels HQ-WAN1/HQ-WAN2, addresses, policies 1–3, routing (no route to HQ yet — SD-WAN step) |
 
 No password or full backup in this folder (D025).
 
@@ -23,5 +25,6 @@ Snapshot before the test: `pre-w2`.
 | BGP (`set as 65002`) | **Accepted**, then reset (`set as 0`) — plan B if 3 static routes are not enough |
 | Factory `fortilink` address 10.255.1.1/24 | **Removed** (`set ip 0.0.0.0 0.0.0.0`): it overlapped the HQ–A1 transits 10.255.1.0/30 and 10.255.1.4/30. No DHCP server was on fortilink |
 
-Left in place for task 2: phase 1 `TEST` (port1 → 203.0.113.30, IKEv2, des-sha256, DH14, test PSK not stored). `TEST2` deleted.
+`TEST` was used for task 2, then deleted with its policies/route on 2026-11-30; `TEST2` deleted. Note: `config system sdwan` was left with
+`set status enable` (no members) since this test — harmless; the SD-WAN step will configure it.
 Conclusion: 2 tunnels per spoke + SD-WAN fit on FG-A1; the remaining limits are 3 policies and 3 static routes.
