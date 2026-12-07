@@ -83,8 +83,6 @@
       <enable>1</enable>
       <lock>1</lock>
       <spoofmac/>
-      <blockpriv>1</blockpriv>
-      <blockbogons>1</blockbogons>
       <ipaddr>10.1.0.2</ipaddr>
       <subnet>29</subnet>
       <ipaddrv6>dhcp6</ipaddrv6>
@@ -133,7 +131,7 @@
     </lan>
     <lo0>
       <internal_dynamic>1</internal_dynamic>
-      <descr>Boucle</descr>
+      <descr>Loopback</descr>
       <enable>1</enable>
       <if>lo0</if>
       <ipaddr>127.0.0.1</ipaddr>
@@ -146,22 +144,38 @@
     <opt1>
       <if>em3</if>
       <descr>SERVERS</descr>
+      <enable>1</enable>
       <lock>1</lock>
+      <spoofmac/>
+      <ipaddr>10.1.20.2</ipaddr>
+      <subnet>24</subnet>
     </opt1>
     <opt2>
       <if>em4</if>
       <descr>DMZ</descr>
+      <enable>1</enable>
       <lock>1</lock>
+      <spoofmac/>
+      <ipaddr>10.1.30.2</ipaddr>
+      <subnet>24</subnet>
     </opt2>
     <opt3>
       <if>em5</if>
       <descr>PFSYNC</descr>
+      <enable>1</enable>
       <lock>1</lock>
+      <spoofmac/>
+      <ipaddr>172.16.255.1</ipaddr>
+      <subnet>29</subnet>
     </opt3>
     <opt4>
       <if>em1</if>
       <descr>USERS</descr>
+      <enable>1</enable>
       <lock>1</lock>
+      <spoofmac/>
+      <ipaddr>10.1.10.2</ipaddr>
+      <subnet>24</subnet>
     </opt4>
   </interfaces>
   <dnsmasq version="1.0.9" persisted_at="1795285657.11" description="Dnsmasq DNS and DHCP">
@@ -206,7 +220,7 @@
   </dnsmasq>
   <nat>
     <outbound>
-      <mode>automatic</mode>
+      <mode>disabled</mode>
     </outbound>
   </nat>
   <filter>
@@ -217,7 +231,7 @@
   </ntpd>
   <OPNsense>
     <Firewall>
-      <Filter version="1.0.5" persisted_at="1795285657.41" description="Firewall rules (new)">
+      <Filter version="1.0.5" persisted_at="1796489841.80" description="Firewall rules (new)">
         <general/>
         <rules>
           <rule uuid="9892527c-705b-4fca-8478-294d63d04f37">
@@ -331,6 +345,286 @@
             <shaper1/>
             <shaper2/>
             <description>Default allow LAN IPv6 to any rule</description>
+          </rule>
+          <rule uuid="d91908c7-e189-42ed-9a63-89291790a062">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <state-policy/>
+            <sequence>111</sequence>
+            <action>pass</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>opt4</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <icmptype/>
+            <icmp6type/>
+            <source_net>any</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <divert-to/>
+            <gateway/>
+            <replyto/>
+            <disablereplyto>0</disablereplyto>
+            <log>0</log>
+            <allowopts>0</allowopts>
+            <nosync>0</nosync>
+            <nopfsync>0</nopfsync>
+            <statetimeout/>
+            <udp-first/>
+            <udp-multiple/>
+            <udp-single/>
+            <max-src-nodes/>
+            <max-src-states/>
+            <max-src-conn/>
+            <max/>
+            <max-src-conn-rate/>
+            <max-src-conn-rates/>
+            <overload/>
+            <adaptivestart/>
+            <adaptiveend/>
+            <prio/>
+            <set-prio/>
+            <set-prio-low/>
+            <tag/>
+            <tagged/>
+            <tcpflags1/>
+            <tcpflags2/>
+            <tcpflags_any>0</tcpflags_any>
+            <categories/>
+            <sched/>
+            <tos/>
+            <shaper1/>
+            <shaper2/>
+            <description/>
+          </rule>
+          <rule uuid="90b652c3-e04f-4e48-91f4-34b91a64c7ec">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <state-policy/>
+            <sequence>211</sequence>
+            <action>pass</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>opt1</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <icmptype/>
+            <icmp6type/>
+            <source_net>any</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <divert-to/>
+            <gateway/>
+            <replyto/>
+            <disablereplyto>0</disablereplyto>
+            <log>0</log>
+            <allowopts>0</allowopts>
+            <nosync>0</nosync>
+            <nopfsync>0</nopfsync>
+            <statetimeout/>
+            <udp-first/>
+            <udp-multiple/>
+            <udp-single/>
+            <max-src-nodes/>
+            <max-src-states/>
+            <max-src-conn/>
+            <max/>
+            <max-src-conn-rate/>
+            <max-src-conn-rates/>
+            <overload/>
+            <adaptivestart/>
+            <adaptiveend/>
+            <prio/>
+            <set-prio/>
+            <set-prio-low/>
+            <tag/>
+            <tagged/>
+            <tcpflags1/>
+            <tcpflags2/>
+            <tcpflags_any>0</tcpflags_any>
+            <categories/>
+            <sched/>
+            <tos/>
+            <shaper1/>
+            <shaper2/>
+            <description/>
+          </rule>
+          <rule uuid="32443271-badf-4ae5-844e-2c19eb8c9551">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <state-policy/>
+            <sequence>311</sequence>
+            <action>pass</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>opt2</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <icmptype/>
+            <icmp6type/>
+            <source_net>any</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <divert-to/>
+            <gateway/>
+            <replyto/>
+            <disablereplyto>0</disablereplyto>
+            <log>0</log>
+            <allowopts>0</allowopts>
+            <nosync>0</nosync>
+            <nopfsync>0</nopfsync>
+            <statetimeout/>
+            <udp-first/>
+            <udp-multiple/>
+            <udp-single/>
+            <max-src-nodes/>
+            <max-src-states/>
+            <max-src-conn/>
+            <max/>
+            <max-src-conn-rate/>
+            <max-src-conn-rates/>
+            <overload/>
+            <adaptivestart/>
+            <adaptiveend/>
+            <prio/>
+            <set-prio/>
+            <set-prio-low/>
+            <tag/>
+            <tagged/>
+            <tcpflags1/>
+            <tcpflags2/>
+            <tcpflags_any>0</tcpflags_any>
+            <categories/>
+            <sched/>
+            <tos/>
+            <shaper1/>
+            <shaper2/>
+            <description/>
+          </rule>
+          <rule uuid="6497e628-adb0-4377-828f-864382705d2a">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <state-policy/>
+            <sequence>411</sequence>
+            <action>pass</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>wan</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <icmptype/>
+            <icmp6type/>
+            <source_net>any</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <divert-to/>
+            <gateway/>
+            <replyto/>
+            <disablereplyto>0</disablereplyto>
+            <log>0</log>
+            <allowopts>0</allowopts>
+            <nosync>0</nosync>
+            <nopfsync>0</nopfsync>
+            <statetimeout/>
+            <udp-first/>
+            <udp-multiple/>
+            <udp-single/>
+            <max-src-nodes/>
+            <max-src-states/>
+            <max-src-conn/>
+            <max/>
+            <max-src-conn-rate/>
+            <max-src-conn-rates/>
+            <overload/>
+            <adaptivestart/>
+            <adaptiveend/>
+            <prio/>
+            <set-prio/>
+            <set-prio-low/>
+            <tag/>
+            <tagged/>
+            <tcpflags1/>
+            <tcpflags2/>
+            <tcpflags_any>0</tcpflags_any>
+            <categories/>
+            <sched/>
+            <tos/>
+            <shaper1/>
+            <shaper2/>
+            <description>TEMP-S1</description>
+          </rule>
+          <rule uuid="8476b60a-7e24-459a-9492-8ad77745f470">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <state-policy/>
+            <sequence>511</sequence>
+            <action>pass</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>opt3</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <icmptype/>
+            <icmp6type/>
+            <source_net>any</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <divert-to/>
+            <gateway/>
+            <replyto/>
+            <disablereplyto>0</disablereplyto>
+            <log>0</log>
+            <allowopts>0</allowopts>
+            <nosync>0</nosync>
+            <nopfsync>0</nopfsync>
+            <statetimeout/>
+            <udp-first/>
+            <udp-multiple/>
+            <udp-single/>
+            <max-src-nodes/>
+            <max-src-states/>
+            <max-src-conn/>
+            <max/>
+            <max-src-conn-rate/>
+            <max-src-conn-rates/>
+            <overload/>
+            <adaptivestart/>
+            <adaptiveend/>
+            <prio/>
+            <set-prio/>
+            <set-prio-low/>
+            <tag/>
+            <tagged/>
+            <tcpflags1/>
+            <tcpflags2/>
+            <tcpflags_any>0</tcpflags_any>
+            <categories/>
+            <sched/>
+            <tos/>
+            <shaper1/>
+            <shaper2/>
+            <description>TEMP-S1</description>
           </rule>
         </rules>
         <snatrules/>
@@ -461,7 +755,19 @@
     <cron version="1.0.4" persisted_at="1795285656.53" description="Cron settings">
       <jobs/>
     </cron>
-    <DHCRelay version="1.0.1" persisted_at="1795285656.53" description="DHCRelay configuration"/>
+    <DHCRelay version="1.0.1" persisted_at="1795355295.67" description="DHCRelay configuration">
+      <relays uuid="5da7146b-6e77-4a1e-990d-41c6301a61f8">
+        <enabled>1</enabled>
+        <interface>opt4</interface>
+        <destination>493a3f2c-9ff9-4d3c-9864-8559ec2abe5b</destination>
+        <agent_info>0</agent_info>
+        <carp_depend_on/>
+      </relays>
+      <destinations uuid="493a3f2c-9ff9-4d3c-9864-8559ec2abe5b">
+        <name>SRV-AD</name>
+        <server>10.1.20.10</server>
+      </destinations>
+    </DHCRelay>
     <Netflow version="1.0.1" persisted_at="1795285656.55" description="NetFlow configuration">
       <capture>
         <interfaces/>
@@ -946,8 +1252,8 @@
   </OPNsense>
   <revision>
     <username>root@10.99.0.1</username>
-    <description>/system_general.php made changes</description>
-    <time>1795290507,19</time>
+    <description>/interfaces.php made changes</description>
+    <time>1796490070.66</time>
   </revision>
   <hasync version="1.0.2" persisted_at="1795285655.85" description="HA sync">
     <disablepreempt>0</disablepreempt>
@@ -969,7 +1275,59 @@
   <gifs version="1.0.0" persisted_at="1795285657.71" description="GIF devices"/>
   <gres version="1.0.0" persisted_at="1795285657.71" description="GRE devices"/>
   <laggs version="1.0.0" persisted_at="1795285657.79" description="LAGG devices"/>
-  <virtualip version="1.0.1" persisted_at="1795285658.01" description="Virtual IP configuration"/>
+  <virtualip version="1.0.1" persisted_at="1796479705.36" description="Virtual IP configuration">
+    <vip uuid="140321ea-7fcb-40de-a66d-081f2ad6ef04">
+      <interface>opt4</interface>
+      <mode>ipalias</mode>
+      <subnet>10.1.10.1</subnet>
+      <subnet_bits>24</subnet_bits>
+      <gateway/>
+      <noexpand>0</noexpand>
+      <nobind>0</nobind>
+      <password/>
+      <vhid/>
+      <advbase>1</advbase>
+      <advskew>0</advskew>
+      <peer/>
+      <peer6/>
+      <nosync>0</nosync>
+      <descr>TEMP-GW-USERS</descr>
+    </vip>
+    <vip uuid="eaaac845-b922-4987-9d15-c831f0cbb56a">
+      <interface>opt1</interface>
+      <mode>ipalias</mode>
+      <subnet>10.1.20.1</subnet>
+      <subnet_bits>24</subnet_bits>
+      <gateway/>
+      <noexpand>0</noexpand>
+      <nobind>0</nobind>
+      <password/>
+      <vhid/>
+      <advbase>1</advbase>
+      <advskew>0</advskew>
+      <peer/>
+      <peer6/>
+      <nosync>0</nosync>
+      <descr>TEMP-GW-SERVERS</descr>
+    </vip>
+    <vip uuid="cdc43685-8c33-4918-bce5-f48690f7a9c9">
+      <interface>opt2</interface>
+      <mode>ipalias</mode>
+      <subnet>10.1.30.1</subnet>
+      <subnet_bits>24</subnet_bits>
+      <gateway/>
+      <noexpand>0</noexpand>
+      <nobind>0</nobind>
+      <password/>
+      <vhid/>
+      <advbase>1</advbase>
+      <advskew>0</advskew>
+      <peer/>
+      <peer6/>
+      <nosync>0</nosync>
+      <descr>TEMP-GW-DMZ</descr>
+    </vip>
+  </virtualip>
   <vlans version="1.0.0" persisted_at="1795285658.07" description="VLAN configuration"/>
   <staticroutes version="1.0.1" persisted_at="1795285658.22" description="Static routes"/>
   <cert uuid="7947b08f-6a5d-48a2-868a-6b85c583e10e">
