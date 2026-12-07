@@ -85,7 +85,9 @@ No password in the repo (D025). Explanations for the report: `docs/report/plan-b
   attack_response/dos; 320 ET SCAN rules enabled; HOME_NET + 203.0.113.30/32; IDS test: Nmap from Kali → sid 2009582 *allowed*;
   IPS policy (exploit/scan/sql/web_server → drop) + ET SCAN set to drop → same scan **blocked** on WAN (51 entries), Kali 200 filtered ports.
   GW_VPNB2 online throughout. Screenshots w3-03 … w3-10 in `docs/report/img/` (annotated).
-- Found: **LXC-DNS (10.3.20.11) does not answer DNS** (PC-A2 cannot resolve names; ping and HTTP by IP OK) → fix next.
+- **LXC-DNS fixed:** dnsmasq had failed at boot (`unknown interface eth0`: `interface=eth0` + `bind-interfaces`, veth not yet up). `bind-interfaces` → `bind-dynamic`; active after `pct reboot 102`; PC-A2 resolves `lxc-web.tradewind.lab` → 10.3.20.10. Repo copy `machine2/branch2/lxc-dns/tradewind.conf` synced (was missing interface/domain lines).
+- **OPNsense IPsec service disabled** (unused since D040, hardening); leftover `/usr/local/etc/swanctl/conf.d/test-a1.conf` from the 30/11 test (test PSK) deleted → "manual overwrites" banner gone. Snapshot `pre-ipsec-off`.
+- **Branch 2 rules (task 4) started:** snapshot `pre-rules`, 7 aliases, 8 LAN rules (block BRANCH1, DNS, local web, HQ AD/apps/ping, Internet web, ping gw), all logged. Defaults still active until the SERVERS rules exist (step 5). Mistakes fixed on the way: source port set instead of destination port, rules without interface saved as floating, a leftover block B2_LAN → any. Found 3 WAN "TEMP test IPsec A1" rules still enabled (to disable).
 - testmynids.org is now a parked domain (no `uid=0(root)` test page) — do not use it.
 - **Plans aligned with D030–D041:** new `docs/plan/plan-4-weeks.md` (current overview, replaces the 20/11 split PDF), and the
   missing weekly plans `week2/3/4-member1-niama.md`, `week3/4-member2-meriem.md` (Niama's statuses "to confirm" by her).

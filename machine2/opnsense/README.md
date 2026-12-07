@@ -98,7 +98,8 @@ Everything else entering TRANSIT is blocked: HQ cannot open connections to branc
 connections opened by the branch come back through pf state.
 Tested 2026-12-05 after disabling TEMP: VPN-B2 `ping 10.3.0.1` 3/3 (R4), `apt update` OK (R2), `GW_VPNB2` online.
 
-The 30/11 interop test (temporary `test-a1` swanctl file, TEMP WAN rules) was removed.
+The 30/11 interop test: TEMP WAN rules removed on 05/12; the leftover `/usr/local/etc/swanctl/conf.d/test-a1.conf` (test PSK, cause of the
+"manual overwrites" banner) was only deleted on **2026-12-06**.
 
 ## Suricata IDS/IPS (week 3 C5, 2026-12-06 — D041)
 | Item | Where | Value |
@@ -113,7 +114,27 @@ The 30/11 interop test (temporary `test-a1` swanctl file, TEMP WAN rules) was re
 Tests 2026-12-06: Kali `nmap -sS -Pn -p 1-200 203.0.113.30` → sid 2009582 *allowed* (IDS phase), then **blocked** (51 entries, WAN);
 GW_VPNB2 online throughout. Evidence: `docs/report/img/w3-0*-suricata-*.png`, `w3-09-kali-nmap-after-ips.png`, `w3-10-suricata-scan-blocked.png`.
 Notes: "flowbit … is checked but not set" warnings are harmless (rule pairs split across rulesets not enabled);
-"syslog output deprecated" is a Suricata notice. The OPNsense IPsec service is still enabled but unused since plan B → disable it.
+"syslog output deprecated" is a Suricata notice. **OPNsense IPsec service disabled on 2026-12-06** (VPN → IPsec → Connections → Enable IPsec unticked; no connection defined;
+snapshot `pre-ipsec-off`): tunnels end on VPN-B2 (D040), the Destination NAT sends UDP 500/4500 to 10.3.0.2 before charon. Hardening (ES9).
+
+## Branch 2 flow-matrix rules (week 3 task 4, in progress 2026-12-06)
+Snapshot `pre-rules` (VM 100). Aliases: `B2_LAN` 10.3.10.0/24 · `B2_SERVERS` 10.3.20.0/24 · `HQ_NETS` 10.1.0.0/16 · `BRANCH1` 10.2.0.0/16 ·
+`RFC1918` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 · ports `WEB` 80, 443 · `AD_PORTS` 53, 88, 389, 445, 464.
+
+LAN rules (OPNsense 26.7 Firewall → Rules, interface LAN, IPv4, source B2_LAN, source port any, log on):
+| # | Action | Proto | Destination | Port | Description |
+|---|---|---|---|---|---|
+| 1 | Block | any | BRANCH1 | any | LAN-to-BRANCH1-deny |
+| 2 | Pass | TCP/UDP | 10.3.20.11/32 | 53 | LAN-to-DNS |
+| 3 | Pass | TCP | 10.3.20.10/32 | WEB | LAN-to-WEB-local |
+| 4 | Pass | TCP/UDP | 10.1.20.0/24 | AD_PORTS | LAN-to-HQ-AD |
+| 5 | Pass | TCP | 10.1.20.0/24 | WEB | LAN-to-HQ-apps |
+| 6 | Pass | ICMP | HQ_NETS | — | LAN-to-HQ-ping (T1) |
+| 7 | Pass | TCP | ! RFC1918 | WEB | LAN-to-Internet-web |
+| 8 | Pass | ICMP | LAN address | — | LAN-ping-gateway |
+Still active (to disable at step 5): "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound",
+WAN "TEMP test IPsec A1 – IKE / NAT-T / ESP" (leftovers of the 30/11 test). Next: SERVERS rules S1 DNS upstream, S2 updates, S3 Wazuh.
+📸 `docs/report/img/w3-12-opnsense-rules-lan.png`.
 
 ## Next
 B5e strongSwan file on VPN-B2; B6 tunnels with FG-HQ (with Niama); Suricata ✅ (D041);

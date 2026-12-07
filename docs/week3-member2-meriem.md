@@ -20,9 +20,9 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 | Task | State |
 |---|---|
 | 1 Suricata IDS/IPS on OPNsense (C5, D041) | ✅ 06/12 — Nmap from Kali detected then **blocked** on WAN |
-| 2 LXC-DNS (dnsmasq) start-up fix | ▶️ in progress 06/12 |
-| 3 Disable the unused IPsec service on OPNsense | ⏳ |
-| 4 Branch 2 rules = flow matrix | ⏳ |
+| 2 LXC-DNS (dnsmasq) start-up fix | ✅ 06/12 (`bind-dynamic`, survives `pct reboot 102`) |
+| 3 Disable the unused IPsec service on OPNsense | ✅ 06/12 (+ leftover `test-a1.conf` deleted) |
+| 4 Branch 2 rules = flow matrix | ▶️ 06/12: snapshot `pre-rules`, 7 aliases, 8 LAN rules ✅ · next: SERVERS rules, disable defaults/TEMP, tests |
 | 5 FG-A1 `LAN-to-WAN-temp` → final policy | ⏳ (with SD-WAN, joint session J2) |
 | 6–9 Cloud C1–C4 (account, VM, WAF, T8) | ⏳ |
 | 10 HQ–Cloud tunnel (T5) | ⏳ ⚠️ JOINT |
@@ -45,7 +45,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 
 ## Day 1 (Mon 07/12) — Fix branch 2, tighten its rules
 
-- [ ] **2. LXC-DNS: dnsmasq must survive a reboot**
+- [x] **2. LXC-DNS: dnsmasq must survive a reboot** — done 2026-12-06: `bind-interfaces` → `bind-dynamic`, active after `pct reboot 102`, PC-A2 resolves lxc-web; repo copy synced
   - Symptom (06/12): PC-A2 cannot resolve names; `systemctl status dnsmasq` = *failed*, `unknown interface eth0`.
   - Cause: `/etc/dnsmasq.d/tradewind.conf` has `interface=eth0` + `bind-interfaces`; at boot dnsmasq starts before the
     LXC veth `eth0` exists and gives up.
@@ -62,7 +62,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
   - Done when: `active` after `pct reboot 102`, PC-A2 resolves `lxc-web.tradewind.lab`; repo copy
     `machine2/branch2/lxc-dns/tradewind.conf` updated (it was missing the `interface=` line). Snapshot `dns-ok2`.
 
-- [ ] **3. Disable the unused IPsec service on OPNsense**
+- [x] **3. Disable the unused IPsec service on OPNsense** — done 2026-12-06; leftover test file `swanctl/conf.d/test-a1.conf` deleted (banner gone). 📸 `w3-11-opnsense-ipsec-disabled.png`
   - Why: since plan B (D040) the tunnels end on VPN-B2; the OPNsense IPsec service (charon) still runs, listens on UDP
     500/4500 and adds noise to logs. The Destination NAT already sends 500/4500 to VPN-B2, so nothing depends on it.
   - How: snapshot VM 100 `pre-ipsec-off` (`qm snapshot 100 pre-ipsec-off`) → **VPN → IPsec → Connections** → untick
@@ -97,7 +97,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
     `curl -sI https://deb.debian.org | head -1` ✅ · `ping -c2 10.2.10.101` ❌ (blocked, visible in Firewall → Log Files →
     Live View) · from LXC-WEB `apt update` ✅.
   - Done when: all tests as expected; GW_VPNB2 online; rules exported in `machine2/opnsense/README.md` (table) and a
-    config backup in `C:\ISO\backups` (not in Git). 📸 `w3-11-opnsense-rules-lan.png`, `w3-12-opnsense-live-view-deny.png`.
+    config backup in `C:\ISO\backups` (not in Git). 📸 `w3-12-opnsense-rules-lan.png`, `w3-13-opnsense-live-view-deny.png`.
 
 - [ ] **5. FG-A1: replace `LAN-to-WAN-temp`** → done inside the SD-WAN task (week 2 task 5, joint session J2)
   - The SD-WAN step deletes policy 1 and recreates 3 policies within the EVAL budget: A1-LAN → ZN-INET (web, NAT),

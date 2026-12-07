@@ -12,9 +12,9 @@ INET-RTR → FG-A1 → PVE. Start with `git pull`; end with `scripts\git-sync.ps
 ## ▶️ Resume here (updated 2026-12-06) — plan of the week: `docs/week3-member2-meriem.md`
 - ✅ Jury screenshots weeks 1–2 · ✅ C5 Suricata IDS/IPS (D041, T6 preview blocked).
 1. Push: `scripts\git-sync.ps1`.
-2. Fix **LXC-DNS** (CT 102): `pct exec 102 -- systemctl status dnsmasq --no-pager` (PC-A2 cannot resolve names).
-3. Disable the unused OPNsense IPsec service (VPN → IPsec → Connections → untick Enable IPsec) — snapshot first.
-4. Tighten branch 2 rules (flow matrix) + FG-A1 `LAN-to-WAN-temp`.
+2. ✅ LXC-DNS fixed (06/12).
+3. ✅ OPNsense IPsec service disabled (06/12).
+4. ▶️ Branch 2 rules (week 3 task 4): LAN rules ✅ (06/12). **Resume with the SERVERS rules S1–S3** (table in the chat / `machine2/opnsense/README.md`), then step 5: disable "Default allow LAN" IPv4+IPv6, floating "TEMP servers outbound", WAN "TEMP test IPsec A1" ×3 → Apply → tests from PC-A2/LXC-WEB (task 4 list in `week3-member2-meriem.md`). Snapshot `pre-rules` = rollback. FG-A1 `LAN-to-WAN-temp` with SD-WAN (J2).
 5. Cloud: C1 account + budget alert → C2 VPC/VM-CLOUD-WEB → C3 WAF → C4 T8.
 - Niama: hypervisor fix (Troubleshooting 35); GitHub collaborator + clone/`gh auth login` steps given 06/12.
 
