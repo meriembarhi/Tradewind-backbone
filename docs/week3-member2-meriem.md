@@ -7,6 +7,10 @@ behind a WAF, the HQ–Cloud tunnel is up, and the week-2 joint tests are finall
 leftovers T1 branch 2, T2, T3 — and the **full attack rehearsal** with Niama at the end of the week.
 Overview of both members: `docs/plan/plan-4-weeks.md`.
 
+> **D043 (08/12): SOC = Wazuh Cloud** (SRV-WAZUH / 10.1.20.20 dropped). Branch-2 agents go **out over the Internet**
+> (TCP 1514/1515), not through the tunnel; OPNsense syslog/Suricata goes to the **local relay LXC-DNS 10.3.20.11**.
+> Runbook: `docs/plan/wazuh-cloud.md`.
+
 Format of each task: **What → How → Why → Done when → 📸 Evidence**. ⚠️ **JOINT** = Niama online at the same time
 (ZT-BRIDGE + FG-HQ running). Ask Claude: *"I'm Meriem, Member 2. Help me with task X of docs/week3-member2-meriem.md."*
 Screenshots: send them to Claude, who annotates and saves them in `docs/report/img/` or `tests/results/<test>/`.
@@ -16,17 +20,18 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 
 ---
 
-## Status 2026-12-06
+## Status 2026-12-08
 | Task | State |
 |---|---|
 | 1 Suricata IDS/IPS on OPNsense (C5, D041) | ✅ 06/12 — Nmap from Kali detected then **blocked** on WAN |
 | 2 LXC-DNS (dnsmasq) start-up fix | ✅ 06/12 (`bind-dynamic`, survives `pct reboot 102`) |
 | 3 Disable the unused IPsec service on OPNsense | ✅ 06/12 (+ leftover `test-a1.conf` deleted) |
-| 4 Branch 2 rules = flow matrix | ▶️ 06/12: snapshot `pre-rules`, 7 aliases, 8 LAN rules ✅ · next: SERVERS rules, disable defaults/TEMP, tests |
-| 5 FG-A1 `LAN-to-WAN-temp` → final policy | ⏳ (with SD-WAN, joint session J2) |
+| 4 Branch 2 rules = flow matrix | ▶️ LAN rules ✅ (06/12), SERVERS S1–S3 ✅ (08/12, `w3-13-opnsense-rules-servers.png`) · next: disable defaults/TEMP, tests |
+| 5 FG-A1 `LAN-to-WAN-temp` → final policy | ✅ 08/12 (`A1-to-Internet`: web/DNS/ping, NAT, via ZN-INET) |
 | 6–9 Cloud C1–C4 (account, VM, WAF, T8) | ⏳ |
 | 10 HQ–Cloud tunnel (T5) | ⏳ ⚠️ JOINT |
-| 11 Week-2 joint leftovers: B6, SD-WAN, T1/T2/T3, reboot test | ⏸ waiting for Niama |
+| 11 Week-2 joint leftovers | ✅ J1 07/12: link restored, **T1 branch 1 ✅**, **B6 + T1 branch 2 ✅**, reboot test ✅; **SD-WAN FG-A1 ✅ 08/12 (D042)** · ▶️ J2: FG-HQ SD-WAN (Niama), T2/T3 |
+| D043 prep (Wazuh Cloud) | S3 ✅ · LXC-DNS relay + agent repo to prepare before the trial starts |
 | 12 Full attack rehearsal | ⏳ ⚠️ JOINT (Sat 12/12) |
 | 13 End of week | ⏳ |
 
@@ -75,7 +80,8 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
     (ES1/ES2) requires explicit flows only; T9-style "deny + log" must also be true at the branch.
   - Snapshot first: `qm snapshot 100 pre-rules`. Use aliases (Firewall → Aliases):
     `B2_LAN` 10.3.10.0/24 · `B2_SERVERS` 10.3.20.0/24 · `HQ_NETS` 10.1.0.0/16 · `BRANCH1` 10.2.0.0/16 ·
-    `RFC1918` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 · ports `WEB` 80, 443 · `DNS` 53 · `NTP` 123.
+    `RFC1918` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 · ports `WEB` 80, 443 · `DNS` 53 · `NTP` 123 ·
+    `WAZUH_PORTS` 1514, 1515 (D043).
   - Target rules (order matters, first match wins, every rule with *Log* ticked):
 
     | Interface | # | Action | Source | Destination | Ports | Why |
@@ -87,33 +93,35 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
     | LAN | L5 | pass | B2_LAN | ! RFC1918 | WEB | Internet browsing (IPS on) |
     | LAN | L6 | pass | B2_LAN | LAN address | ICMP | diagnostics |
     | SERVERS | S1 | pass | 10.3.20.11 | ! RFC1918 | DNS | dnsmasq upstream (8.8.8.8, 1.1.1.1) |
-    | SERVERS | S2 | pass | B2_SERVERS | ! RFC1918 | WEB, NTP | updates, time |
-    | SERVERS | S3 | pass | B2_SERVERS | 10.1.20.20 | TCP 1514, 1515 | Wazuh agents (W4) |
+    | SERVERS | S2 | pass | B2_SERVERS | ! RFC1918 | WEB | updates (no NTP: the LXCs use the Proxmox host clock) |
+    | SERVERS | S3 | pass | B2_SERVERS | ! RFC1918 | TCP WAZUH_PORTS | agents → Wazuh Cloud over the Internet (D043); description `SERVERS-to-WAZUH-cloud` |
     | TRANSIT | R1–R4 | (keep) | | | | tunnel + diagnostics (D040) |
     | all | — | (implicit) block | any | any | any | default deny |
   - Remove: LAN "Default allow LAN to any" (IPv4 + IPv6), any remaining TEMP rule on SERVERS.
+  - OPNsense → relay LXC-DNS (UDP 514) is traffic from the firewall itself: no pass rule needed (D043).
+    Outbound NAT (automatic) already covers SERVERS → WAN, so S3 reaches the Internet via INET-RTR.
   - Tests (from PC-A2 = `pct enter 103`, LXC-WEB = `pct enter 101`):
     `getent hosts lxc-web.tradewind.lab` ✅ · `curl -s -o /dev/null -w "%{http_code}\n" http://10.3.20.10/` → 200 ✅ ·
     `curl -sI https://deb.debian.org | head -1` ✅ · `ping -c2 10.2.10.101` ❌ (blocked, visible in Firewall → Log Files →
     Live View) · from LXC-WEB `apt update` ✅.
   - Done when: all tests as expected; GW_VPNB2 online; rules exported in `machine2/opnsense/README.md` (table) and a
-    config backup in `C:\ISO\backups` (not in Git). 📸 `w3-12-opnsense-rules-lan.png`, `w3-13-opnsense-live-view-deny.png`.
+    config backup in `C:\ISO\backups` (not in Git). 📸 `w3-12-opnsense-rules-lan.png`, `w3-13-opnsense-rules-servers.png`, `w3-14-opnsense-live-view-deny.png`.
 
-- [ ] **5. FG-A1: replace `LAN-to-WAN-temp`** → done inside the SD-WAN task (week 2 task 5, joint session J2)
+- [x] **5. FG-A1: replace `LAN-to-WAN-temp`** → done 08/12 inside the SD-WAN task (D042)
   - The SD-WAN step deletes policy 1 and recreates 3 policies within the EVAL budget: A1-LAN → ZN-INET (web, NAT),
     A1-LAN → ZN-VPN (HQ-NETS), ZN-VPN → A1-LAN. That is the final branch 1 policy set.
 
 ## Day 2–3 (Tue 08/12 – Wed 09/12) — Cloud: account, network, web VM, WAF
 
-- [ ] **6. C1 — Cloud account + budget alert** (record the provider choice as **D042**)
+- [ ] **6. C1 — Cloud account + budget alert** (record the provider choice as **D044** — D042 = FG-A1 SD-WAN, D043 = Wazuh Cloud)
   - Choice criteria: free without expiry, 2 small VMs possible (VM-CLOUD-WEB + GW-CLOUD), public IP, Debian/Ubuntu image.
     Candidates: Oracle Cloud *Always Free* (2 AMD micro VMs), Google Cloud *e2-micro* (1 VM always free), AWS / Azure
     (12-month free tier, credit card). If only 1 free VM: GW-CLOUD and the web app run on the **same VM** (strongSwan +
-    Nginx) — note it in D042.
+    Nginx) — note it in D044.
   - How: create the account (university email), enable MFA on the cloud account, create a **budget alert** at the
     smallest amount (e.g. 1 €/1 $) with an email notification.
   - Why: zero budget (§14); the alert is the safety net if a paid resource is created by mistake.
-  - Done when: account + MFA + budget alert exist. 📸 `w3-13-cloud-budget-alert.png`. No account ID or key in Git.
+  - Done when: account + MFA + budget alert exist. 📸 `w3-16-cloud-budget-alert.png`. No account ID or key in Git.
 
 - [ ] **7. C2 — VPC 10.10.0.0/16 + VM-CLOUD-WEB**
   - How: VPC/VNet **10.10.0.0/16**, subnet **10.10.1.0/24**; VM-CLOUD-WEB private IP **10.10.1.10** (static), Debian 12/13
@@ -123,7 +131,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
   - In the VM: `sudo apt update && sudo apt -y upgrade`, timezone Africa/Casablanca, user `labadmin`, `ufw` allow 22/80/443.
   - Why: EF9 — the customer web app lives in the public cloud.
   - Done when: `ssh labadmin@<public IP>` works with the key; `curl http://<public IP>` from INET-RTR answers.
-    Files: `cloud/README.md` (provider, region, shapes, IPs — public IP may be written, no keys). 📸 `w3-14-cloud-vpc-vm.png`.
+    Files: `cloud/README.md` (provider, region, shapes, IPs — public IP may be written, no keys). 📸 `w3-17-cloud-vpc-vm.png`.
 
 - [ ] **8. C3 — Web app + WAF (Nginx + ModSecurity v3 + OWASP CRS)**
   - App: a small test page with a GET parameter that talks to a database (e.g. a 20-line PHP page querying SQLite
@@ -137,7 +145,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
   - Quick check from the VM: `curl -s -o /dev/null -w "%{http_code}\n" "http://localhost/?id=1"` → 200;
     `curl -s -o /dev/null -w "%{http_code}\n" "http://localhost/?id=1%20UNION%20SELECT%201,2,3--"` → **403**.
   - Done when: normal request 200, injection 403, audit log line with the CRS rule id (942xxx = SQLi).
-    Config copied to `cloud/waf/` (nginx site + modsecurity main.conf, no secrets). 📸 `w3-15-waf-403.png`.
+    Config copied to `cloud/waf/` (nginx site + modsecurity main.conf, no secrets). 📸 `w3-18-waf-403.png`.
 
 - [ ] **9. C4 — T8 from Kali** (external attack, the realistic version of the internal test abandoned on 06/12)
   - Path: Kali 192.0.2.100 → INET-RTR (NAT on ens36) → real Internet → cloud public IP.
@@ -155,14 +163,15 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
     the public IP the cloud sees from FG-HQ's side (through INET-RTR NAT and the home router), so **NAT-T on** and
     `remote_addrs = %any` + identity by FQDN/keyid (fill `shared/tunnel-sheets/hq-cloud.md` together first).
   - Cloud side: allow UDP 500/4500 inbound; enable IP forwarding on GW-CLOUD; add a cloud route table entry
-    10.1.0.0/16 → GW-CLOUD (or run everything on one VM — D042).
-  - Why: EF9 — the HQ reaches the cloud app privately; the cloud VM will send its Wazuh logs to SRV-WAZUH through it (W4).
-  - Done when: `swanctl --list-sas` shows the child SA installed; from PC-HQ or SRV-AD `curl http://10.10.1.10` works
+    10.1.0.0/16 → GW-CLOUD (or run everything on one VM — D044).
+  - Why: EF9 — the HQ reaches the cloud app privately; since D043 the cloud VM's Wazuh agent goes straight
+    to Wazuh Cloud over the Internet, not through this tunnel.
+  - Done when: `swanctl --list-sas` shows the child SA installed; from SRV-AD (10.1.20.0/24 = the protected HQ subnet) `curl http://10.10.1.10` works
     (**T5**). 📸 tunnel up on both sides + curl through the tunnel (`tests/results/T5/`).
 
 ## Day 5 (Fri 11/12) — Week-2 joint leftovers ⚠️ JOINT (book the session with Niama now)
 
-- [ ] **11. Joint session J1 + J2** (order matters)
+- [ ] **11. Joint session J1 + J2** — J1 ✅ 07/12 (items 1–3); SD-WAN FG-A1 ✅ 08/12; **remaining: FG-HQ SD-WAN + item 5 (T2/T3)**
   1. Week-1 leftovers: WAN2 ping FG-HQ ↔ INET-RTR, **reboot test** INET-RTR + ZT-BRIDGE, snapshots `vxlan-ok`.
   2. **T1 branch 1 screenshots** (`docs/report/screenshots-checklist.md`, joint part J1–J4).
   3. **B6** — Niama applies `machine1/fg-hq/ipsec-hq-b2.md` (PSKs sent privately). Meriem watches OPNsense Firewall →
@@ -178,7 +187,7 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
   - Run each test once, in order, without fixing anything live; note what fails in a list for Sunday.
   - Meriem's attacks: T6 Nmap (`sudo nmap -sS -Pn` against 203.0.113.30, 203.0.113.10, 198.51.100.10), T7 Hydra
     (target agreed with Niama, wordlist `machine2/kali/wordlists/` — D016), T8 sqlmap against the cloud.
-  - Niama checks: Suricata/Wazuh alerts, T4, T9, T10.
+  - Niama checks: Suricata alerts and, if the trial is running, Wazuh Cloud alerts (D043); T4, T9, T10.
   - Done when: the test table has a "rehearsal" column filled (pass / fail / note).
 
 ## Day 7 (Sun 13/12) — End of week
@@ -187,8 +196,10 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
   - Fix what failed in the rehearsal (last chance: no new configuration in week 4).
   - Exports without secrets: FG-A1 (`machine2/fg-a1/fg-a1-week3.md`), OPNsense rules table, VPN-B2 `hq.conf` (placeholders),
     cloud configs (`cloud/`). OPNsense XML backup → `C:\ISO\backups` only.
+  - **D043 prep** (before the trial starts): `apt install rsyslog` on LXC-DNS + relay config ready (`docs/plan/wazuh-cloud.md` §6),
+    rule S3 tested (`nc -zv <WAZUH_CLOUD_ADDRESS> 1514` once the address exists), dnsmasq query-log decision.
   - Snapshots of every Machine 2 VM: `w3-final`.
-  - Docs: `progress.md`, `decisions.md` (D042 cloud, others), report doc (chapters cloud/WAF, Suricata, branch 2 security;
+  - Docs: `progress.md`, `decisions.md` (D044 cloud, others), report doc (chapters cloud/WAF, Suricata, branch 2 security;
     tests table), `next-session.md`, Troubleshooting.txt. Push with `scripts\git-sync.ps1`.
 
 ---
@@ -197,8 +208,8 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 | When | Session | Niama needs |
 |---|---|---|
 | Thu 10/12 | J3 — HQ–Cloud tunnel (T5) | FG-HQ, tunnel sheet `hq-cloud.md` filled |
-| Fri 11/12 | J1 + J2 — leftovers, B6, SD-WAN, T1/T2/T3 | ZT-BRIDGE, FG-HQ, FW-HQ, SRV-AD |
-| Sat 12/12 | J4 — full rehearsal | everything on, SRV-WAZUH included |
+| ≤ Fri 11/12 | J2 — FG-HQ SD-WAN, T2/T3 (J1 done 07/12) | ZT-BRIDGE, FG-HQ, FW-HQ, SRV-AD |
+| Sat 12/12 | J4 — full rehearsal | everything on; Wazuh Cloud trial running if the date rule allows (D043) |
 
 ## Concepts to learn this week (≈ 1 h/day, ask Claude to explain with your addresses)
 IDS vs IPS · netmap · HOME_NET/EXTERNAL_NET · rule actions and policies · default deny and rule order · aliases ·

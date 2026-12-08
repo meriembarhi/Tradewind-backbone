@@ -6,10 +6,10 @@ Project (2 members, 4 weeks): a virtual lab for **Tradewind**, a fictional logis
 - **Multi-vendor:** OPNsense (+ Suricata) on Proxmox at Branch 2. The FortiGate EVAL licence only allows DES, which OPNsense's kernel refuses, so the HQ–Branch 2 IPsec ends on **VPN-B2** (Debian + strongSwan) behind OPNsense (D039, D040).
 - **Cloud:** free-tier VM linked to HQ by IPsec, web app behind a WAF (Nginx + ModSecurity + OWASP CRS).
 - **Security:** zones with default-deny, IPS, AV, web filtering, SSL VPN, admin/read-only roles + MFA, hardening.
-- **SOC:** Wazuh (agents + syslog); attacks from Kali (Nmap, Hydra, sqlmap) must be detected.
+- **SOC:** Wazuh Cloud (managed, D043 — agents over the Internet + one syslog relay per site); attacks from Kali (Nmap, Hydra, sqlmap) must be detected.
 - **Done = tests T1–T10** (tunnels up, failover < 5 s, HA ≤ 5 lost packets, WAF, IPS, Wazuh detection, …).
 
-Platforms: VMware Workstation + Proxmox VE, FortiGate-VM (FortiOS 7.4.x), OPNsense, Wazuh, Kali, Windows Server 2022, Debian 13. The two machines share only WAN1/WAN2, extended with ZeroTier (VXLAN 10 / 20, D037).
+Platforms: VMware Workstation + Proxmox VE, FortiGate-VM (FortiOS 7.4.x), OPNsense, Wazuh Cloud (D043), Kali, Windows Server 2022, Debian 13. The two machines share only WAN1/WAN2, extended with ZeroTier (VXLAN 10 / 20, D037).
 
 Full specification and rules: [CLAUDE.md](CLAUDE.md).
 
@@ -17,13 +17,13 @@ Full specification and rules: [CLAUDE.md](CLAUDE.md).
 
 | Member | Machine | Scope |
 |---|---|---|
-| **Member 1 — Niama** | Machine 1 | HQ: FortiGate edge FG-HQ + OPNsense HA pair FW-HQ-01/02, central security, SOC (Wazuh) |
+| **Member 1 — Niama** | Machine 1 | HQ: FortiGate edge FG-HQ + OPNsense HA pair FW-HQ-01/02, central security, SOC owner (Wazuh Cloud, D043) |
 | **Member 2 — Meriem** ([@meriembarhi](https://github.com/meriembarhi)) | Machine 2 | Simulated Internet, Branch 1, Branch 2 (Proxmox: OPNsense + VPN-B2), Cloud, Attacker (KALI VM) |
 
 ## Repo layout
 
 ```
-machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ srv-web-dmz/ zerotier-bridge/   (Member 1 — Niama)
+machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ (obsolete, D043) srv-web-dmz/ zerotier-bridge/   (Member 1 — Niama)
 machine2/   inet-router/ fg-a1/ opnsense/ proxmox-lxc/ kali/   (Member 2 — Meriem)
 cloud/      VPC, VM, WAF, tunnel
 shared/     tunnel-sheets/ — one parameter sheet per IPsec tunnel
@@ -35,9 +35,9 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 
 | File | Content |
 |---|---|
-| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — **v2.2** (two-tier HQ D030, ZeroTier VXLAN D037, branch 2 VPN-B2 D040). Source: [`docs/plan/src/Architecture_SDWAN.html`](docs/plan/src/Architecture_SDWAN.html); v1 in Git history (`b5186a2`) |
+| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — **v2.3** (two-tier HQ D030, ZeroTier VXLAN D037, branch 2 VPN-B2 D040, Wazuh Cloud D043; PDF to regenerate from the HTML). Source: [`docs/plan/src/Architecture_SDWAN.html`](docs/plan/src/Architecture_SDWAN.html); v1 in Git history (`b5186a2`) |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
-| [plan-4-weeks.md](docs/plan/plan-4-weeks.md) | **Current 4-week plan** (updated 2026-12-06, aligned with D030–D041): overview by member, joint sessions, test ownership and status, deliverables, risks |
+| [plan-4-weeks.md](docs/plan/plan-4-weeks.md) | **Current 4-week plan** (updated 2026-12-08, aligned with D030–D043): overview by member, joint sessions, test ownership and status, deliverables, risks |
 | [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Kickoff split (20/11, historical — superseded by `plan-4-weeks.md`): logical steps, remote work, coordination |
 
 **Detailed weekly plans** (What → How → Why → Done when → Evidence):

@@ -51,7 +51,7 @@ Selector style: route-based (0.0.0.0/0); traffic is chosen by routing / SD-WAN. 
 |---|---|
 | Routing (static / BGP) | static via SD-WAN zone (day 3, to do) |
 | SD-WAN member / zone (FortiGate) | `HQ-WAN1` / `A1-WAN1` → zone `ZN-VPN` (to do) |
-| SLA probe target & thresholds | proposal: ping, 500 ms interval, failtime 3; latency 150 ms, jitter 30 ms, loss 2 % (to do) |
+| SLA probe target & thresholds | **D042 (08/12)**: FG-A1 `SLA_HQ` ping 10.1.0.1, interval 2000 ms, timeout 2000 ms, failtime 2, recoverytime 3; loss ≤ 5 %, latency ≤ 2000 ms, jitter ≤ 1000 ms |
 
 Firewall policies (a route-based tunnel only comes up if a policy uses it):
 - FG-A1: 2 `A1-to-HQ` (port3 → HQ-WAN1 HQ-WAN2, A1-LAN → HQ-NETS), 3 `HQ-to-A1` (reverse).

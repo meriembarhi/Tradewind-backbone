@@ -1,6 +1,6 @@
 # Tunnel sheet — HQ ↔ Branch 2 over WAN1 (fibre)
 
-> Status: **branch side configured 2026-12-05 (VPN-B2, B5e); HQ side to configure (B6, Niama).** Plan B (D040): the tunnel
+> Status: **UP since 2026-12-07** (branch side 05/12, HQ side B6 07/12 — see the end of this sheet). Plan B (D040): the tunnel
 > ends on **VPN-B2** (Debian + strongSwan) behind OPNsense. Never put the real PSK here (D025).
 
 ## 1. Endpoints
@@ -66,3 +66,8 @@ strongSwan `local_ts 10.3.0.0/16` / `remote_ts 10.1.0.0/16`.
 |---|---|---|---|
 | Member 1 (Niama) | ☐ | ☐ | |
 | Member 2 (Meriem) | ☑ | ☑ | 2026-12-05 |
+
+## Status 2026-12-07
+**UP** — FG-HQ B2-WAN1 ↔ VPN-B2 (203.0.113.30 → 10.3.0.2, NAT-T UDP 4500). PSK rotated on 07/12 (both ends), value only in
+`C:\ISO\lab-passwords.txt`. Child SA `hq-nets` 10.3.0.0/16 ↔ 10.1.0.0/16 INSTALLED; ping 10.3.0.2 → 10.1.0.1 OK. Signed: Meriem, Niama.
+

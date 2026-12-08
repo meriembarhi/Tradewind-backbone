@@ -4,7 +4,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 
 ## D001 — 2026-11-21 — Split work by site across two machines
 - **Context:** two members, two PCs; VMs too heavy for one machine.
-- **Decision:** Machine 1 = HQ (FG-HQ-01/02 HA, SRV-AD, SRV-WAZUH, SRV-WEB-DMZ, PC-HQ). Machine 2 = INET router, Branch 1 (FG-A1), Branch 2 (Proxmox/OPNsense), Cloud, Kali.
+- **Decision:** Machine 1 = HQ (FG-HQ-01/02 HA, SRV-AD, SRV-WAZUH *(dropped — D043)*, SRV-WEB-DMZ, PC-HQ). Machine 2 = INET router, Branch 1 (FG-A1), Branch 2 (Proxmox/OPNsense), Cloud, Kali.
 - **Consequences:** only WAN1 (VMnet2) and WAN2 (VMnet3) cross machines.
 
 ## D002 — 2026-11-21 — Inter-machine WAN transport: ZeroTier Layer-2 bridge
@@ -42,7 +42,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 ## D008 — 2026-11-21 — Nested virtualization only on Machine 2
 - **Decision:** only Machine 2 (Proxmox inside VMware) needs nested virtualization. Meriem uses a **"Lab" Windows boot entry** without the hypervisor (Method A in `docs/setup-nested-virtualization.md`). Niama (Member 1) does not need it.
 
-## D009 — 2026-11-21 — Machine 1 keeps full VMs for SRV-AD and SRV-WAZUH
+## D009 — 2026-11-21 — Machine 1 keeps full VMs for SRV-AD and SRV-WAZUH — *SRV-WAZUH part superseded by D043 (Wazuh Cloud)*
 - **Decision:** SRV-AD is a full Windows Server (eval) VM. SRV-WAZUH is a full VM from the **official Wazuh OVA**. Neither is containerised.
 
 ## D010 — 2026-11-21 — Kali VM and storage on C: (supersedes D007 for Kali and storage)
@@ -233,14 +233,43 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   SQL injection is tested from outside in T8 (WAF). Encrypted ESP is not inspected on WAN; decrypted traffic is seen on TRANSIT.
 - **Rollback:** Settings → untick Enabled → Apply, or snapshot `pre-suricata`.
 
-## Open decisions
-- IKE version, proposals (encryption/hash/DH), lifetimes — must fit trial-licence crypto limits and be supported by OPNsense and the cloud gateway.
-- HQ–Cloud tunnel: which HQ WAN (WAN1 or WAN2) and the GW-CLOUD public IP / cloud provider.
-- OPNsense WAN2 (198.51.100.30): use it or not (needed for HQ–B2 WAN2 tunnel). The architecture PDF and the scenario use it.
+## D042 — 2026-12-08 — FG-A1 SD-WAN: zones, SLA on packet loss, tunnel WAN1 preferred
+- **Context:** the WAN between the two machines crosses the Internet between two homes (ZeroTier): tunnel RTT 240–1240 ms,
+  very unstable, 0 % loss. The planned SLA (latency 150 ms) would mark every link out of SLA permanently and T3 could not show anything.
+- **Decision (FG-A1):** zones **ZN-INET** (members 1 port1 gw 203.0.113.1, 2 port2 gw 198.51.100.1) and **ZN-VPN** (3 HQ-WAN1, 4 HQ-WAN2).
+  Health checks (names without "-", FortiOS refuses it): **SLA_INET** ping 8.8.8.8 members 1 2; **SLA_HQ** ping 10.1.0.1 members 3 4;
+  interval 2000 ms, probe-timeout 2000 ms, failtime 2 (dead in ~4 s, < 5 s for T2), recoverytime 3;
+  SLA: **packet loss ≤ 5 %** (the reliable criterion), latency ≤ 2000 ms, jitter ≤ 1000 ms.
+  Routes (2/3): default → ZN-INET; 10.1.0.0/16 → ZN-VPN. Rule 1 `A1-to-HQ` mode sla, SLA_HQ, priority members 3 then 4.
+  Policies (3/3): `A1-to-Internet` port3 → ZN-INET (HTTP/HTTPS/DNS/PING, NAT, replaces `LAN-to-WAN-temp`),
+  `A1-to-HQ` port3 → ZN-VPN, `HQ-to-A1` ZN-VPN → port3 (no NAT, all logged).
+- **Consequence:** T3 degrades WAN1 with **loss** (20 %) instead of delay (`tests/t3-netem.sh`). Report: SLA chosen on loss because the lab
+  WAN latency is not representative.
+- **Rollback:** snapshot `pre-sdwan` (FG-A1).
+
+## D043 — 2026-12-08 — SOC: Wazuh Cloud (managed, 14-day trial) instead of the SRV-WAZUH OVA
+- **Context:** on Niama's PC the Wazuh OVA never kept indexer, manager and dashboard running at the same time (resources).
+  Alternatives considered: fix the OVA (8 GB / indexer heap 1 GB), manager-only install, OVA on Machine 2, Wazuh Cloud.
+- **Decision:** **Wazuh Cloud** (wazuh.com/cloud, profile Small, nearest region). Free **14-day** trial, no credit card; an agent must be
+  enrolled within 4 days; the environment is **deleted at expiry** unless billing is added → start the trial so that it covers the
+  rehearsal (12/12) **and the defence day** (defence date to confirm). Credentials only in `C:\ISO\lab-passwords.txt`.
+- **Architecture changes:** agents (LXC-DNS, VM-CLOUD-WEB, SRV-AD, SRV-WEB-DMZ…) connect **outbound over the Internet** to the cloud
+  environment (TCP 1514/1515), not to 10.1.20.20 through the tunnels. Firewall syslog (OPNsense + Suricata, FG-HQ, FW-HQ, FG-A1) is not
+  sent straight to the cloud: a **local Linux relay per site** (rsyslog UDP 514 → file → `<localfile>` of its agent). Active response
+  (T7) unchanged: executed by the agent. Flow matrix: "agents → Wazuh" becomes "agents → Internet TCP 1514/1515".
+- **Limits (report):** logs leave the lab over the Internet (lab data only); dependency on the trial window and on Internet on demo day.
+- SRV-WAZUH VM (10.1.20.20) no longer needed. The cloud provider choice for the web app becomes **D044**.
+
+## Open decisions (updated 2026-12-08)
+- **Defence date** (`<DEFENCE_DATE>`) → Wazuh Cloud trial start = defence − 10 days (D043, `docs/plan/wazuh-cloud.md` §2).
+- **HQ syslog relay host** (D043): small Debian VM in SERVERS (recommended) or SRV-WEB-DMZ — Niama.
+- Wazuh Cloud trial: can the manager configuration be edited (T7 active response)? If not → fail2ban fallback, documented.
+- FG-A1 syslog → HQ relay through the tunnel (optional, D043) — to test in a joint session.
+- **D044 — cloud provider** for VM-CLOUD-WEB / GW-CLOUD, and which HQ WAN carries the HQ–Cloud tunnel (sheet `shared/tunnel-sheets/hq-cloud.md`).
 - T10 scope: CLAUDE.md and the PDF say "read-only admin cannot change config (+ MFA)"; the scenario brief also linked SSL VPN to T10. The scenario currently covers both under T10.
 - T7 target path: how KALI reaches SSH on SRV-WEB-DMZ (test-only policy `KALI-to-DMZ-ssh-test`, source 192.0.2.100 only).
 - SSL VPN port and client pool.
 - NTP for hosts behind the firewalls (D013): either add a flow "servers/devices → 203.0.113.1 UDP 123" (not in the CLAUDE.md section 5 matrix today), or let them sync from their gateway firewall / SRV-AD (domain time) which syncs from INET-RTR. (FG-A1 already serves NTP to its DHCP clients with `ntp-service local`.)
-- FG-A1 policy `LAN-to-WAN-temp` (ALL + NAT) is temporary: replace it in week 3 with the section 5 flows, within the 3-policy limit or with the academic licence.
-- Niama's VMnet19 role and subnet (D015) — probably the HQ transit 10.1.0.0/29 (D030).
+- Resolved since: IKE proposals = IKEv2 `des-sha256` DH 14 (tunnel sheets, EVAL licence); OPNsense WAN2 not used — branch 2 keeps one WAN
+  203.0.113.30, B2-WAN2 goes to FG-HQ port2 (D040); FG-A1 `LAN-to-WAN-temp` replaced (D042); HQ transit = VMnet19 (Niama's checklist).
 - D030 details to confirm with Niama: FW-HQ-02 and CARP VIP addresses (transit .3/.4, zones .2/.3), FG-HQ route/policy budget, supervisor approval of OPNsense HA instead of FortiGate HA.

@@ -14,16 +14,17 @@ Ask Claude: *"I'm Meriem, Member 2. Help me with task X of docs/week2-member2-me
 
 ---
 
-## Status 2026-12-05 — solo part of week 2 done, joint part on hold
+## Status 2026-12-08 — week 2 done except T2/T3 (joint session J2)
 | Step | State |
 |---|---|
 | 1 licence budget · 2 interop test · 4 HQ–A1 tunnels | ✅ (30/11) |
 | Plan B branch 2 (replaces tasks 6–7, D040): B1 vmbr4 · B2 TRANSIT · B3 VPN-B2 · B4 strongSwan · B5 OPNsense NAT/route/rules · B5e tunnel file | ✅ (05/12) |
 | End of week (solo): FG-A1 licence Valid + export `fg-a1-week2.md`, OPNsense backup (`C:\ISO\backups`), T2/T3 scripts in `tests/` | ✅ (05/12) |
-| **B6** branch 2 tunnels on FG-HQ (`machine1/fg-hq/ipsec-hq-b2.md`) | ⏸ on hold — joint session with Niama |
-| **5** SD-WAN on FG-A1 | ⏸ on hold — needs FG-HQ up |
-| **8–9** T2 / T3 | ⏸ on hold — joint |
-| **0** reboot test INET-RTR / ZT-BRIDGE | ⏸ on hold — joint |
+| **B6** branch 2 tunnels on FG-HQ (`machine1/fg-hq/ipsec-hq-b2.md`) | ✅ 07/12 — T1 branch 2 (`tests/results/T1/T1-04`) |
+| **5** SD-WAN on FG-A1 | ✅ 08/12 — D042 (zones, SLA on loss, 3 policies) |
+| **8–9** T2 / T3 | ⏸ joint session J2 (FG-HQ on; FG-HQ SD-WAN by Niama) |
+| **0** reboot test INET-RTR / ZT-BRIDGE | ✅ 07/12 (link back alone) |
+| **4** T1 branch 1 final | ✅ 07/12 (`tests/results/T1/T1-01…03`) |
 
 Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T8). Plan in `docs/next-session.md`.
 
@@ -47,7 +48,7 @@ Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T
 
 ## Day 1 (Mon 30/11) — Finish week 1, measure the licence, test interop
 
-- [ ] **0. Week-1 leftovers** ⚠️ **JOINT** (Niama: ZT-BRIDGE + FG-HQ on)
+- [x] **0. Week-1 leftovers** ⚠️ **JOINT** — done 07/12 (Niama: ZT-BRIDGE + FG-HQ on)
   - WAN2 test: FG-HQ port2 on VMnet3 198.51.100.10/24 → INET-RTR `ping -c3 198.51.100.10`, FG-HQ `execute ping 198.51.100.1`.
   - Reboot test of INET-RTR and ZT-BRIDGE (commands in `docs/next-session.md` §1), then snapshots `vxlan-ok`.
   - Done when: both WANs answer after a reboot without touching anything.
@@ -185,7 +186,7 @@ Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T
 
 ## Day 3 (Wed 02/12) — FG-A1 SD-WAN + SLA (stays within 3 policies / 3 routes)
 
-- [ ] **5. SD-WAN zones, members, SLA, rules** (solo once day 2 is done; HQ must stay up)
+- [x] **5. SD-WAN zones, members, SLA, rules** — done 08/12 with the thresholds of **D042** (the values below are the original draft; D042 wins) (solo once day 2 is done; HQ must stay up)
   - Licence budget after this task: **routes 2/3, policies 3/3**.
   - Step 1 — free port1 (an SD-WAN member cannot be referenced elsewhere). SSH stays up (INET-RTR is directly connected):
     ```
@@ -367,10 +368,11 @@ Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T
 
 ## Day 4 (Thu 03/12) — Branch 2: OPNsense ↔ FG-HQ
 
-- [ ] **6. Decide WAN2 for branch 2** (with Niama, record D039)
+- [x] **6. Decide WAN2 for branch 2** — superseded: branch 2 keeps one WAN (203.0.113.30); B2-WAN2 = towards FG-HQ port2 (D040)
   - Proposal: branch 2 keeps **one WAN** (203.0.113.30); `B2-WAN2` = OPNsense WAN → FG-HQ **port2**
     198.51.100.10 (routed by INET-RTR). HQ's WAN redundancy is still tested; no new NIC/bridge on PVE (stability, D036).
-- [ ] **7. Tunnel B2-WAN1 (then B2-WAN2)** ⚠️ **JOINT** (Niama configures `B2-WAN1` on FG-HQ)
+- [x] **7. Tunnel B2-WAN1 (then B2-WAN2)** — **superseded by plan B (D040)**: the OPNsense/VTI method below was impossible (D039);
+  done instead with VPN-B2 + B6 on 07/12. Kept for history only.
   - How: crypto from task 2. OPNsense *VPN → IPsec → Connections*: local 203.0.113.30, remote 203.0.113.10, PSK,
     child with **VTI** (reqid 1, local 10.255.2.2, remote 10.255.2.1, selectors 0.0.0.0/0).
     *Interfaces → Assignments*: assign `ipsec1`, enable. *System → Gateways*: `GW_HQ_WAN1` 10.255.2.1 (monitor it).
@@ -393,7 +395,7 @@ Meanwhile: week-3 solo tasks (Suricata on OPNsense, branch rules, cloud + WAF, T
     `sudo tc qdisc del dev vxlan10 root`.
   - Done when: lost time < 5 s, FG-A1 shows `HQ-WAN1` dead / `HQ-WAN2` selected. Script `tests/t2-wan1-cut.sh`.
 - [ ] **9. T3 — degradation with tc netem**
-  - How: `sudo tc qdisc add dev vxlan10 root netem delay 200ms 40ms loss 3%` (WAN1 still up but out of SLA)
+  - How (D042: SLA on loss): `sudo ./t3-netem.sh 60` = `netem delay 50ms 10ms loss 20%` on `vxlan10` (WAN1 still up but out of SLA)
     → `diagnose sys sdwan health-check` shows WAN1 out of SLA → `diagnose sys sdwan service` picks HQ-WAN2.
     Remove: `sudo tc qdisc del dev vxlan10 root`.
   - Done when: traffic moves to WAN2 and comes back after recovery. Script `tests/t3-netem.sh`, screenshots in `tests/`.

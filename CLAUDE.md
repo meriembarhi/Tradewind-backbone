@@ -13,11 +13,13 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 - OPNsense on Proxmox at branch 2, IPsec interoperable with FortiGate
 - Cloud VM (free tier) linked to HQ by IPsec, web app behind a WAF (Nginx + ModSecurity + OWASP CRS)
 - Security: zones, default-deny, IPS, AV, web filtering, SSL VPN, admin/read-only roles, MFA, hardening
-- SOC: Wazuh (agents + syslog), attacks from Kali must be detected
+- SOC: **Wazuh Cloud** (managed SaaS, 14-day trial — D043; the on-prem SRV-WAZUH OVA is abandoned): agents connect out over
+  the Internet (TCP 1514/1515), firewall syslog goes through one local rsyslog relay + agent per site; attacks from Kali
+  must be detected. Runbook: `docs/plan/wazuh-cloud.md`
 - Out of scope: EVE-NG, GNS3, Palo Alto, Cisco ASA, physical gear, paid licences
 
 ## 2. Platforms and constraints
-- VMware Workstation (main lab) + Proxmox VE (nested VM) ; FortiGate-VM, OPNsense, Wazuh, Kali,
+- VMware Workstation (main lab) + Proxmox VE (nested VM) ; FortiGate-VM, OPNsense, Wazuh Cloud (D043), Kali,
   Windows Server 2022 Standard eval (SRV-AD, D012), Debian 13 trixie (D011)
 - VMware Workstation on Windows only has VMnet0–VMnet19 (D015). The VMnet *number* may differ on a machine;
   subnets/roles of section 4 never change, and VMnet2/VMnet3 keep their numbers on both machines.
@@ -39,7 +41,7 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 | | Machine 1 — Member 1: **Niama** | Machine 2 — Member 2: **Meriem** (GitHub `meriembarhi`) |
 |---|---|---|
 | Sites | HQ (hub, HA, central security, SOC) | Simulated Internet, Branch 1, Branch 2, Cloud, Attacker |
-| VMs | FG-HQ (FortiGate edge), FW-HQ-01, FW-HQ-02 (OPNsense HA pair, D030), SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WAZUH (full VM, official Wazuh OVA), SRV-WEB-DMZ, PC-HQ, ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM 100; **VPN-B2 VM 104**, Debian + strongSwan, D040; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
+| VMs | FG-HQ (FortiGate edge), FW-HQ-01, FW-HQ-02 (OPNsense HA pair, D030), SRV-AD (full VM, Windows Server 2022 Standard eval), SRV-WEB-DMZ, PC-HQ, HQ syslog relay (host to decide — D043; SRV-WAZUH OVA dropped), ZeroTier bridge VM (Debian) | INET router (INET-RTR, Debian 13 VM), FG-A1, PC-A1 (minimal Linux VM, no desktop), Proxmox VM (OPNsense VM 100; **VPN-B2 VM 104**, Debian + strongSwan, D040; LXC: LXC-WEB, LXC-DNS, **PC-A2**), **KALI VM** (existing Kali VM, reused) |
 - Only WAN1 (VMnet2) and WAN2 (VMnet3) are shared between machines, extended over the Internet
   with **ZeroTier in Layer-2 bridge mode** (Machine 1: small Debian "bridge" VM; Machine 2: the INET router
   bridges ens33/ens34 as br-wan1/br-wan2). One ZeroTier network `tradewind-wan` (88c5b1f3396b0b17) carrying WAN1/WAN2 in
@@ -56,14 +58,14 @@ Build and prove a resilient, secure, monitored hybrid WAN:
 - **Machine 2 disk budget:** about **106 GB free on C:** after cleanup; the lab needs about **50 GB** including the
   Kali VM (thin-provisioned/growable disks; keep only 1–2 snapshots per VM). The external disk D: is not used.
   ISOs and images go in **`C:\ISO`**, outside the Git repo — never in the repo.
-- Machine 1 (Niama) keeps full VMs for SRV-AD and SRV-WAZUH; budget about 150 GB free disk.
+- Machine 1 (Niama) keeps a full VM for SRV-AD; budget about 150 GB free disk. SRV-WAZUH is no longer built (D043: Wazuh Cloud).
 - Always ask which machine/member the user is before giving device-specific steps if unclear.
 
 ## 4. Addressing (logic 10.<site>.<segment>.0/24 ; 1=HQ, 2=Branch1, 3=Branch2, 10=cloud, 99=admin)
 Networks:
 - WAN1 fibre VMnet2 203.0.113.0/24 gw .1 | WAN2 4G VMnet3 198.51.100.0/24 gw .1 | Attacker VMnet4 192.0.2.0/24 gw .1
 - HQ: LAN VMnet10 10.1.10.0/24 (DHCP .100-.200) | Servers VMnet11 10.1.20.0/24 | DMZ VMnet12 10.1.30.0/24 |
-  HA pfsync VMnet13 172.16.255.0/29 (isolated) | HQ transit FG-HQ↔FW-HQ 10.1.0.0/29 (VMnet19, to confirm — D030)
+  HA pfsync VMnet13 172.16.255.0/29 (isolated) | HQ transit FG-HQ↔FW-HQ 10.1.0.0/29 (VMnet19 — D030, confirmed in `machine1/progress-checklist.md`)
 - Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24 |
   Branch2 transit OPNsense↔VPN-B2 vmbr4 10.3.0.0/29 (D040)
 - Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
@@ -81,8 +83,9 @@ Devices:
   TRANSIT (vtnet4/opt3) 10.3.0.1/29 (D040)
 - VPN-B2 (Proxmox VM 104, Debian 13 + strongSwan): 10.3.0.2/29, gw 10.3.0.1 — terminates HQ–Branch2 IPsec behind
   OPNsense (D039/D040); OPNsense forwards UDP 500/4500 from FG-HQ to it, static-port source NAT
-- SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WAZUH 10.1.20.20 | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30
-- LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
+- SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30 | ~~SRV-WAZUH 10.1.20.20~~ removed (D043)
+- HQ syslog relay `<HQ_RELAY_IP>` (SRV-WEB-DMZ or a small Debian VM — open, D043) | Wazuh Cloud `<WAZUH_CLOUD_ADDRESS>` (Internet)
+- LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent + branch-2 syslog relay, D043) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
 - KALI 192.0.2.100 | PCs .100 by DHCP
 
 IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit):
@@ -98,8 +101,8 @@ IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit)
 - Branch → other branch: deny
 - Internet → DMZ web: HTTP/HTTPS via VIP — allow
 - DMZ → LAN/servers: deny
-- Servers/agents → SRV-WAZUH TCP 1514/1515 — allow ; firewalls → SRV-WAZUH syslog UDP 514 — allow
-- Cloud VM → SRV-WAZUH TCP 1514 via IPsec — allow
+- Servers/agents (HQ, branch 2, cloud VM) → **Wazuh Cloud over the Internet TCP 1514/1515** — allow (D043; not through the tunnels)
+- Firewalls (FG-HQ, FW-HQ-01/02, OPNsense branch 2, FG-A1 optional) → **local syslog relay of their site UDP 514** — allow (D043)
 - Admin network → devices HTTPS/SSH — allow (FG-A1, free licence: SSH only from INET-RTR 203.0.113.1 — D021;
   FG-HQ reached through FW-HQ over the transit 10.1.0.0/29 — D030)
 - HQ internal routing (D030): FG-HQ ↔ FW-HQ over 10.1.0.0/29, no NAT for branch/cloud networks
@@ -109,24 +112,25 @@ IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit)
 T1 all tunnels up · T2 cut WAN1 during ping → failover < 5 s · T3 tc netem degradation → SD-WAN picks the
 SLA-compliant link · T4 stop FW-HQ-01 → ≤ 5 lost packets (D030) · T5 cloud web app reachable via tunnel ·
 T6 Nmap → IPS detection (Suricata on FW-HQ; FortiGate IPS if
-FortiGuard available) + Wazuh alert (100%) · T7 SSH brute force → Wazuh alert + source IP blocked ·
+FortiGuard available) + Wazuh Cloud alert (100%) · T7 SSH brute force → Wazuh Cloud alert + source IP blocked ·
 T8 SQL injection → blocked by WAF + logged · T9 DMZ→LAN denied + logged · T10 read-only admin cannot change config
 
 ## 7. Schedule
 W1 foundations (VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check) — milestone: all sites reach the INET router
 W2 WAN (IPsec, SD-WAN + SLA, failover, HA) · W3 cloud + security (tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening)
-W4 SOC + deliverables (Wazuh, Kali attacks, test table, report, video) — NO new configuration in W4.
+W4 SOC + deliverables (Wazuh Cloud agents + relays, Kali attacks, test table, report, video) — NO new configuration in W4.
+Wazuh Cloud trial (D043): start it on **<DEFENCE_DATE> − 10 days** so it covers the rehearsal (12/12) and the defence.
 
 ## 8. Repo layout and conventions
 ```
-machine1/   fg-hq/  srv-ad/  srv-wazuh/  srv-web-dmz/  zerotier-bridge/
+machine1/   fg-hq/  srv-ad/  srv-wazuh/ (obsolete, D043)  srv-web-dmz/  zerotier-bridge/
 machine2/   inet-router/  fg-a1/  opnsense/  proxmox-lxc/  kali/
 cloud/      (VPC, VM, WAF, tunnel)
 shared/     tunnel-sheets/ (one parameter sheet per tunnel: peers, PSK placeholder, IKE/IPsec proposals, subnets)
 tests/      T1..T10 scripts, results, screenshots
 docs/       progress.md, decisions.md, report chapters, diagrams
 ```
-- Device names exactly as above (FG-HQ, FW-HQ-01, SRV-WAZUH, …). Policy names: `<src>-to-<dst>-<service>`.
+- Device names exactly as above (FG-HQ, FW-HQ-01, SRV-AD, …). Policy names: `<src>-to-<dst>-<service>`.
 - Never write real secrets in the repo: use placeholders like `<PSK_HQ_A1>`; secrets live in a local `.env` (git-ignored).
   Lab passwords stay local in `C:\ISO\lab-passwords.txt` (D025), never equal to the username and never in the T7
   wordlist (D016). No password, hash, Fortinet account password or private key in any committed file.

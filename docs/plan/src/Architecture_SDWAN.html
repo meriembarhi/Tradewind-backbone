@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Architecture SD-WAN hybride v2</title>
-<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.2, 05/12/2026: plan B agence 2 = VPN-B2 derrière OPNsense, D039/D040; v2.1 22/11/2026: VXLAN, D037).
+<title>Architecture SD-WAN hybride v2.3</title>
+<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.3, 08/12/2026: SOC = Wazuh Cloud + relais syslog, D043; v2.2, 05/12/2026: plan B agence 2 = VPN-B2 derrière OPNsense, D039/D040; v2.1 22/11/2026: VXLAN, D037).
      Regenerate (PowerShell, from the repo root):
      & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-pdf-header-footer --print-to-pdf="docs\plan\Architecture_SDWAN.pdf" "docs\plan\src\Architecture_SDWAN.html"
      v1 (original plan) is in Git history: git show b5186a2:docs/plan/Architecture_SDWAN.pdf -->
@@ -60,6 +60,7 @@
   <svg viewBox="0 0 1180 600" width="273mm" height="138mm">
     <defs>
       <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c9a227"/></marker>
+      <marker id="arrw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c8641e"/></marker>
     </defs>
     <!-- MACHINE 1 -->
     <rect x="8" y="8" width="530" height="584" rx="14" fill="none" stroke="#2f6eb5" stroke-width="2" stroke-dasharray="7 5"/>
@@ -120,7 +121,7 @@
     <text class="tb" x="276" y="414" fill="#c8641e">Serveurs</text>
     <text class="t" x="276" y="432">10.1.20.0/24</text>
     <text class="t" x="276" y="450">SRV-AD .10 (AD, DNS, DHCP)</text>
-    <text class="ts" x="276" y="470">SRV-WAZUH .20 · VIP 10.1.20.1</text>
+    <text class="ts" x="276" y="470">relais syslog (à décider)</text>
 
     <rect x="366" y="392" width="159" height="92" rx="8" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
     <text class="tb" x="445" y="414" fill="#2f6eb5">DMZ</text>
@@ -159,6 +160,15 @@
     <text class="ts" x="634" y="433">application web</text>
     <text class="ts" x="634" y="447">+ WAF ModSecurity</text>
     <text class="ts" x="634" y="460">+ OWASP CRS</text>
+
+    <!-- Wazuh Cloud (SaaS), outside the sites — D043 -->
+    <rect x="556" y="182" width="156" height="60" rx="9" fill="#fbe9dc" stroke="#c8641e" stroke-width="1.8"/>
+    <text class="tb" x="634" y="200" fill="#c8641e">Wazuh Cloud (SaaS)</text>
+    <text class="ts" x="634" y="216">SOC géré · essai 14 j (D043)</text>
+    <text class="ts" x="634" y="231">agents : TCP 1514/1515</text>
+    <line x1="330" y1="205" x2="554" y2="222" stroke="#c8641e" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrw)"/>
+    <text class="tl" x="405" y="237" fill="#c8641e">agents siège → Internet</text>
+    <line x1="742" y1="226" x2="714" y2="222" stroke="#c8641e" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrw)"/>
 
     <!-- MACHINE 2 -->
     <rect x="728" y="8" width="444" height="584" rx="14" fill="none" stroke="#4b5563" stroke-width="2" stroke-dasharray="7 5"/>
@@ -218,7 +228,7 @@
     <line x1="1095" y1="198" x2="1095" y2="266" stroke="#d9731a" stroke-width="2.5" stroke-dasharray="6 4"/>
     <rect x="980" y="266" width="162" height="72" rx="8" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
     <text class="tb" x="1061" y="286" fill="#1b7f74">OPNsense</text>
-    <text class="ts" x="1061" y="304">WAN .30 (WAN2 .30 optionnel)</text>
+    <text class="ts" x="1061" y="304">WAN .30 (un seul WAN, D040)</text>
     <text class="ts" x="1061" y="322">Suricata · TRANSIT .1 · admin .31</text>
     <line x1="1018" y1="338" x2="1018" y2="366" stroke="#1b7f74" stroke-width="2"/>
     <line x1="1104" y1="338" x2="1104" y2="366" stroke="#1b7f74" stroke-width="2"/>
@@ -232,7 +242,7 @@
     <text class="ts" x="1104" y="405">10.3.20.0/24</text>
     <text class="ts" x="1104" y="421">LXC-WEB .10</text>
     <text class="ts" x="1104" y="436">LXC-DNS .11</text>
-    <text class="ts" x="1104" y="449">+ agent Wazuh</text>
+    <text class="ts" x="1104" y="449">+ agent + relais</text>
     <!-- Plan B (D039/D040): VPN-B2 behind OPNsense on transit vmbr4 -->
     <line x1="1061" y1="338" x2="1061" y2="466" stroke="#c9a227" stroke-width="2"/>
     <text class="tl" x="1064" y="462" fill="#7a5d00" font-size="8.5">vmbr4</text>
@@ -246,7 +256,7 @@
     <div style="flex:3">
       <h3>À retenir</h3>
       <ul class="k">
-        <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC (Wazuh).</li>
+        <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC sur Wazuh Cloud (D043).</li>
         <li>Machine 2 = tout le reste : Internet simulé (INET-RTR), agence 1, agence 2, attaquant, et pilotage du cloud.</li>
         <li>Agence 2 : le tunnel IPsec se termine sur VPN-B2 (Debian + strongSwan) derrière OPNsense, car le noyau d'OPNsense refuse le DES imposé par la licence FortiGate (D039, D040).</li>
         <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier, en VXLAN 10 / VXLAN 20 (D037 : l'offre gratuite bloque les VLAN 802.1Q).</li>
@@ -258,9 +268,10 @@
       <div><span class="l" style="border-top:2px dotted #6b7280"></span>Internet réel (NAT)</div>
       <div><span class="l" style="border-top:3px solid #c9a227"></span>Liaison ZeroTier</div>
       <div><span class="l" style="border-top:2px solid #1b7f74"></span>Transit / zones internes du siège</div>
+      <div><span class="l" style="border-top:2px dashed #c8641e"></span>Agents → Wazuh Cloud (Internet)</div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 1</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 1</span></footer>
 </section>
 
 <!-- ============================ PAGE 2 ============================ -->
@@ -315,12 +326,12 @@
     <div class="card" style="flex:1.1; background:#f5f8fc; border-color:#2f6eb5">
       <h3>Le SD-WAN en 3 idées</h3>
       <ul class="k">
-        <li><b>1. Mesurer</b> - des sondes SLA testent chaque lien : latence, perte, gigue.</li>
-        <li><b>2. Choisir</b> - VoIP : le meilleur lien · Web : réparti sur les deux liens.</li>
+        <li><b>1. Mesurer</b> - des sondes SLA testent chaque lien ; critère retenu : perte ≤ 5 % (D042, latence ZeroTier trop instable).</li>
+        <li><b>2. Choisir</b> - vers le siège : tunnel WAN1 tant qu'il respecte le SLA, sinon WAN2 (D042).</li>
         <li><b>3. Basculer</b> - un lien coupé ou dégradé : le trafic passe sur l'autre.</li>
       </ul>
       <p style="font-size:8.3pt;margin:2mm 0 0"><b>Objectif : bascule en moins de 5 secondes (test T2).</b><br>
-      <span style="color:#6b7280">Dégradation simulée avec tc netem sur INET-RTR, côté WAN1 (test T3).</span></p>
+      <span style="color:#6b7280">Dégradation simulée avec tc netem (20 % de perte) sur vxlan10 d'INET-RTR, côté WAN1 (test T3).</span></p>
     </div>
     <div style="flex:1">
       <h3>À retenir</h3>
@@ -332,7 +343,7 @@
       </ul>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 2</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 2</span></footer>
 </section>
 
 <!-- ============================ PAGE 3 ============================ -->
@@ -389,8 +400,8 @@
         <div class="n">LAN utilisateurs</div><div class="ar"></div><div class="n">Serveurs siège</div><div class="ok"><b>AUTORISÉ</b>DNS, AD, fichiers</div>
         <div class="n">Agences</div><div class="ar"></div><div class="n">Serveurs siège</div><div class="ok"><b>AUTORISÉ</b>AD + applis, via IPsec</div>
         <div class="n">Internet</div><div class="ar"></div><div class="n">DMZ (serveur web)</div><div class="ok"><b>AUTORISÉ</b>HTTP, HTTPS (VIP FG-HQ)</div>
-        <div class="n">Serveurs, agents</div><div class="ar"></div><div class="n">SRV-WAZUH</div><div class="ok"><b>AUTORISÉ</b>TCP 1514 / 1515</div>
-        <div class="n">Pare-feu</div><div class="ar"></div><div class="n">SRV-WAZUH</div><div class="ok"><b>AUTORISÉ</b>syslog UDP 514</div>
+        <div class="n">Serveurs, agents</div><div class="ar"></div><div class="n">Wazuh Cloud (Internet)</div><div class="ok"><b>AUTORISÉ</b>TCP 1514 / 1515</div>
+        <div class="n">Pare-feu</div><div class="ar"></div><div class="n">Relais syslog du site</div><div class="ok"><b>AUTORISÉ</b>syslog UDP 514</div>
         <div class="n">Réseau admin</div><div class="ar"></div><div class="n">Équipements</div><div class="ok"><b>AUTORISÉ</b>HTTPS, SSH</div>
         <div class="n">FG-HQ</div><div class="ar"></div><div class="n">FW-HQ (transit)</div><div class="ok"><b>AUTORISÉ</b>routage, sans NAT</div>
         <div class="n">Agence</div><div class="ar r"></div><div class="n">Autre agence</div><div class="no"><b>REFUSÉ</b>tout</div>
@@ -399,79 +410,82 @@
       </div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 3</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 3</span></footer>
 </section>
 
 <!-- ============================ PAGE 4 ============================ -->
 <section class="page">
   <div class="bar"></div>
   <h1>4. Le SOC : collecter, détecter, réagir</h1>
-  <div class="sub">Tous les journaux arrivent dans Wazuh ; les attaques depuis Kali prouvent que la détection fonctionne</div>
+  <div class="sub">Tous les journaux arrivent dans Wazuh Cloud (D043) ; les attaques depuis Kali prouvent que la détection fonctionne</div>
 
   <svg viewBox="0 0 1180 360" width="273mm" height="83mm">
     <rect x="440" y="120" width="300" height="122" rx="10" fill="#fbe9dc" stroke="#c8641e" stroke-width="1.8"/>
-    <text class="tb" x="590" y="148" fill="#c8641e" font-size="16">SRV-WAZUH (SIEM)</text>
-    <text class="t" x="590" y="170">10.1.20.20 - siège, machine 1</text>
+    <text class="tb" x="590" y="148" fill="#c8641e" font-size="16">Wazuh Cloud (SIEM SaaS)</text>
+    <text class="t" x="590" y="170">sur Internet - essai 14 jours (D043)</text>
     <text class="t" x="590" y="188">centralise les journaux</text>
     <text class="t" x="590" y="206">génère les alertes</text>
-    <text class="t" x="590" y="224">réponse : blocage de l'IP</text>
+    <text class="t" x="590" y="224">réponse : blocage de l'IP par l'agent</text>
+    <text class="ts" x="590" y="272" fill="#c8641e">Relais syslog (rsyslog UDP 514 → fichier → agent) :</text>
+    <text class="ts" x="590" y="288" fill="#c8641e">siège = hôte à décider · agence 2 = LXC-DNS 10.3.20.11</text>
+    <text class="ts" x="590" y="304" fill="#c8641e">agence 1 = optionnel (FG-A1 → relais siège)</text>
 
     <g>
       <rect x="30" y="10" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
       <text class="tb" x="165" y="42" fill="#2f6eb5">FortiGate (FG-HQ + FG-A1)</text>
       <line x1="300" y1="38" x2="440" y2="140" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="306" y="30" fill="#c8641e">syslog UDP 514</text>
+      <text class="tl" x="306" y="30" fill="#c8641e">syslog → relais siège</text>
 
       <rect x="30" y="98" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
       <text class="tb" x="165" y="122" fill="#1b7f74">FW-HQ-01 / 02 (OPNsense)</text>
       <text class="ts" x="165" y="140">pare-feu interne + Suricata</text>
       <line x1="300" y1="126" x2="440" y2="168" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="306" y="118" fill="#c8641e">syslog UDP 514</text>
+      <text class="tl" x="306" y="118" fill="#c8641e">syslog → relais siège</text>
 
       <rect x="30" y="186" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
       <text class="tb" x="165" y="218" fill="#2f6eb5">SRV-AD</text>
       <line x1="300" y1="214" x2="440" y2="200" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="312" y="228" fill="#c8641e">agent TCP 1514/1515</text>
+      <text class="tl" x="312" y="228" fill="#c8641e">agent via Internet</text>
 
       <rect x="30" y="274" width="270" height="56" rx="9" fill="#e3edf8" stroke="#2f6eb5" stroke-width="1.5"/>
       <text class="tb" x="165" y="306" fill="#2f6eb5">SRV-WEB-DMZ</text>
       <line x1="300" y1="302" x2="440" y2="232" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="340" y="314" fill="#c8641e">agent TCP 1514/1515</text>
+      <text class="tl" x="340" y="314" fill="#c8641e">agent via Internet</text>
     </g>
     <g>
       <rect x="880" y="30" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
       <text class="tb" x="1015" y="62" fill="#1b7f74">OPNsense agence 2 (Suricata)</text>
       <line x1="880" y1="58" x2="740" y2="140" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="874" y="50" text-anchor="end" fill="#c8641e">syslog UDP 514</text>
+      <text class="tl" x="874" y="50" text-anchor="end" fill="#c8641e">syslog → relais LXC-DNS</text>
 
       <rect x="880" y="150" width="270" height="56" rx="9" fill="#dff1ee" stroke="#1b7f74" stroke-width="1.5"/>
       <text class="tb" x="1015" y="182" fill="#1b7f74">LXC-DNS (agence 2)</text>
       <line x1="880" y1="178" x2="740" y2="182" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="874" y="170" text-anchor="end" fill="#c8641e">agent via IPsec</text>
+      <text class="tl" x="874" y="170" text-anchor="end" fill="#c8641e">relais + agent via Internet</text>
 
       <rect x="880" y="270" width="270" height="56" rx="9" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.5"/>
       <text class="tb" x="1015" y="302" fill="#7b3fa6">VM-CLOUD-WEB</text>
       <line x1="880" y1="298" x2="740" y2="230" stroke="#c8641e" stroke-width="1.6"/>
-      <text class="tl" x="874" y="320" text-anchor="end" fill="#c8641e">agent TCP 1514 via IPsec</text>
+      <text class="tl" x="874" y="320" text-anchor="end" fill="#c8641e">agent TCP 1514 via Internet</text>
     </g>
   </svg>
 
   <h3 style="color:#c0262d;margin-top:3mm">Les 3 attaques de validation (depuis Kali, 192.0.2.100)</h3>
   <table>
     <tr><th style="background:#c0262d;width:8%">Test</th><th style="background:#c0262d">Attaque</th><th style="background:#c0262d">Détection</th><th style="background:#c0262d">Alerte</th><th style="background:#c0262d">Résultat</th></tr>
-    <tr><td><b>T6</b></td><td>Scan Nmap (vers 203.0.113.10, VIP de la DMZ)</td><td>Suricata sur FW-HQ le voit (+ IPS FortiGate si FortiGuard disponible)</td><td>alerte Wazuh</td><td>détecté dans 100 % des essais</td></tr>
-    <tr><td><b>T7</b></td><td>Brute force SSH (Hydra)</td><td>Wazuh repère les échecs</td><td>alerte Wazuh</td><td>IP source bloquée</td></tr>
+    <tr><td><b>T6</b></td><td>Scan Nmap (vers 203.0.113.10, VIP de la DMZ)</td><td>Suricata sur FW-HQ le voit (+ IPS FortiGate si FortiGuard disponible)</td><td>alerte Wazuh Cloud</td><td>détecté dans 100 % des essais</td></tr>
+    <tr><td><b>T7</b></td><td>Brute force SSH (Hydra)</td><td>Wazuh repère les échecs</td><td>alerte Wazuh Cloud</td><td>IP source bloquée</td></tr>
     <tr><td><b>T8</b></td><td>Injection SQL (sqlmap)</td><td>le WAF filtre la requête</td><td>requête bloquée</td><td>événement journalisé</td></tr>
   </table>
   <p style="font-size:8pt;color:#6b7280;text-align:center;margin-top:2.5mm"><b>Bonus :</b> chaque attaque est rattachée à une technique MITRE ATT&amp;CK.</p>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 4</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 4</span></footer>
 </section>
 
 <!-- ============================ PAGE 5 ============================ -->
 <section class="page">
   <div class="bar"></div>
   <h1>5. Le plan d'adressage en un coup d'oeil</h1>
-  <div class="sub">Logique : 10.&lt;site&gt;.&lt;segment&gt;.0/24 - 1 = siège, 2 = agence 1, 3 = agence 2, 10 = cloud, 99 = administration · <span style="background:#fff4d6;padding:0 1mm">surligné = nouveau en v2 / v2.2</span></div>
+  <div class="sub">Logique : 10.&lt;site&gt;.&lt;segment&gt;.0/24 - 1 = siège, 2 = agence 1, 3 = agence 2, 10 = cloud, 99 = administration · <span style="background:#fff4d6;padding:0 1mm">surligné = nouveau en v2 / v2.2 / v2.3</span></div>
 
   <div class="row">
     <div style="flex:1">
@@ -510,7 +524,8 @@
         <tr class="new"><td>FG-HQ</td><td>Siège</td><td>WAN .10 - transit 10.1.0.1</td><td>Pare-feu périphérie (hub IPsec, SD-WAN)</td></tr>
         <tr class="new"><td>FW-HQ-01 / 02</td><td>Siège</td><td>transit .2 / .3 - admin .11 / .12 - VIP .1</td><td>Pare-feu interne HA (OPNsense)</td></tr>
         <tr><td>SRV-AD</td><td>Siège</td><td>10.1.20.10</td><td>AD, DNS, DHCP</td></tr>
-        <tr><td>SRV-WAZUH</td><td>Siège</td><td>10.1.20.20</td><td>SIEM</td></tr>
+        <tr class="new"><td>Wazuh Cloud</td><td>Internet (SaaS)</td><td>adresse de l'environnement</td><td>SIEM géré (D043, remplace SRV-WAZUH)</td></tr>
+        <tr class="new"><td>Relais syslog siège</td><td>Siège</td><td>à décider</td><td>rsyslog + agent Wazuh</td></tr>
         <tr><td>SRV-WEB-DMZ</td><td>Siège</td><td>10.1.30.10</td><td>Serveur web</td></tr>
         <tr><td>PC-HQ</td><td>Siège</td><td>10.1.10.100 (DHCP)</td><td>Poste</td></tr>
         <tr><td>FG-A1</td><td>Agence 1</td><td>WAN .20 - LAN 10.2.10.1</td><td>Pare-feu SD-WAN (admin via INET-RTR)</td></tr>
@@ -519,7 +534,7 @@
         <tr class="new"><td>VPN-B2</td><td>Agence 2</td><td>10.3.0.2 (gw 10.3.0.1)</td><td>Passerelle IPsec (strongSwan, D040)</td></tr>
         <tr><td>PVE (Proxmox)</td><td>Agence 2</td><td>10.99.0.30</td><td>Hyperviseur</td></tr>
         <tr><td>LXC-WEB</td><td>Agence 2</td><td>10.3.20.10</td><td>Serveur web</td></tr>
-        <tr><td>LXC-DNS</td><td>Agence 2</td><td>10.3.20.11</td><td>DNS + agent Wazuh</td></tr>
+        <tr><td>LXC-DNS</td><td>Agence 2</td><td>10.3.20.11</td><td>DNS + agent Wazuh + relais syslog</td></tr>
         <tr><td>PC-A2</td><td>Agence 2</td><td>10.3.10.100 (DHCP)</td><td>Poste</td></tr>
         <tr><td>GW-CLOUD</td><td>Cloud</td><td>10.10.1.4</td><td>Passerelle VPN</td></tr>
         <tr><td>VM-CLOUD-WEB</td><td>Cloud</td><td>10.10.1.10</td><td>Appli web + WAF</td></tr>
@@ -530,7 +545,7 @@
       <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4, numéro du VMnet de transit.</p>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.2, 05/12/2026)</span><span>Page 5</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 5</span></footer>
 </section>
 
 </body>

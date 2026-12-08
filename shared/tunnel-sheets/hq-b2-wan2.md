@@ -1,6 +1,6 @@
 # Tunnel sheet — HQ ↔ Branch 2 over WAN2 (4G)
 
-> Status: **branch side configured 2026-12-05 (VPN-B2, B5e); HQ side to configure (B6, Niama).** Plan B (D040): the tunnel
+> Status: **configured on both ends (07/12, B6)**; used when WAN1 is down (strongSwan fails over to 198.51.100.10) — to prove during T2. Plan B (D040): the tunnel
 > ends on **VPN-B2** (Debian + strongSwan) behind OPNsense. Never put the real PSK here (D025).
 
 ## 1. Endpoints

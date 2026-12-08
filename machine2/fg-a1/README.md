@@ -28,3 +28,19 @@ Snapshot before the test: `pre-w2`.
 `TEST` was used for task 2, then deleted with its policies/route on 2026-11-30; `TEST2` deleted. Note: `config system sdwan` was left with
 `set status enable` (no members) since this test — harmless; the SD-WAN step will configure it.
 Conclusion: 2 tunnels per spoke + SD-WAN fit on FG-A1; the remaining limits are 3 policies and 3 static routes.
+
+## 2026-12-07 — tunnel interface addresses restored
+The tunnel interfaces had lost their addressing (found during T1): restored
+`HQ-WAN1: set ip 10.255.1.2/32, set remote-ip 10.255.1.1/30, allowaccess ping` and
+`HQ-WAN2: set ip 10.255.1.6/32, set remote-ip 10.255.1.5/30, allowaccess ping`.
+Check after any change: `get router info routing-table all | grep 10.255` (S 10.255.1.0/30 via HQ-WAN1, S 10.255.1.4/30 via HQ-WAN2)
+and `get vpn ipsec tunnel summary` (rx/tx increase). Re-export the config after each session.
+
+## 2026-12-08 — SD-WAN (D042)
+Before: policies 1 `LAN-to-WAN-temp` (port3 → port1, all, NAT), 2 `A1-to-HQ`, 3 `HQ-to-A1` (on the tunnels), route 1 default via 203.0.113.1.
+Snapshot `pre-sdwan`, then: policies/route deleted → addresses `HQ-NETS`, `A1-LAN` → SD-WAN zones/members/health checks →
+routes to zones → service `A1-to-HQ` → 3 policies on zones (details in `docs/decisions.md` D042).
+Check: `diagnose sys sdwan member` · `diagnose sys sdwan health-check` · `diagnose sys sdwan service4` (7.4: `service` is ambiguous) ·
+`get router info routing-table all`. State 08/12 with Niama offline: SLA_INET port1/port2 alive (≈37 ms, 0 %), SLA_HQ members dead
+(tunnels down, FG-HQ off) → route 10.1.0.0/16 not installed yet ("Service disabled caused by no outgoing path") — expected.
+

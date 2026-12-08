@@ -13,7 +13,7 @@ Format of each task: **What → How → Why → Done when**.
 Tick the boxes as you go and push this file to Git at the end of each day.
 Need help on a step? Ask Claude (free chat at claude.ai is enough) or Meriem: paste the task and any error message.
 
-**RAM budget on Machine 1:** FG-HQ 2 GB · FW-HQ-01 1–2 GB · FW-HQ-02 1–2 GB · SRV-AD 3 GB · SRV-WAZUH 4–6 GB · SRV-WEB-DMZ 0.5–1 GB · PC-HQ 1 GB · bridge VM 0.5 GB ≈ **14 GB**.
+**RAM budget on Machine 1:** FG-HQ 2 GB · FW-HQ-01 1–2 GB · FW-HQ-02 1–2 GB · SRV-AD 3 GB · ~~SRV-WAZUH 4–6 GB~~ (dropped, D043) · HQ syslog relay 0.5 GB · SRV-WEB-DMZ 0.5–1 GB · PC-HQ 1 GB · bridge VM 0.5 GB ≈ **14 GB**.
 You won't need everything running at the same time this week.
 
 ---
@@ -39,7 +39,7 @@ You won't need everything running at the same time this week.
 - [ ] **4. Download the images (outside the Git folder, e.g. `D:\ISO` or `C:\ISO`)**
   - FortiGate-VM **7.4.13** for VMware: file **`FGT_VM64-v7.4.13.M-build2933-FORTINET.out.ovf.zip`** ("New deployment of FortiGate for VMware"). Fortinet portal → Support → **VM Images** → FortiGate → VMware ESXi (the *Firmware Images* page needs a paid contract).
   - Windows Server **2022** (Standard Evaluation, ISO, Microsoft Evaluation Center) — decision D012
-  - Wazuh OVA (official Wazuh documentation → Virtual Machine OVA)
+  - ~~Wazuh OVA~~ — no longer needed (D043: Wazuh Cloud)
   - Debian 13 netinst (for SRV-WEB-DMZ and the ZeroTier bridge VM)
   - A light client for PC-HQ (Debian/Ubuntu desktop or Windows 10/11 eval)
   - Why 7.4: SSL VPN tunnel mode (required, EF10) is removed in 7.6.3+ (and missing on 2 GB VMs from 7.6.0) and in 8.0. Don't take 7.6.x or 8.0.x even if they are listed first.
@@ -141,7 +141,8 @@ You won't need everything running at the same time this week.
 
 ## Day 5 — Wazuh, DMZ, client, milestone
 
-- [ ] **12. Import SRV-WAZUH**
+- [x] **12. ~~Import SRV-WAZUH~~ — dropped (D043, 08/12)**: the OVA never ran fully on Machine 1; the SOC uses Wazuh Cloud
+  (`docs/plan/wazuh-cloud.md`). Text below kept for history.
   - How: import the Wazuh OVA, set 2 vCPU, 4–6 GB RAM, adapter on VMnet11, static IP **10.1.20.20/24**, gateway 10.1.20.1, DNS 10.1.20.10.
   - Why: Wazuh is installed in week 1 so it is ready to receive logs early (§11: no new configuration in week 4).
   - Done when: the Wazuh dashboard opens from PC-HQ or SRV-AD (`https://10.1.20.20`).

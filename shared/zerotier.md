@@ -57,3 +57,10 @@ ping -c 3 203.0.113.10          # from INET-RTR: FG-HQ across the link
 ## History
 D029 (2026-11-21) carried WAN1/WAN2 as 802.1Q VLAN 10/20 on `ztpp6nv6bo.10` / `.20`. It never passed traffic on the free
 plan; replaced by VXLAN (D037) on 2026-11-22. The old scripts remain as `zt-bridge.sh.vlan-bak` on both VMs and in Git history.
+
+## Reboot test — passed 2026-12-07
+Both bridge VMs rebooted at the same time: the link came back alone (ZeroTier ONLINE, ZeroTier IPs, VXLAN, bridges, FG-HQ reachable on
+WAN1 and WAN2, tunnels re-established). Measured ZeroTier RTT INET-RTR ↔ ZT-BRIDGE: 470–1000 ms (check `zerotier-cli peers`: DIRECT/RELAY).
+Known dependency: ZT-BRIDGE needs an address from VMware NAT/DHCP (VMnet8 192.168.159.0/24) on Niama's PC — if `ens35` shows 169.254.x,
+restart the "VMware DHCP Service" and "VMware NAT Service" on her Windows (Troubleshooting 44).
+

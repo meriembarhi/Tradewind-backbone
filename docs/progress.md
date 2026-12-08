@@ -24,7 +24,7 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 ### Niama — Member 1 (Machine 1)
 - [ ] Check RAM and about **150 GB free disk**
 - [ ] Install VMware Workstation
-- [ ] Download: FortiGate-VM 7.4.13 build 2933, Windows Server 2022 eval (D012), Wazuh OVA (official), Debian 13 netinst
+- [ ] Download: FortiGate-VM 7.4.13 build 2933, Windows Server 2022 eval (D012), Debian 13 netinst (Wazuh OVA no longer needed — D043)
 - [ ] Create the Fortinet support account
 - [ ] Test one FortiGate-VM and **note the trial licence limits** in `docs/decisions.md`
 - [ ] Accept the GitHub invitation and clone the repo: `git clone https://github.com/meriembarhi/Tradewind-backbone.git`
@@ -32,26 +32,92 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 ## Milestones
 | Week | Scope | Milestone | Status |
 |---|---|---|---|
-| W1 | Foundations: VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check | All sites reach the INET router | In progress (Machine 2) |
-| W2 | WAN: IPsec, SD-WAN + SLA, failover, HA | T1–T4 pass | In progress (started 2026-11-30) |
-| W3 | Cloud + security: tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening | T5, T8–T10 pass | Not started |
-| W4 | SOC + deliverables: Wazuh, Kali attacks, test table, report, video (no new config) | T6–T7 pass, report delivered | Not started |
+| W1 | Foundations: VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check | All sites reach the INET router | ✅ Machine 2; HQ reached over WAN1 + WAN2 (07/12) |
+| W2 | WAN: IPsec, SD-WAN + SLA, failover, HA | T1–T4 pass | T1 ✅ (07/12), SD-WAN FG-A1 ✅ (D042); FG-HQ SD-WAN, T2/T3 (J2), T4 open |
+| W3 | Cloud + security: tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening | T5, T8–T10 pass | In progress (Suricata B2 ✅, branch rules ▶️) |
+| W4 | SOC + deliverables: Wazuh Cloud (D043), Kali attacks, test table, report, video (no new config) | T6–T7 pass, report delivered | Not started (trial start = defence − 10 days) |
 
 ## Tests (definition of done)
 | ID | Test | Status |
 |---|---|---|
-| T1 | All tunnels up | ☐ |
+| T1 | All tunnels up | branches ✅ 07/12 · cloud ☐ |
 | T2 | Cut WAN1 during ping → failover < 5 s | ☐ |
 | T3 | tc netem degradation → SD-WAN picks SLA-compliant link | ☐ |
 | T4 | Stop FW-HQ-01 (OPNsense CARP, D030) → ≤ 5 lost packets | ☐ |
 | T5 | Cloud web app reachable via tunnel | ☐ |
-| T6 | Nmap → IPS detection + Wazuh alert | ☐ |
-| T7 | SSH brute force → Wazuh alert + source IP blocked | ☐ |
+| T6 | Nmap → IPS detection + Wazuh Cloud alert | IPS branch 2 ✅ (D041) · Wazuh ☐ |
+| T7 | SSH brute force → Wazuh Cloud alert + source IP blocked | ☐ |
 | T8 | SQL injection → blocked by WAF + logged | ☐ |
 | T9 | DMZ→LAN denied + logged | ☐ |
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-12-08 — Meriem (repo-wide alignment with D040–D043 and the real state)
+- **Statuses brought up to date** everywhere: J1 done 07/12 (reboot test, T1 both branches, B6), SD-WAN FG-A1 done (D042),
+  branch-2 SERVERS rules S1–S3 done (screenshot `w3-13-opnsense-rules-servers.png`; S2 = WEB only, LXCs use the host clock) —
+  `plan-4-weeks.md`, week 2/3 plans of both members, milestones/tests tables here, tunnel sheets, VPN-B2/OPNsense/INET-RTR READMEs,
+  screenshot checklist, `next-session.md` (rewritten: step 5 rules → cloud → defence date; J2 = FG-HQ SD-WAN + T2/T3).
+- **Contradictions removed:** SLA 150 ms / loss 2 % → D042 values (tests/README T3, week-2 FG-HQ SD-WAN task, A1 tunnel sheets,
+  diagram p.2); netem on `ens33` → `vxlan10`; OPNsense WAN2 / IPsec on OPNsense → single WAN + VPN-B2 (D040); T5 tested from SRV-AD
+  only (selectors 10.1.20.0/24); cloud decision = D044; week-3 screenshot names renumbered (w3-13 taken).
+- `shared/tunnel-sheets/hq-cloud.md` repaired (broken placeholders) and pre-filled with decided values (strongSwan GW-CLOUD, DES, NAT-T).
+- `docs/report/scenario-operationnel.md` aligned (VPN-B2, VXLAN, D042 SD-WAN, Wazuh Cloud + relays, D016 wordlist).
+- Week-1 SRV-WAZUH task and OVA download marked dropped (D043); open decisions list refreshed in `decisions.md`.
+- Shared report doc "Rapport de projet — Tradewind-backbone" updated: ch. 9 SOC → Wazuh Cloud (D043, agents out over the
+  Internet TCP 1514/1515, one syslog relay per site, trial = defence − 10 days), flow matrix and HQ/cloud rows without SRV-WAZUH,
+  ch. 4 SD-WAN FG-A1 done (D042), tests table (T1 07/12 A1 + B2-WAN1, T3 = 20 % loss vs SLA ≤ 5 %, T6/T7 Wazuh Cloud),
+  difficulties (+ OVA → D043, latency SLA → D042), limits (+ Wazuh Cloud dependency).
+- **Not done:** PDF v2.3 (regenerate from the HTML).
+
+## 2026-12-08 — Meriem (D043: SOC moves to Wazuh Cloud — documentation)
+- **Done:** D043 applied across the repo. SRV-WAZUH / 10.1.20.20 removed from the design (CLAUDE.md §1–5, D001/D009 marked
+  superseded, `machine1/srv-wazuh/README.md` = obsolete). Flow matrix: agents → **Wazuh Cloud over the Internet TCP 1514/1515**;
+  firewalls → **local syslog relay of their site UDP 514** (branch 2 = LXC-DNS 10.3.20.11, HQ = to decide).
+- New runbook `docs/plan/wazuh-cloud.md` (why, trial timeline = **<DEFENCE_DATE> − 10 days**, account, firewall rules, agents,
+  rsyslog relays, T6/T7/T8 use cases, troubleshooting).
+- Plans: `plan-4-weeks.md` (J0 trial start, J5 = enroll agents + relays, T6–T8 ownership, 3 new risks); week 3 (FW-HQ rules S2/D3/T3,
+  OPNsense **S3 = B2_SERVERS → ! RFC1918 TCP WAZUH_PORTS**, `SERVERS-to-WAZUH-cloud`; cloud provider decision renumbered **D044**);
+  week 4 Wazuh tasks rewritten day by day for both members (Niama = environment, HQ relay/agents, alert views, T7 active response;
+  Meriem = branch-2 relay + agents, VM-CLOUD-WEB agent, Kali attacks). `tests/README.md`: T6/T7/T8 expected results + evidence names.
+- Architecture source `docs/plan/src/Architecture_SDWAN.html` → **v2.3** (Wazuh Cloud box, relays, flow matrix, SOC page);
+  PDF not regenerated yet. Scenario (`docs/report/scenario-operationnel.md`), README, OPNsense README, Niama checklist: D043 notes.
+- **Open:** defence date (→ trial start date), HQ relay host (`<HQ_RELAY_IP>`), whether Wazuh Cloud allows editing the manager
+  configuration (T7 active response), FG-HQ egress policy id for TCP 1514/1515, FG-A1 syslog via the tunnel (optional), T7 target.
+- **Next:** fix the defence date with the supervisor → compute J0; prepare the relays and rules before starting the trial.
+
+## 2026-12-08 — Meriem
+- PVE VM froze on 07/12 evening (console black, no power-off from VMware) → hard stop from Windows. Restart OK: OPNsense, VPN-B2,
+  LXC 101–103 running; previous-boot journal has no error. Thin pool `pve/data` was 75.9 % → snapshots pruned (71.3 %) and pool
+  enlarged +4 GB (14.43 GB, 51.6 %). Details `machine2/proxmox-lxc/README.md`.
+- Still open: SD-WAN FG-A1 step 3 (health-check names cannot contain "-": `SLA_INET`/`SLA_HQ`); FG-A1 has **no policy/route** until
+  SD-WAN steps 4–6 are done (PC-A1 offline meanwhile).
+- **SD-WAN FG-A1 configured (D042):** zones ZN-INET/ZN-VPN, SLA_INET/SLA_HQ (loss ≤ 5 %), routes to zones, rule A1-to-HQ (HQ-WAN1 then
+  HQ-WAN2), 3 policies on zones (`LAN-to-WAN-temp` replaced by web/DNS/ping only). SLA_INET alive on port1/port2 (37 ms, 0 %).
+  Tunnel members dead because Niama's side is off → HQ route installs by itself when FG-HQ is back. Next with Niama: PC-A1 → 10.1.0.1,
+  FG-HQ SD-WAN, T2/T3. Lesson: health-check names cannot contain "-"; members 3/4 had to be re-added.
+- PC-A1 (10.2.10.100) after SD-WAN: ping gateway 10.2.10.1 OK, ping 8.8.8.8 OK → Internet of branch 1 via ZN-INET + policy A1-to-Internet (NAT) validated.
+
+## 2026-12-07 — Meriem + Niama (joint session J1)
+- **Link Machine 1 ↔ Machine 2 down at start:** INET-RTR "Destination Host Unreachable" to 203.0.113.10/198.51.100.10; ZeroTier peer of
+  ZT-BRIDGE (b5a214afd2) at -1/RELAY, ZT-BRIDGE `zerotier-cli info` OFFLINE. Cause: ZT-BRIDGE NAT card `ens35` had 169.254.x (VMware DHCP
+  on Niama's Windows not answering after her reboot/hypervisor change). Fix: restart VMware DHCP + NAT services → ens35 192.168.159.132
+  (VMnet8 192.168.159.0/24) → ZeroTier ONLINE → VXLAN up, FG-HQ reachable on WAN1 and WAN2.
+- **T1 branch 1 validated:** HQ-WAN1/HQ-WAN2 established (IKEv2 des-sha256, DPD ok). Pings through the tunnels first failed
+  (`enc:pkts=0`): FG-A1 tunnel interfaces had **lost `set ip`/`remote-ip`/`allowaccess`** (probably during the 05/12 licence tests).
+  Restored 10.255.1.2/.6 (remote .1/.5) + allowaccess ping on FG-A1 (and FG-HQ side checked by Niama). Result: 5/5 on each tunnel,
+  `get vpn ipsec tunnel summary` rx = tx (WAN1 25/25, WAN2 15/15), 0 errors. Evidence `tests/results/T1/T1-01…03` (session keys redacted).
+- ⚠️ Tunnel RTT 240–1240 ms (ZeroTier path between the two homes) — above the 150 ms SLA planned for SD-WAN: thresholds must be measured
+  and adapted before T3 (check `zerotier-cli peers`: DIRECT vs RELAY).
+- **B6 done — T1 branch 2 validated:** Niama created `B2-WAN1`/`B2-WAN2` on FG-HQ (`machine1/fg-hq/ipsec-hq-b2.md`, NAT-T, selectors
+  10.1.0.0/16 ↔ 10.3.0.0/16, policies 1/2 extended, `B2-NETS`). **PSKs rotated** (old values not available): new HQ–B2 PSKs set on both
+  ends (VPN-B2 `hq.conf` rewritten + `swanctl --load-all`), stored only in `C:\ISO\lab-passwords.txt`. VPN-B2 `swanctl --list-sas`:
+  `hq` ESTABLISHED (203.0.113.30@10.3.0.2[4500] ↔ 203.0.113.10[4500]), `hq-nets` INSTALLED, TUNNEL-in-UDP, ESP DES_CBC/HMAC_SHA2_256,
+  5 packets in/out; `ping -I 10.3.0.2 10.1.0.1` 3/3 (RTT 375–764 ms). Evidence `tests/results/T1/T1-04-vpnb2-sas-ping.png`.
+- **Reboot test passed (week-1 leftover):** `sudo reboot` of INET-RTR and ZT-BRIDGE at the same time → without any manual action:
+  ZeroTier ONLINE, 10.139.151.1/.2, vxlan10/20 + br-wan1/2 UP, INET-RTR ↔ ZT-BRIDGE and FG-HQ (WAN1 + WAN2) answer. ZeroTier RTT itself
+  470–1000 ms (path between the two homes) → SD-WAN SLA thresholds must be based on measurements. Snapshots `reboot-ok` to take.
+- INET-RTR: `~/.ssh` was group-writable (drwxrwxr-x) → sshd ignored the key (password asked) → `chmod 700 ~/.ssh`.
 
 ## 2026-12-05 — Meriem: plan B for branch 2 (D040), steps B1–B5 done
 No password in the repo (D025). Explanations for the report: `docs/report/plan-b-vpn-b2.md`.

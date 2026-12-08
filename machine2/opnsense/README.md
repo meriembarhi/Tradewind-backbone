@@ -117,7 +117,7 @@ Notes: "flowbit … is checked but not set" warnings are harmless (rule pairs sp
 "syslog output deprecated" is a Suricata notice. **OPNsense IPsec service disabled on 2026-12-06** (VPN → IPsec → Connections → Enable IPsec unticked; no connection defined;
 snapshot `pre-ipsec-off`): tunnels end on VPN-B2 (D040), the Destination NAT sends UDP 500/4500 to 10.3.0.2 before charon. Hardening (ES9).
 
-## Branch 2 flow-matrix rules (week 3 task 4, in progress 2026-12-06)
+## Branch 2 flow-matrix rules (week 3 task 4 — LAN 06/12, SERVERS 08/12; defaults/TEMP still to disable)
 Snapshot `pre-rules` (VM 100). Aliases: `B2_LAN` 10.3.10.0/24 · `B2_SERVERS` 10.3.20.0/24 · `HQ_NETS` 10.1.0.0/16 · `BRANCH1` 10.2.0.0/16 ·
 `RFC1918` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 · ports `WEB` 80, 443 · `AD_PORTS` 53, 88, 389, 445, 464.
 
@@ -133,9 +133,19 @@ LAN rules (OPNsense 26.7 Firewall → Rules, interface LAN, IPv4, source B2_LAN,
 | 7 | Pass | TCP | ! RFC1918 | WEB | LAN-to-Internet-web |
 | 8 | Pass | ICMP | LAN address | — | LAN-ping-gateway |
 Still active (to disable at step 5): "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound",
-WAN "TEMP test IPsec A1 – IKE / NAT-T / ESP" (leftovers of the 30/11 test). Next: SERVERS rules S1 DNS upstream, S2 updates, S3 Wazuh.
+WAN "TEMP test IPsec A1 – IKE / NAT-T / ESP" (leftovers of the 30/11 test).
 📸 `docs/report/img/w3-12-opnsense-rules-lan.png`.
 
+SERVERS rules (08/12; alias `WAZUH_PORTS` 1514, 1515; all logged):
+| # | Action | Proto | Source | Destination | Port | Description |
+|---|---|---|---|---|---|---|
+| S1 | Pass | TCP/UDP | 10.3.20.11/32 | ! RFC1918 | 53 | SERVERS-DNS-upstream |
+| S2 | Pass | TCP | B2_SERVERS | ! RFC1918 | WEB | SERVERS-to-Internet-updates |
+| S3 | Pass | TCP | B2_SERVERS | ! RFC1918 | WAZUH_PORTS | SERVERS-to-WAZUH-cloud (agents → Wazuh Cloud, D043) |
+No NTP rule: the LXCs use the Proxmox host clock. OPNsense → LXC-DNS syslog relay (UDP 514) is firewall-originated, no rule needed.
+📸 `docs/report/img/w3-13-opnsense-rules-servers.png`.
+Next (step 5): disable "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound", WAN "TEMP test IPsec A1" ×3 → Apply → tests.
+
 ## Next
-B5e strongSwan file on VPN-B2; B6 tunnels with FG-HQ (with Niama); Suricata ✅ (D041);
-replace the TEMP SERVERS and TRANSIT rules with the flow matrix (week 3).
+B5e ✅ · B6 ✅ (07/12) · Suricata ✅ (D041) · LAN + SERVERS rules ✅ → step 5 (disable defaults/TEMP) → week 4: remote logging
+(filter + suricata) to the relay LXC-DNS 10.3.20.11 UDP 514 (D043, `docs/plan/wazuh-cloud.md` §6).

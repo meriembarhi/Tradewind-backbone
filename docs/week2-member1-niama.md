@@ -14,14 +14,14 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week2-member1-nia
 
 ---
 
-## Status (written by Meriem's side on 06/12 — **Niama: correct the statuses you know**)
+## Status (updated 08/12 from the joint session of 07/12 — **Niama: correct the statuses you know**)
 | Task | State |
 |---|---|
-| 1 Week-1 leftovers (WAN2, FW-HQ-01 Internet, reboot test) | to confirm |
+| 1 Week-1 leftovers (WAN2, FW-HQ-01 Internet, reboot test) | ✅ WAN1 + WAN2 reachable and reboot test passed (07/12); FW-HQ-01 Internet to confirm |
 | 2 HQ–Branch 1 tunnels `A1-WAN1` / `A1-WAN2` | ✅ 30/11 (joint, 5/5 pings each) |
 | 3 HQ routing FG-HQ ↔ FW-HQ (transit 10.1.0.0/29) | to confirm |
-| 4 HQ–Branch 2 tunnels `B2-WAN1` / `B2-WAN2` (B6) | ⏸ joint session J1 (sheet ready: `machine1/fg-hq/ipsec-hq-b2.md`) |
-| 5 SD-WAN on FG-HQ | ⏸ joint session J2 |
+| 4 HQ–Branch 2 tunnels `B2-WAN1` / `B2-WAN2` (B6) | ✅ 07/12 (B2-WAN1 established via NAT-T, PSKs rotated; WAN2 failover tested in T2) |
+| 5 SD-WAN on FG-HQ | ⏸ J2 — FG-A1 side done 08/12 (D042): use the same thresholds |
 | 6 FW-HQ-02 + CARP HA + T4 | to confirm |
 | 7 T2/T3 control role | ⏸ J2 |
 | 8 End of week exports | to confirm |
@@ -59,7 +59,7 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week2-member1-nia
 
 ## Day 4 (Thu 03/12) — HQ–Branch 2 tunnels (B6) ⚠️ JOINT
 
-- [ ] **4. `B2-WAN1` / `B2-WAN2` on FG-HQ** — follow `machine1/fg-hq/ipsec-hq-b2.md` exactly
+- [x] **4. `B2-WAN1` / `B2-WAN2` on FG-HQ** — done 07/12 — follow `machine1/fg-hq/ipsec-hq-b2.md` exactly
   - Peer **203.0.113.30** (OPNsense WAN, forwards UDP 500/4500 to VPN-B2 10.3.0.2); **NAT-T enable**; proposals DES
     as on the sheet; local id = the FG-HQ WAN IP; phase 2 src 10.1.0.0/16, dst 10.3.0.0/16; address object `B2-NETS`;
     extend the existing policies with `append` (no new policy). PSKs come privately from Meriem (never in Git).
@@ -71,8 +71,10 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week2-member1-nia
 
 - [ ] **5. SD-WAN on FG-HQ (EF2–EF5)**
   - Zones `ZN-INET` (port1, port2) and `ZN-VPN` (A1-WAN1, A1-WAN2, B2-WAN1, B2-WAN2); health checks:
-    `SLA-INET` (8.8.8.8) and `SLA-VPN` (ping the branch tunnel IPs 10.255.1.2/.6, 10.255.2.2/.6 when configured);
-    SLA thresholds measured over ZeroTier (latency ≤ 150 ms, loss ≤ 2 %, same as FG-A1).
+    `SLA_INET` (8.8.8.8), `SLA_A1` (ping 10.2.10.1 over A1-WAN1/A1-WAN2) and `SLA_B2` (ping 10.3.0.2 over B2-WAN1/B2-WAN2,
+    source 10.1.0.1 so it matches the B2 selectors 10.1.0.0/16 ↔ 10.3.0.0/16). **Names with `_`, never `-`** (FortiOS refuses it).
+    Thresholds = **D042** (same as FG-A1): interval 2000 ms, probe-timeout 2000 ms, failtime 2, recoverytime 3,
+    **loss ≤ 5 %**, latency ≤ 2000 ms, jitter ≤ 1000 ms — the ZeroTier latency (240–1240 ms) makes a 150 ms SLA impossible.
   - Rules: web/Internet → best quality on ZN-INET; branch traffic → `lowest cost (SLA)` with WAN1 preferred; a "VoIP" rule
     (UDP 5060/RTP range) → lowest latency (EF4, documented even without real VoIP traffic).
   - Done when: `diagnose sys sdwan health-check` shows all members alive; `diagnose sys sdwan service` lists the rules.

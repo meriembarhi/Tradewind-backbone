@@ -111,5 +111,5 @@ Then take the snapshot **"base-ok"**.
 
 ## Notes
 - ZeroTier (task 7) is done: one network `tradewind-wan` (88c5b1f3396b0b17), WAN1 in `vxlan10`, WAN2 in `vxlan20` (D037 — the VLAN method of D029 is dropped by the free plan). Niama's side: `machine1/zerotier-bridge/README.md`.
-- `tc netem` for tests T2/T3: apply it on the WAN1 path (`ens33` or `vxlan10` / `br-wan1`) — to be decided and tested in week 2.
+- `tc netem` for tests T2/T3: applied on **`vxlan10`** (WAN1 between the machines is bridged, not routed) — scripts `tests/t2-wan1-cut.sh`, `tests/t3-netem.sh` (20 % loss, D042).
 - The optional KALI egress rule in `nftables.conf` (`iifname "ens35" oifname "ens36" drop`) can be enabled once Kali's tools are installed.

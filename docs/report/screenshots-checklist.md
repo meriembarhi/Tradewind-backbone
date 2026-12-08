@@ -25,4 +25,4 @@ Only screenshots that prove a result or justify a decision. Topology/addressing 
 | J3 | Both tunnels green | GUI Dashboard > Network > IPsec | `T1-03-fga1-ipsec-gui.png` |
 | J4 | Traffic crosses each tunnel | `execute ping-options source 10.255.1.2` + `execute ping 10.255.1.1`; then source 10.255.1.6 → 10.255.1.5 | `T1-04-ping-wan1.png`, `T1-05-ping-wan2.png` |
 
-Later (branch 2 T1, after B6): VPN-B2 `sudo swanctl --list-sas` showing the hq-nets child SA installed.
+✅ Branch 2 T1 (07/12): VPN-B2 `sudo swanctl --list-sas` with hq-nets INSTALLED + ping → `tests/results/T1/T1-04-vpnb2-sas-ping.png`.

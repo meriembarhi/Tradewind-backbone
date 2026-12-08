@@ -147,3 +147,12 @@ Thin pool `pve/data` 10.4 GB, ~40 % used (2026-11-22), 49.65 % on 2026-12-05 bef
 ## Snapshots
 - VMware snapshot of PVE: **"opnsense-installed"**.
 - Proxmox snapshots: VM 100 `base-ok`, `branch2-ok`, `pre-transit`; VM 104 `base-ok`; CT 101 `nginx-ok`; CT 102 `dns-ok`; CT 103 `dhcp-ok`.
+
+## 2026-12-08 — storage: thin pool cleaned and enlarged
+After a freeze of the PVE VM (07/12 evening, hard power-off from Windows) all guests restarted fine. The thin pool `pve/data`
+(10.43 GB, overcommitted: guests see 31 GB) was at **75.9 %** — a full thin pool freezes or corrupts the guests.
+- Snapshots pruned (kept one per guest): OPNsense `pre-rules`, VPN-B2 `b6-ok`, LXC-DNS `dns-ok2`, LXC-WEB `nginx-ok`, PC-A2 `dhcp-ok`
+  (deleted 100: pre-transit, pre-suricata, pre-ipsec-off, branch2-ok, base-ok · 104: base-ok, pre-b6 · 102: dns-ok) → 71.3 %.
+- Pool enlarged with the free VG space: `lvextend -L +4G pve/data` → **14.43 GB, 51.6 %** (VG free ≈ 0.9 GB left).
+- Rule: check `lvs | grep "data "` before any snapshot, stay under 80 %; prune old snapshots at the end of each week.
+

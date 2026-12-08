@@ -43,7 +43,7 @@ Légende : ✅ terminé · ⏸ reporté · ⬜ à faire
 
 | # | Tâche | Raison |
 |---|---|---|
-| 15 | SRV-WAZUH | Services Wazuh en timeout au démarrage, à reprendre plus tard |
+| 15 | SRV-WAZUH | Services Wazuh en timeout au démarrage → **abandonné (D043, 08/12)** : SOC sur Wazuh Cloud, voir `docs/plan/wazuh-cloud.md` |
 
 ---
 
