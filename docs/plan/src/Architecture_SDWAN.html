@@ -259,7 +259,7 @@
         <li>Machine 1 = le siège : FG-HQ en périphérie (IPsec, SD-WAN), paire HA OPNsense FW-HQ-01/02 pour les zones internes, SOC sur Wazuh Cloud (D043).</li>
         <li>Machine 2 = tout le reste : Internet simulé (INET-RTR), agence 1, agence 2, attaquant, et pilotage du cloud.</li>
         <li>Agence 2 : le tunnel IPsec se termine sur VPN-B2 (Debian + strongSwan) derrière OPNsense, car le noyau d'OPNsense refuse le DES imposé par la licence FortiGate (D039, D040).</li>
-        <li>Les deux machines partagent seulement WAN1 et WAN2, prolongés par un seul réseau ZeroTier, en VXLAN 10 / VXLAN 20 (D037 : l'offre gratuite bloque les VLAN 802.1Q).</li>
+        <li>Seuls WAN1 et WAN2 sont partagés, par ZeroTier en VXLAN 10 / 20 (D037).</li>
       </ul>
     </div>
     <div style="flex:1.3" class="legend">
@@ -495,7 +495,7 @@
         <tr><td>WAN1 (fibre)</td><td>Tous</td><td>VMnet2 · ZT VXLAN 10</td><td>203.0.113.0/24</td><td>203.0.113.1</td></tr>
         <tr><td>WAN2 (4G)</td><td>Tous</td><td>VMnet3 · ZT VXLAN 20</td><td>198.51.100.0/24</td><td>198.51.100.1</td></tr>
         <tr><td>Attaquant</td><td>Externe</td><td>VMnet4</td><td>192.0.2.0/24</td><td>192.0.2.1</td></tr>
-        <tr class="new"><td>Transit FG-HQ ↔ FW-HQ</td><td>Siège</td><td>VMnet19 (à confirmer)</td><td>10.1.0.0/29</td><td>10.1.0.1 (FG-HQ)</td></tr>
+        <tr class="new"><td>Transit FG-HQ ↔ FW-HQ</td><td>Siège</td><td>VMnet19</td><td>10.1.0.0/29</td><td>10.1.0.1 (FG-HQ)</td></tr>
         <tr><td>LAN utilisateurs</td><td>Siège</td><td>VMnet10</td><td>10.1.10.0/24</td><td>10.1.10.1 (VIP FW-HQ)</td></tr>
         <tr><td>Serveurs</td><td>Siège</td><td>VMnet11</td><td>10.1.20.0/24</td><td>10.1.20.1 (VIP FW-HQ)</td></tr>
         <tr><td>DMZ</td><td>Siège</td><td>VMnet12</td><td>10.1.30.0/24</td><td>10.1.30.1 (VIP FW-HQ)</td></tr>
@@ -542,7 +542,7 @@
         <tr><td>INET-RTR (routeur Internet)</td><td>Internet</td><td>.1 sur WAN1, WAN2, attaquant</td><td>Simule Internet, NTP du lab</td></tr>
         <tr><td>ZT-BRIDGE</td><td>Siège</td><td>aucune sur WAN (pont L2)</td><td>Prolonge WAN1 / WAN2</td></tr>
       </table>
-      <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4, numéro du VMnet de transit.</p>
+      <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4 (VMnet19 confirmé).</p>
     </div>
   </div>
   <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 5</span></footer>

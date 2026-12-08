@@ -28,6 +28,5 @@ Plan of the week: `docs/week3-member2-meriem.md` · overview `docs/plan/plan-4-w
 4. Then J3 (HQ–Cloud tunnel, T5) once the cloud VM exists — sheet `shared/tunnel-sheets/hq-cloud.md`.
 
 ## Pending
-- Regenerate `docs/plan/Architecture_SDWAN.pdf` (**v2.3**, D043 Wazuh Cloud) from `docs/plan/src/Architecture_SDWAN.html` (command in the HTML header).
 - Academic FortiGate licence: ask the supervisor; also ask approval of plan B (D040), OPNsense HA at HQ (D030) and Wazuh Cloud (D043).
 - Delete the old folder `C:\Users\vPro\Documents\projet-sdwan`.

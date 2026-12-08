@@ -68,7 +68,11 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
   Internet TCP 1514/1515, one syslog relay per site, trial = defence − 10 days), flow matrix and HQ/cloud rows without SRV-WAZUH,
   ch. 4 SD-WAN FG-A1 done (D042), tests table (T1 07/12 A1 + B2-WAN1, T3 = 20 % loss vs SLA ≤ 5 %, T6/T7 Wazuh Cloud),
   difficulties (+ OVA → D043, latency SLA → D042), limits (+ Wazuh Cloud dependency).
-- **Not done:** PDF v2.3 (regenerate from the HTML).
+- `docs/plan/Architecture_SDWAN.pdf` regenerated (**v2.3**, 5 pages; VMnet19 marked confirmed, page-1 bullet shortened).
+- `docs/plan/Cahier_des_charges_SDWAN.docx` → **v2.0** (layout kept): OPNsense HA behind FG-HQ instead of a FortiGate cluster,
+  VPN-B2, ZeroTier/VXLAN, transits 10.1.0.0/29 + 10.3.0.0/29, ens33–ens36, SLA on loss (D042), Wazuh Cloud + relays (D043),
+  flow matrix, VM sizing (two PCs), tests T3/T4/T6/T7, risks (ZeroTier, Wazuh trial), version history row.
+  Open in it: HQ relay IP, cloud provider (D044), GW-CLOUD public IP, names on the cover page.
 
 ## 2026-12-08 — Meriem (D043: SOC moves to Wazuh Cloud — documentation)
 - **Done:** D043 applied across the repo. SRV-WAZUH / 10.1.20.20 removed from the design (CLAUDE.md §1–5, D001/D009 marked
