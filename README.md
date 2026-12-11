@@ -25,7 +25,7 @@ Full specification and rules: [CLAUDE.md](CLAUDE.md).
 ```
 machine1/   HQ — fg-hq/ srv-ad/ srv-wazuh/ (obsolete, D043) srv-web-dmz/ zerotier-bridge/   (Member 1 — Niama)
 machine2/   inet-router/ fg-a1/ opnsense/ proxmox-lxc/ kali/   (Member 2 — Meriem)
-cloud/      VPC, VM, WAF, tunnel
+cloud/      Azure VNet, VM (web app + WAF + GW-CLOUD), tunnel — D044
 shared/     tunnel-sheets/ — one parameter sheet per IPsec tunnel
 tests/      T1..T10 scripts, results, screenshots
 docs/       plan/, progress.md, decisions.md, report/, diagrams/
@@ -35,7 +35,7 @@ docs/       plan/, progress.md, decisions.md, report/, diagrams/
 
 | File | Content |
 |---|---|
-| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — **v2.3** (two-tier HQ D030, ZeroTier VXLAN D037, branch 2 VPN-B2 D040, Wazuh Cloud D043; PDF to regenerate from the HTML). Source: [`docs/plan/src/Architecture_SDWAN.html`](docs/plan/src/Architecture_SDWAN.html); v1 in Git history (`b5186a2`) |
+| [Architecture_SDWAN.pdf](docs/plan/Architecture_SDWAN.pdf) | Architecture overview, IPsec/SD-WAN, HA & security, SOC, addressing plan — **v2.4** (two-tier HQ D030, ZeroTier VXLAN D037, branch 2 VPN-B2 D040, Wazuh Cloud D043, Azure cloud D044). Source: [`docs/plan/src/Architecture_SDWAN.html`](docs/plan/src/Architecture_SDWAN.html); v1 in Git history (`b5186a2`) |
 | [Cahier_des_charges_SDWAN.docx](docs/plan/Cahier_des_charges_SDWAN.docx) | Requirements specification (cahier des charges) |
 | [plan-4-weeks.md](docs/plan/plan-4-weeks.md) | **Current 4-week plan** (updated 2026-12-08, aligned with D030–D043): overview by member, joint sessions, test ownership and status, deliverables, risks |
 | [Repartition_projet_SDWAN_2_machines.pdf](docs/plan/Repartition_projet_SDWAN_2_machines.pdf) | Kickoff split (20/11, historical — superseded by `plan-4-weeks.md`): logical steps, remote work, coordination |

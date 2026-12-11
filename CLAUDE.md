@@ -68,7 +68,7 @@ Networks:
   HA pfsync VMnet13 172.16.255.0/29 (isolated) | HQ transit FG-HQ↔FW-HQ 10.1.0.0/29 (VMnet19 — D030, confirmed in `machine1/progress-checklist.md`)
 - Branch1 LAN VMnet14 10.2.10.0/24 | Branch2 LAN vmbr2 10.3.10.0/24 | Branch2 servers vmbr3 10.3.20.0/24 |
   Branch2 transit OPNsense↔VPN-B2 vmbr4 10.3.0.0/29 (D040)
-- Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VPC 10.10.0.0/16, subnet 10.10.1.0/24
+- Admin VMnet1 host-only 10.99.0.0/24 (host 10.99.0.1) | Cloud VNet (Azure, D044) 10.10.0.0/16, subnet 10.10.1.0/24
 
 Devices:
 - INET router (INET-RTR): ens33 (VMnet2) 203.0.113.1, ens34 (VMnet3) 198.51.100.1, ens35 (VMnet4) 192.0.2.1,
@@ -85,7 +85,7 @@ Devices:
   OPNsense (D039/D040); OPNsense forwards UDP 500/4500 from FG-HQ to it, static-port source NAT
 - SRV-AD 10.1.20.10 (AD/DNS/DHCP) | SRV-WEB-DMZ 10.1.30.10 | PVE 10.99.0.30 | ~~SRV-WAZUH 10.1.20.20~~ removed (D043)
 - HQ syslog relay `<HQ_RELAY_IP>` (SRV-WEB-DMZ or a small Debian VM — open, D043) | Wazuh Cloud `<WAZUH_CLOUD_ADDRESS>` (Internet)
-- LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent + branch-2 syslog relay, D043) | VM-CLOUD-WEB 10.10.1.10 | GW-CLOUD 10.10.1.4
+- LXC-WEB 10.3.20.10 | LXC-DNS 10.3.20.11 (+Wazuh agent + branch-2 syslog relay, D043) | VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD (same Azure VM, D044)
 - KALI 192.0.2.100 | PCs .100 by DHCP
 
 IPsec tunnels (each built on WAN1 AND WAN2 so SD-WAN can fail over; /30 transit):
@@ -125,7 +125,7 @@ Wazuh Cloud trial (D043): start it on **Thu 10/12** (defence Fri 18/12/2026) so 
 ```
 machine1/   fg-hq/  srv-ad/  srv-wazuh/ (obsolete, D043)  srv-web-dmz/  zerotier-bridge/
 machine2/   inet-router/  fg-a1/  opnsense/  proxmox-lxc/  kali/
-cloud/      (VPC, VM, WAF, tunnel)
+cloud/      (Azure VNet, VM, WAF, tunnel — D044)
 shared/     tunnel-sheets/ (one parameter sheet per tunnel: peers, PSK placeholder, IKE/IPsec proposals, subnets)
 tests/      T1..T10 scripts, results, screenshots
 docs/       progress.md, decisions.md, report chapters, diagrams

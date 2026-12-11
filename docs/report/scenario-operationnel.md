@@ -19,7 +19,7 @@ shipments for industrial customers and sells a customer-facing **shipment-tracki
 | **Siège (Site 1)** — head office | Management, finance, HR, IT and the in-house **SOC** | `10.1.x.x` — Machine 1 (Membre 1) |
 | **Agence 1 (Site 2)** — port warehouse | Dispatch, customs desk, forklift scanners | `10.2.10.0/24` — VMware, Machine 2 (Membre 2) |
 | **Agence 2 (Site 3)** — regional depot | Fleet management, local web catalogue, local DNS | `10.3.x.x` — Proxmox, Machine 2 (Membre 2) |
-| **Cloud Public (Site 10)** | Customer shipment-tracking portal | `10.10.1.0/24` in VPC `10.10.0.0/16` |
+| **Cloud Public (Site 10)** | Customer shipment-tracking portal | `10.10.1.0/24` in Azure VNet `10.10.0.0/16` (D044) |
 
 ### 1.1 How the network is built
 
@@ -42,7 +42,7 @@ shipments for industrial customers and sells a customer-facing **shipment-tracki
   - `OPNsense` with a single WAN `203.0.113.30` and admin `10.99.0.31`. It runs **Suricata** (IPS, D041) and forwards IKE/NAT-T to **`VPN-B2`** `10.3.0.2` (Debian + strongSwan, transit `10.3.0.0/29`), which terminates the HQ tunnels (D040).
   - User LAN `10.3.10.0/24` (`vmbr2`): `PC-A2` gets `10.3.10.100`.
   - Server zone `10.3.20.0/24` (`vmbr3`): `LXC-WEB` `10.3.20.10` and `LXC-DNS` `10.3.20.11`. `LXC-DNS` carries a Wazuh agent and is the branch-2 syslog relay.
-- **Cloud:** `GW-CLOUD` `10.10.1.4` terminates the IPsec tunnel to HQ. `VM-CLOUD-WEB` `10.10.1.10` hosts the tracking portal behind **Nginx + ModSecurity + OWASP CRS**.
+- **Cloud (Microsoft Azure, D044):** one VM, `VM-CLOUD-WEB` `10.10.1.10`, hosts the tracking portal behind **Nginx + ModSecurity + OWASP CRS** and also plays the `GW-CLOUD` role: strongSwan terminates the IPsec tunnel to HQ.
 - **SOC:** **Wazuh Cloud** (managed SaaS, D043). Agents connect out over the Internet (TCP 1514/1515); firewalls send syslog to the relay of their site.
 - **Administration** runs only from `10.99.0.0/24` (`VMnet1` host-only, `10.99.0.1`). The HQ firewalls are reached on `10.99.0.11` (`FW-HQ-01`) and `10.99.0.12` (`FW-HQ-02`); `FG-HQ` is reached through them over the transit `10.1.0.0/29`.
 
@@ -314,8 +314,8 @@ The team records the results in `docs/progress.md` and opens a decision entry fo
 
 | Placeholder | Used in | Note |
 |---|---|---|
-| `<CLOUD_PUBLIC_IP>` | T8 | Public IP of the cloud web endpoint, assigned by the provider |
+| `<CLOUD_PUBLIC_IP>` | T5, T8 | Static public IP of VM-CLOUD-WEB, assigned by Azure (`cloud/README.md`) |
 | `<DMZ_SSH_TEST_TARGET>` | T7 | How Kali reaches SSH on `SRV-WEB-DMZ` (VIP on `203.0.113.10` or another test path) |
 | `<HQ_RELAY_IP>` | SOC | HQ syslog relay host (D043) |
 | `<SSLVPN_PORT>`, `<SSLVPN_POOL>` | T10 | SSL VPN listening port and client address pool |
-| `<CLOUD_PUBLIC_IP>` provider | T5, T8 | Cloud provider choice = D044 (tunnel sheet `shared/tunnel-sheets/hq-cloud.md`, phase-1 name `CLOUD`) |
+| Cloud provider | T5, T8 | Decided: Microsoft Azure, Azure for Students (D044); tunnel sheet `shared/tunnel-sheets/hq-cloud.md`, phase-1 name `CLOUD` |

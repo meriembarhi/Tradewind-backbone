@@ -108,7 +108,7 @@ is opened anywhere. DNS must resolve `<WAZUH_CLOUD_ADDRESS>`. All Internet traff
 | **FG-HQ** | the existing Internet-egress policy (port3 transit → WAN/ZN-INET, NAT) gets a custom service `WAZUH-AGENT` TCP 1514-1515 **appended** — no new policy (3/3 used). If no egress policy exists yet, that is the 3rd slot: decide with the week-3 licence split | HQ agents leave via FG-HQ NAT |
 | FG-HQ | `config log syslogd setting` → server `<HQ_RELAY_IP>` (local-out traffic, no policy needed) | FG-HQ logs |
 | **FG-A1** (optional) | `config log syslogd setting` → server `<HQ_RELAY_IP>`, `source-ip 10.2.10.1` so it matches the tunnel selectors; local-out, **no FG-A1 policy used**; FG-HQ policy 2 (A1-to-HQ) must allow UDP 514 and FW-HQ T3 must list 10.2.10.1 — to verify in a joint session | branch-1 logs (otherwise documented as a limit) |
-| **Cloud security group** | nothing: outbound is allowed by default on the free-tier providers, no inbound needed for Wazuh. `ufw` default outgoing = allow | VM-CLOUD-WEB agent |
+| **Azure NSG** (VM-CLOUD-WEB, D044) | nothing: Azure NSGs allow outbound to the Internet by default, no inbound needed for Wazuh. `ufw` default outgoing = allow | VM-CLOUD-WEB agent |
 
 FG-HQ commands (Niama, snapshot `pre-wazuh` first):
 ```

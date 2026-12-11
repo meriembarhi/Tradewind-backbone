@@ -16,11 +16,11 @@ Format of each task: **What → How → Why → Done when → 📸 Evidence**. �
 Screenshots: send them to Claude, who annotates and saves them in `docs/report/img/` or `tests/results/<test>/`.
 
 **RAM budget:** INET-RTR 1 GB · FG-A1 2 GB · PC-A1 0.5 GB · PVE 10 GB (OPNsense 3 GB, VPN-B2 1 GB, LXCs) · Kali 2 GB
-(only for tests) ≈ 15.5 GB. The cloud VMs run at the provider.
+(only for tests) ≈ 15.5 GB. The cloud VM (VM-CLOUD-WEB) runs in Microsoft Azure (D044).
 
 ---
 
-## Status 2026-12-08
+## Status 2026-12-11
 | Task | State |
 |---|---|
 | 1 Suricata IDS/IPS on OPNsense (C5, D041) | ✅ 06/12 — Nmap from Kali detected then **blocked** on WAN |
@@ -28,10 +28,10 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 | 3 Disable the unused IPsec service on OPNsense | ✅ 06/12 (+ leftover `test-a1.conf` deleted) |
 | 4 Branch 2 rules = flow matrix | ▶️ LAN rules ✅ (06/12), SERVERS S1–S3 ✅ (08/12, `w3-13-opnsense-rules-servers.png`) · next: disable defaults/TEMP, tests |
 | 5 FG-A1 `LAN-to-WAN-temp` → final policy | ✅ 08/12 (`A1-to-Internet`: web/DNS/ping, NAT, via ZN-INET) |
-| 6–9 Cloud C1–C4 (account, VM, WAF, T8) | ⏳ |
+| 6–9 Cloud C1–C4 (account, VM, WAF, T8) | C1 ✅ 11/12 (Azure for Students, budget 10 $ + alerts, **D044**) · ▶️ C2 VNet + VM |
 | 10 HQ–Cloud tunnel (T5) | ⏳ ⚠️ JOINT |
 | 11 Week-2 joint leftovers | ✅ J1 07/12: link restored, **T1 branch 1 ✅**, **B6 + T1 branch 2 ✅**, reboot test ✅; **SD-WAN FG-A1 ✅ 08/12 (D042)** · ▶️ J2: FG-HQ SD-WAN (Niama), T2/T3 |
-| D043 prep (Wazuh Cloud) | S3 ✅ · LXC-DNS relay + agent repo to prepare before the trial starts |
+| D043 prep (Wazuh Cloud) | S3 ✅ · LXC-DNS relay receives OPNsense `filterlog` + Suricata ✅ 11/12 (`w4-06c-relay-suricata-lines.png`) · ▶️ Wazuh agent on LXC-DNS |
 | 12 Full attack rehearsal | ⏳ ⚠️ JOINT (Sat 12/12) |
 | 13 End of week | ⏳ |
 
@@ -113,25 +113,29 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 
 ## Day 2–3 (Tue 08/12 – Wed 09/12) — Cloud: account, network, web VM, WAF
 
-- [ ] **6. C1 — Cloud account + budget alert** (record the provider choice as **D044** — D042 = FG-A1 SD-WAN, D043 = Wazuh Cloud)
-  - Choice criteria: free without expiry, 2 small VMs possible (VM-CLOUD-WEB + GW-CLOUD), public IP, Debian/Ubuntu image.
-    Candidates: Oracle Cloud *Always Free* (2 AMD micro VMs), Google Cloud *e2-micro* (1 VM always free), AWS / Azure
-    (12-month free tier, credit card). If only 1 free VM: GW-CLOUD and the web app run on the **same VM** (strongSwan +
-    Nginx) — note it in D044.
+> **D044 (11/12): provider = Azure for Students.** Vocabulary below: VPC → **VNet** (`vnet-tradewind-cloud`, resource group
+> `rg-tradewind-cloud`), security group / cloud firewall → **NSG**, smallest free shape → small B-series VM. One VM
+> (VM-CLOUD-WEB 10.10.1.10) also plays GW-CLOUD (task 10). Evidence C1: `w3-16-cloud-budget-alert.png`, `w3-16b-azure-budget-alert-thresholds.png`.
+
+- [x] **6. C1 — Cloud account + budget alert** — ✅ 11/12: **Microsoft Azure, Azure for Students (D044)**; Google Cloud was tried
+  first, then abandoned. One VM: GW-CLOUD role and web app on the **same VM** VM-CLOUD-WEB 10.10.1.10 (strongSwan + Nginx).
+  - Choice criteria: free, public IP, Debian/Ubuntu image, ready before 12/12.
+    Candidates considered: Oracle Cloud *Always Free*, Google Cloud *e2-micro*, AWS, Azure.
   - How: create the account (university email), enable MFA on the cloud account, create a **budget alert** at the
     smallest amount (e.g. 1 €/1 $) with an email notification.
   - Why: zero budget (§14); the alert is the safety net if a paid resource is created by mistake.
   - Done when: account + MFA + budget alert exist. 📸 `w3-16-cloud-budget-alert.png`. No account ID or key in Git.
 
-- [ ] **7. C2 — VPC 10.10.0.0/16 + VM-CLOUD-WEB**
-  - How: VPC/VNet **10.10.0.0/16**, subnet **10.10.1.0/24**; VM-CLOUD-WEB private IP **10.10.1.10** (static), Debian 12/13
-    or Ubuntu 24.04, smallest free shape; SSH key only (no password login); security group / cloud firewall:
+- [ ] **7. C2 — VNet 10.10.0.0/16 + VM-CLOUD-WEB** (Azure, D044 — resource group `rg-tradewind-cloud`, region France Central
+  or the region the subscription allows)
+  - How: VNet `vnet-tradewind-cloud` **10.10.0.0/16**, subnet `snet-web` **10.10.1.0/24**; VM-CLOUD-WEB private IP **10.10.1.10**
+    (static), Debian 12/13 or Ubuntu 24.04, small B-series size; static public IP; SSH key only (no password login); **NSG**:
     inbound TCP 22 **from your public IP only**, TCP 80/443 from anywhere (needed for T8 from Kali through INET-RTR's NAT),
     UDP 500/4500 from FG-HQ's real public path (set in task 10).
   - In the VM: `sudo apt update && sudo apt -y upgrade`, timezone Africa/Casablanca, user `labadmin`, `ufw` allow 22/80/443.
   - Why: EF9 — the customer web app lives in the public cloud.
   - Done when: `ssh labadmin@<public IP>` works with the key; `curl http://<public IP>` from INET-RTR answers.
-    Files: `cloud/README.md` (provider, region, shapes, IPs — public IP may be written, no keys). 📸 `w3-17-cloud-vpc-vm.png`.
+    Files: `cloud/README.md` (provider, region, VM size, IPs — public IP may be written, no keys). 📸 `w3-17-cloud-vpc-vm.png`.
 
 - [ ] **8. C3 — Web app + WAF (Nginx + ModSecurity v3 + OWASP CRS)**
   - App: a small test page with a GET parameter that talks to a database (e.g. a 20-line PHP page querying SQLite
@@ -158,12 +162,12 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 ## Day 4 (Thu 10/12) — HQ–Cloud tunnel ⚠️ JOINT
 
 - [ ] **10. GW-CLOUD + tunnel FG-HQ ↔ GW-CLOUD (T5)** ⚠️ **JOINT** (Niama configures the HQ side)
-  - Design: GW-CLOUD 10.10.1.4 = Debian + strongSwan (`swanctl`), like VPN-B2: the Linux kernel accepts ESP-DES (D039), so
+  - Design: GW-CLOUD role = **VM-CLOUD-WEB 10.10.1.10** itself (D044), Debian/Ubuntu + strongSwan (`swanctl`), like VPN-B2: the Linux kernel accepts ESP-DES (D039), so
     it can talk to the EVAL FortiGate. Transit 10.255.3.0/30; selectors **10.1.20.0/24 ↔ 10.10.1.0/24**; FG-HQ peer =
     the public IP the cloud sees from FG-HQ's side (through INET-RTR NAT and the home router), so **NAT-T on** and
     `remote_addrs = %any` + identity by FQDN/keyid (fill `shared/tunnel-sheets/hq-cloud.md` together first).
-  - Cloud side: allow UDP 500/4500 inbound; enable IP forwarding on GW-CLOUD; add a cloud route table entry
-    10.1.0.0/16 → GW-CLOUD (or run everything on one VM — D044).
+  - Cloud side: NSG allows UDP 500/4500 inbound. Gateway and web app are the same VM, so no IP forwarding and no Azure
+    route table entry are needed (D044).
   - Why: EF9 — the HQ reaches the cloud app privately; since D043 the cloud VM's Wazuh agent goes straight
     to Wazuh Cloud over the Internet, not through this tunnel.
   - Done when: `swanctl --list-sas` shows the child SA installed; from SRV-AD (10.1.20.0/24 = the protected HQ subnet) `curl http://10.10.1.10` works
@@ -213,5 +217,5 @@ Screenshots: send them to Claude, who annotates and saves them in `docs/report/i
 
 ## Concepts to learn this week (≈ 1 h/day, ask Claude to explain with your addresses)
 IDS vs IPS · netmap · HOME_NET/EXTERNAL_NET · rule actions and policies · default deny and rule order · aliases ·
-cloud VPC, subnets, route tables, security groups · NAT-T in the cloud · WAF vs IPS (layer 7 vs signatures on packets) ·
+Azure VNet, subnets, NSG, static public IP · NAT-T in the cloud · WAF vs IPS (layer 7 vs signatures on packets) ·
 ModSecurity + OWASP CRS anomaly scoring · SQL injection (UNION-based) · sqlmap basics.

@@ -28,7 +28,7 @@ firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file �
 |---|---|---|---|
 | J1 | ✅ done 07/12 | link restored, reboot test INET-RTR/ZT-BRIDGE ✅, T1 branch 1 ✅ + screenshots, **B6** FG-HQ ↔ VPN-B2 ✅ (T1 branch 2) | T1 ✅ (branches) |
 | J2 | next joint session (≤ Fri 11/12) | SD-WAN FG-A1 ✅ (08/12, D042) → **SD-WAN FG-HQ** (same D042 thresholds) · **T2, T3** (scripts in `tests/`) | T2, T3 |
-| J3 | W3 mid-week | HQ–Cloud tunnel FG-HQ ↔ GW-CLOUD | T5 |
+| J3 | W3 mid-week | HQ–Cloud tunnel FG-HQ ↔ GW-CLOUD (= Azure VM-CLOUD-WEB, D044) | T5 |
 | J0 | **Thu 10/12** (defence Fri 18/12; trial ends 24/12; first agent enrolled by 14/12) | **Start the Wazuh Cloud trial** (Niama creates it, Meriem online): enroll at least one agent the same day (4-day rule), share the environment address/enrollment password privately (`C:\ISO\lab-passwords.txt` only) | — |
 | J4 | W3 Saturday | **full attack rehearsal** T1–T10 (specification: end of week 3) — Wazuh Cloud alerts if the trial is running | all |
 | J5 | W4 Mon–Tue | **Enroll all agents + relays** (HQ relay + SRV-AD/SRV-WEB-DMZ, branch-2 relay LXC-DNS, VM-CLOUD-WEB), check each source in the dashboard, final tests with screenshots, video recording | T6, T7, T8 final |

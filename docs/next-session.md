@@ -1,6 +1,6 @@
 # Next session — Meriem (Machine 2)
 
-Updated 2026-12-08 (after D042 SD-WAN FG-A1 and D043 Wazuh Cloud). Boot Windows into the **"Lab"** entry first (VBS = 0),
+Updated 2026-12-11 (after D044: cloud = Microsoft Azure). Boot Windows into the **"Lab"** entry first (VBS = 0),
 then start INET-RTR → FG-A1 → PVE. Start with `git pull`; end with `scripts\git-sync.ps1`. Snapshot before each risky change.
 Plan of the week: `docs/week3-member2-meriem.md` · overview `docs/plan/plan-4-weeks.md` · SOC runbook `docs/plan/wazuh-cloud.md`.
 
@@ -10,20 +10,29 @@ Plan of the week: `docs/week3-member2-meriem.md` · overview `docs/plan/plan-4-w
 - SD-WAN FG-A1 ✅ (08/12, D042: SLA on loss ≤ 5 %, 3 policies on zones, `LAN-to-WAN-temp` gone) · PC-A1 Internet OK
 - Branch 2 rules: LAN ✅ (06/12), SERVERS S1–S3 ✅ (08/12, S3 = `SERVERS-to-WAZUH-cloud`)
 - D043 documented: SOC on Wazuh Cloud, relays per site
+- 11/12 block 1 ✅: LXC-DNS relay receives OPNsense `filterlog` + Suricata (Nmap from Kali → `[Drop] ET SCAN NMAP -sS`), `w4-06c-relay-suricata-lines.png`
+- 11/12 C1 ✅: Azure for Students, budget alert (**D044** — Google Cloud tried then abandoned)
 
-## ▶️ Resume here (09/12)
-- **First:** OPNsense remote logging sends nothing (tcpdump on LXC-DNS = 0 packets). Open the destination (✏️): Applications **filter + suricata**,
-  Levels ≥ info, 10.3.20.11:514, BSD → Save → **Apply** → on LXC-DNS `timeout 30 tcpdump -ni eth0 -c 5 udp port 514`
-  → then `tail /var/log/remote/10.3.20.1.log`. If still nothing: OPNsense shell `tcpdump -ni vtnet2 udp port 514`, *System → Log Files → General*.
-- Step 6 rules tests ✅ (09/12) · OPNsense timezone → Etc/UTC ✅ · LXC-DNS relay ready (repo + rsyslog), agent tomorrow.
-- Still to check: `timedatectl` on INET-RTR, `get system status` (System time) on FG-A1.
+## ▶️ Resume here (11/12) — block 3: create the Azure VM (task C2, `docs/week3-member2-meriem.md` task 7)
+Everything is in **`cloud/README.md`** (fill in the public IP there once it exists). In the Azure portal:
+1. Resource group **`rg-tradewind-cloud`**, region **France Central** (or the region the subscription allows).
+2. VNet **`vnet-tradewind-cloud` 10.10.0.0/16**, subnet **`snet-web` 10.10.1.0/24**.
+3. VM **VM-CLOUD-WEB**: Debian 12/13 or Ubuntu 24.04, small B-series size, user `labadmin`, **SSH key only**, static public IP,
+   NIC private IP **10.10.1.10 (static)**.
+4. NSG: TCP 22 from **your public IP only**, TCP 80/443 from anywhere, UDP 500/4500 (tunnel).
+5. Check: `ssh labadmin@<public IP>` with the key; `curl http://<public IP>` from INET-RTR. 📸 `w3-17-cloud-vpc-vm.png` (crop or blur
+   the subscription ID if it is visible).
+6. Then C3 WAF → C4 T8 from Kali; give Niama the public IP (tunnel sheet `shared/tunnel-sheets/hq-cloud.md`) and the PSK privately.
+- Still open from 11/12: Wazuh agent on LXC-DNS reading `/var/log/remote/*.log` (needs the Wazuh Cloud values from Niama);
+  LXC-DNS file times one hour ahead of UTC log times → check `timedatectl` there (also `timedatectl` on INET-RTR and
+  `get system status` System time on FG-A1, carried over from 09/12).
 
 ## Previous list
 1. **Push** the D043 documentation: `scripts\git-sync.ps1`.
 2. **Branch 2 rules, step 5 ✅ (08/12)** — 7 rules disabled (incl. LAN-to-HQ-apps), GW_VPNB2 online. ▶️ **Step 6 tests** from PC-A2 / LXC-WEB
    (getent, curl 10.3.20.10, curl https Internet, ping 10.2.10.x blocked in Live View, `nc -zv 10.3.20.10 22` blocked, apt update on LXC-WEB).
    📸 Live View deny → `w3-15-opnsense-live-view-deny.png`.
-3. **Cloud** C1 account + budget alert (record **D044**) → C2 VPC/VM-CLOUD-WEB → C3 WAF → C4 T8 from Kali.
+3. **Cloud** C1 ✅ (Azure, **D044**) → C2 VNet/VM-CLOUD-WEB (block 3 above) → C3 WAF → C4 T8 from Kali.
 4. Defence **Fri 18/12** → **start the Wazuh Cloud trial Thu 10/12** (Niama + Meriem online, enroll one agent the same day).
    Before that date: LXC-DNS `apt-get install -y rsyslog gnupg curl` + relay config (§6) + Wazuh APT repo (§5, without installing the agent).
 

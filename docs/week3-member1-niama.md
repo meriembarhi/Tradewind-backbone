@@ -86,6 +86,8 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week3-member1-nia
 - [ ] **8. Tunnel FG-HQ ↔ GW-CLOUD (EF9, T5)**
   - Fill `shared/tunnel-sheets/hq-cloud.md` together first: transit 10.255.3.0/30, selectors 10.1.20.0/24 ↔ 10.10.1.0/24,
     DES proposals (EVAL), **NAT-T on** (FG-HQ reaches the cloud through INET-RTR's NAT + home router), dead-peer detection.
+  - Cloud side (D044, 11/12): one **Azure** VM 10.10.1.10 holds the app, the WAF and the strongSwan end (GW-CLOUD role). No Azure
+    account needed: Meriem gives the public IP (tunnel sheet) and the PSK (privately).
   - FG-HQ: phase1/phase2 `CLOUD`, add to SD-WAN zone ZN-VPN (covered by the 10.0.0.0/12 route), extend policies with `append`.
   - Done when: tunnel up both sides; SRV-AD `curl http://10.10.1.10` works (**T5**; selectors cover 10.1.20.0/24 only, not PC-HQ). 📸 `tests/results/T5/`.
 

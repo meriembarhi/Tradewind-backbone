@@ -53,6 +53,17 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-12-11 — Meriem (solo day): branch 2 syslog relay validated with Suricata
+- **Done:** LXC-DNS relay checked after start-up: rsyslog active, UDP 514 listening, `/var/log/remote/10.3.20.1.log` filled
+  (62 `filterlog` lines) → the 09/12 blocker (OPNsense sending nothing) is gone. Noise seen: Windows host 10.99.0.1 broadcast
+  UDP 57621 (Spotify LAN discovery) blocked on ADMIN (vtnet3); NTP 203.0.113.30 → 203.0.113.1 passed.
+- **T6 chain, branch-2 part:** Kali `sudo nmap -sS -Pn -p 1-200 203.0.113.30` (11:33 UTC) → Suricata `[Drop] ET SCAN NMAP -sS`
+  (sid 2009582, action blocked, src 192.0.2.100) → syslog → LXC-DNS relay file. Evidence `docs/report/img/w4-06c-relay-suricata-lines.png`.
+- **Found:** LXC-DNS shows file times one hour ahead of OPNsense/UTC log times (display timezone) → check `timedatectl` before Wazuh.
+- **Docs:** repo aligned on **D044** (cloud = Microsoft Azure, Azure for Students; one VM VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD; VNet
+  `vnet-tradewind-cloud` 10.10.0.0/16, NSG) — `cloud/README.md` created, architecture PDF **v2.4**, scenario, week plans, next-session.
+- **Next:** Wazuh agent on LXC-DNS reads `/var/log/remote/*.log` (needs the Wazuh Cloud values from Niama); cloud C1–C4 today.
+
 ## 2026-12-09 (morning, 2) — Meriem: OPNsense timezone + branch 2 syslog relay prepared (Wazuh Cloud, D043)
 - **Done:** OPNsense timezone Africa/Casablanca (+1 h vs host) → **Etc/UTC**; PVE/LXC clock checked (UTC, synchronised).
   LXC-DNS: `gnupg curl rsyslog` installed, Wazuh APT repo + signing key added (agent NOT installed — tomorrow with the trial values),

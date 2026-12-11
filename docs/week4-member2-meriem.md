@@ -127,8 +127,9 @@ After each test Niama exports the CSV of the alerts (`tests/results/<T>/<T>-wazu
 ## Thu 17/12 (evening) — Freeze · Fri 18/12 — Defence (was planned Sat 19–Sun 20)
 - [ ] **15. Final exports and freeze**: snapshots `final` on every VM; exports without secrets; final `progress.md`;
   push with `scripts\git-sync.ps1`; tag the repo (`git tag v1.0-defence`).
-- [ ] **16. Delete the cloud resources after the demo** (§14): VMs, disks, public IPs, VPC; check the billing page shows 0;
-  keep the budget alert until the account is closed. Note the deletion date in `progress.md`. 📸 billing page.
+- [ ] **16. Delete the cloud resources after the demo** (§14): delete the resource group **`rg-tradewind-cloud`** (VM, disk, NIC, public IP,
+  NSG, VNet — procedure in `cloud/README.md`); check in the portal that no resource is left;
+  keep the budget alert until the subscription is closed. Note the deletion date in `progress.md`. 📸 empty resource list.
   Wazuh Cloud end (D043): check Niama exported the CSV/screenshots, then `systemctl disable --now wazuh-agent` on LXC-DNS,
   VM-CLOUD-WEB (deleted anyway) and VPN-B2; let the trial expire (no billing).
 

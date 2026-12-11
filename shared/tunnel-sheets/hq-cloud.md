@@ -8,9 +8,9 @@
 ## 1. Endpoints
 | | HQ side (Machine 1) | Cloud side |
 |---|---|---|
-| Device | FG-HQ (edge FortiGate, D030) | GW-CLOUD 10.10.1.4 — Debian + strongSwan `swanctl` (like VPN-B2: the Linux kernel accepts ESP-DES, D039/D040) |
+| Device | FG-HQ (edge FortiGate, D030) | **VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD role** (one Azure VM, D044) — Debian/Ubuntu + strongSwan `swanctl` (like VPN-B2: the Linux kernel accepts ESP-DES, D039/D040) |
 | WAN link | ____ (WAN1 port1 or WAN2 port2 — open decision) | cloud public IP |
-| Public / WAN IP | 203.0.113.10 or 198.51.100.10 inside the lab; the cloud sees the **home router's public IP** (INET-RTR NAT + home NAT) | ____ (public IP from the provider, D044) |
+| Public / WAN IP | 203.0.113.10 or 198.51.100.10 inside the lab; the cloud sees the **home router's public IP** (INET-RTR NAT + home NAT) ____ (Azure **static** public IP, D044). Azure does 1:1 NAT: the VM itself only sees 10.10.1.10 → NAT-T, identity not based on the IP |
 | Tunnel interface name | `CLOUD` | strongSwan connection `hq`, child `hq-cloud` |
 | Transit IP (10.255.3.0/30) | 10.255.3.1 (optional, like B2) | — (policy-based) |
 | Peer ID (local / remote) | ____ (FQDN or keyid, because the source address is NATed) | ____; `remote_addrs = %any` |
@@ -50,16 +50,17 @@ Selector style: explicit subnets (as for branch 2).
 | Field | Value |
 |---|---|
 | FG-HQ | covered by the planned `10.0.0.0/12 → ZN-VPN` route (`machine1/fg-hq/ipsec-hq-b2.md` step 5) or a static route 10.10.1.0/24 → `CLOUD` (route budget 3/3) |
-| Cloud | IP forwarding on GW-CLOUD + cloud route table 10.1.0.0/16 → GW-CLOUD (or GW-CLOUD and the web app on one VM — D044) |
-| Cloud security group | inbound UDP 500/4500 from the home public IP; TCP 80/443 for T8; SSH from the admin public IP only |
+| Cloud | nothing to add: gateway and web app are the **same VM** (D044), so no IP forwarding and no Azure route table entry |
+| Cloud firewall | Azure **NSG** on the VM NIC/subnet: inbound UDP 500/4500 from the home public IP; TCP 80/443 for T8; SSH 22 from the admin public IP only |
 
 ## 7. Verification commands
 - FG-HQ: `diagnose vpn ike gateway list name CLOUD` · `diagnose vpn tunnel list name CLOUD` · `get vpn ipsec tunnel summary`
-- GW-CLOUD: `sudo swanctl --list-sas 2>&1 | grep -v plugin` (ESTABLISHED + `hq-cloud` INSTALLED)
+- VM-CLOUD-WEB (GW-CLOUD role): `sudo swanctl --list-sas 2>&1 | grep -v plugin` (ESTABLISHED + `hq-cloud` INSTALLED)
 - T5: from SRV-AD (inside 10.1.20.0/24) `curl -I http://10.10.1.10` → HTTP 200; counters increase. 📸 `tests/results/T5/`.
 
 ## 8. Notes
-- Open: which HQ WAN, cloud provider and public IP (D044), peer identities.
+- Provider decided 11/12: **Azure for Students** (D044). Niama needs no Azure account: Meriem gives her the VM public IP (here) and the PSK (privately).
+- Open: which HQ WAN, Azure public IP, peer identities.
 
 ## 9. Sign-off
 | Member | Reviewed sheet | Configured own end | Date |

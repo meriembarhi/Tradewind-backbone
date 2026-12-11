@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Architecture SD-WAN hybride v2.3</title>
-<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.3, 08/12/2026: SOC = Wazuh Cloud + relais syslog, D043; v2.2, 05/12/2026: plan B agence 2 = VPN-B2 derrière OPNsense, D039/D040; v2.1 22/11/2026: VXLAN, D037).
+<title>Architecture SD-WAN hybride v2.4</title>
+<!-- Source of docs/plan/Architecture_SDWAN.pdf (v2.4, 11/12/2026: cloud = Azure, GW-CLOUD = VM-CLOUD-WEB 10.10.1.10, D044; v2.3, 08/12/2026: SOC = Wazuh Cloud + relais syslog, D043; v2.2, 05/12/2026: plan B agence 2 = VPN-B2 derrière OPNsense, D039/D040; v2.1 22/11/2026: VXLAN, D037).
      Regenerate (PowerShell, from the repo root):
      & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --no-pdf-header-footer --print-to-pdf="docs\plan\Architecture_SDWAN.pdf" "docs\plan\src\Architecture_SDWAN.html"
      v1 (original plan) is in Git history: git show b5186a2:docs/plan/Architecture_SDWAN.pdf -->
@@ -148,11 +148,11 @@
 
     <rect x="548" y="250" width="172" height="232" rx="12" fill="#efe4f6" stroke="#7b3fa6" stroke-width="1.5"/>
     <text class="tb" x="634" y="272" fill="#7b3fa6">CLOUD PUBLIC</text>
-    <text class="ts" x="634" y="290">offre gratuite · VPC 10.10.0.0/16</text>
+    <text class="ts" x="634" y="290">Azure · VNet 10.10.0.0/16</text>
     <rect x="562" y="302" width="144" height="62" rx="7" fill="#f8f1fc" stroke="#7b3fa6"/>
-    <text class="tb" x="634" y="324" fill="#7b3fa6">GW-CLOUD</text>
-    <text class="t" x="634" y="340">10.10.1.4</text>
-    <text class="ts" x="634" y="355">passerelle VPN IPsec</text>
+    <text class="tb" x="634" y="324" fill="#7b3fa6">GW-CLOUD (rôle)</text>
+    <text class="t" x="634" y="340">10.10.1.10</text>
+    <text class="ts" x="634" y="355">strongSwan · même VM</text>
     <line x1="634" y1="364" x2="634" y2="380" stroke="#7b3fa6" stroke-width="1.5"/>
     <rect x="562" y="380" width="144" height="88" rx="7" fill="#f8f1fc" stroke="#7b3fa6"/>
     <text class="tb" x="634" y="401" fill="#7b3fa6">VM-CLOUD-WEB</text>
@@ -271,7 +271,7 @@
       <div><span class="l" style="border-top:2px dashed #c8641e"></span>Agents → Wazuh Cloud (Internet)</div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 1</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.4, 11/12/2026)</span><span>Page 1</span></footer>
 </section>
 
 <!-- ============================ PAGE 2 ============================ -->
@@ -343,7 +343,7 @@
       </ul>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 2</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.4, 11/12/2026)</span><span>Page 2</span></footer>
 </section>
 
 <!-- ============================ PAGE 3 ============================ -->
@@ -410,7 +410,7 @@
       </div>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 3</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.4, 11/12/2026)</span><span>Page 3</span></footer>
 </section>
 
 <!-- ============================ PAGE 4 ============================ -->
@@ -478,7 +478,7 @@
     <tr><td><b>T8</b></td><td>Injection SQL (sqlmap)</td><td>le WAF filtre la requête</td><td>requête bloquée</td><td>événement journalisé</td></tr>
   </table>
   <p style="font-size:8pt;color:#6b7280;text-align:center;margin-top:2.5mm"><b>Bonus :</b> chaque attaque est rattachée à une technique MITRE ATT&amp;CK.</p>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 4</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.4, 11/12/2026)</span><span>Page 4</span></footer>
 </section>
 
 <!-- ============================ PAGE 5 ============================ -->
@@ -505,7 +505,7 @@
         <tr><td>Serveurs</td><td>Agence 2</td><td>vmbr3</td><td>10.3.20.0/24</td><td>10.3.20.1</td></tr>
         <tr class="new"><td>Transit OPNsense ↔ VPN-B2</td><td>Agence 2</td><td>vmbr4</td><td>10.3.0.0/29</td><td>10.3.0.1 (OPNsense)</td></tr>
         <tr><td>Administration</td><td>Tous</td><td>VMnet1</td><td>10.99.0.0/24</td><td>10.99.0.1</td></tr>
-        <tr><td>VPC cloud</td><td>Cloud</td><td>fournisseur</td><td>10.10.1.0/24</td><td>passerelle VPC</td></tr>
+        <tr><td>VNet cloud (Azure)</td><td>Cloud</td><td>snet-web</td><td>10.10.1.0/24</td><td>passerelle Azure</td></tr>
       </table>
 
       <h3 style="color:#7b3fa6;margin-top:4mm">Tunnels IPsec</h3>
@@ -536,7 +536,7 @@
         <tr><td>LXC-WEB</td><td>Agence 2</td><td>10.3.20.10</td><td>Serveur web</td></tr>
         <tr><td>LXC-DNS</td><td>Agence 2</td><td>10.3.20.11</td><td>DNS + agent Wazuh + relais syslog</td></tr>
         <tr><td>PC-A2</td><td>Agence 2</td><td>10.3.10.100 (DHCP)</td><td>Poste</td></tr>
-        <tr><td>GW-CLOUD</td><td>Cloud</td><td>10.10.1.4</td><td>Passerelle VPN</td></tr>
+        <tr><td>GW-CLOUD</td><td>Cloud</td><td>10.10.1.10 (= VM-CLOUD-WEB)</td><td>Passerelle VPN (strongSwan, D044)</td></tr>
         <tr><td>VM-CLOUD-WEB</td><td>Cloud</td><td>10.10.1.10</td><td>Appli web + WAF</td></tr>
         <tr><td>KALI</td><td>Attaquant</td><td>192.0.2.100</td><td>Tests d'intrusion</td></tr>
         <tr><td>INET-RTR (routeur Internet)</td><td>Internet</td><td>.1 sur WAN1, WAN2, attaquant</td><td>Simule Internet, NTP du lab</td></tr>
@@ -545,7 +545,7 @@
       <p style="font-size:7.5pt;color:#6b7280;margin-top:2mm">À confirmer par Niama (D030) : FW-HQ-02 10.1.0.3, VIP transit 10.1.0.4 (VMnet19 confirmé).</p>
     </div>
   </div>
-  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.3, 08/12/2026)</span><span>Page 5</span></footer>
+  <footer><span>Tradewind-backbone - Projet Réseaux WAN et Cybersécurité - Architecture SD-WAN hybride (v2.4, 11/12/2026)</span><span>Page 5</span></footer>
 </section>
 
 </body>

@@ -260,12 +260,27 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Limits (report):** logs leave the lab over the Internet (lab data only); dependency on the trial window and on Internet on demo day.
 - SRV-WAZUH VM (10.1.20.20) no longer needed. The cloud provider choice for the web app becomes **D044**.
 
-## Open decisions (updated 2026-12-08)
+## D044 — 2026-12-11 — Cloud: Microsoft Azure (Azure for Students), one VM for the web app, WAF and GW-CLOUD
+- **Context:** the cloud part (EF9, ES7, T5, T8) needs a public VM, zero budget, ready before the rehearsal (12/12) and the defence (18/12).
+  Candidates: Oracle Cloud Always Free (2 VMs, sign-up often refused or slow), Google Cloud (1 e2-micro always free), AWS/Azure.
+- **History (11/12):** Google Cloud (one e2-micro in a US region, VPC 10.10.0.0/16) was chosen first, tried, then **abandoned** the same day.
+- **Decision:** **Microsoft Azure**, subscription **Azure for Students**. Resource group **`rg-tradewind-cloud`**, region **France Central**
+  (or the region the subscription allows), VNet **`vnet-tradewind-cloud` 10.10.0.0/16**, subnet **`snet-web` 10.10.1.0/24**, one Linux VM
+  **VM-CLOUD-WEB**, private IP **10.10.1.10** (static). The same VM runs the web app, Nginx + ModSecurity + OWASP CRS (WAF) **and**
+  strongSwan (**GW-CLOUD role**, HQ–Cloud tunnel, D039 DES, NAT-T) — no separate GW-CLOUD VM (the former 10.10.1.4 is dropped), no Azure
+  route table entry needed.
+- **NSG:** inbound TCP 22 from Meriem's public IP only, TCP 80/443 from anywhere, UDP 500/4500 for the tunnel.
+- **Consequences:** `shared/tunnel-sheets/hq-cloud.md`: GW-CLOUD = VM-CLOUD-WEB (10.10.1.10), selectors 10.1.20.0/24 ↔ 10.10.1.0/24.
+  Niama needs no Azure account: Meriem gives her the VM public IP (tunnel sheet) and the PSK (privately). The VM's Wazuh agent goes
+  straight to Wazuh Cloud (D043). Details and deletion procedure: `cloud/README.md`.
+- **Limits (report):** one VM = gateway and application on the same host (no separation); delete the resource group after the defence.
+
+## Open decisions (updated 2026-12-11)
 - ~~Defence date~~ → **Fri 18/12/2026** (given 08/12); Wazuh Cloud trial starts **Thu 10/12** (D043).
 - **HQ syslog relay host** (D043): small Debian VM in SERVERS (recommended) or SRV-WEB-DMZ — Niama.
 - Wazuh Cloud trial: can the manager configuration be edited (T7 active response)? If not → fail2ban fallback, documented.
 - FG-A1 syslog → HQ relay through the tunnel (optional, D043) — to test in a joint session.
-- **D044 — cloud provider** for VM-CLOUD-WEB / GW-CLOUD, and which HQ WAN carries the HQ–Cloud tunnel (sheet `shared/tunnel-sheets/hq-cloud.md`).
+- ~~D044 — cloud provider~~ → Microsoft Azure (Azure for Students), one VM VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD (D044, 11/12). Still open: which HQ WAN carries the HQ–Cloud tunnel (sheet `shared/tunnel-sheets/hq-cloud.md`).
 - T10 scope: CLAUDE.md and the PDF say "read-only admin cannot change config (+ MFA)"; the scenario brief also linked SSL VPN to T10. The scenario currently covers both under T10.
 - T7 target path: how KALI reaches SSH on SRV-WEB-DMZ (test-only policy `KALI-to-DMZ-ssh-test`, source 192.0.2.100 only).
 - SSL VPN port and client pool.
