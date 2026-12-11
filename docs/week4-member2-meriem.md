@@ -5,7 +5,7 @@
 > SRV-WAZUH / 10.1.20.20 apply to the cloud environment instead.
 
 
-**Dates:** Mon 14/12 → Sun 20/12/2026 (defence date to confirm: `<DEFENCE_DATE>`).
+**Dates:** Mon 14/12 → **Fri 18/12/2026 = defence day**. ⚠️ Video, defence rehearsal and freeze move to **Wed 16/12 – Thu 17/12**.
 **Goal of the week:** Machine 2's logs reach **Wazuh Cloud** (D043), every Kali attack is detected (and blocked where required)
 with evidence, the test table, MITRE map and Meriem's report chapters are finished, cloud resources are deleted after the demo.
 **Meriem's SOC role (D043):** branch-2 relay (LXC-DNS) + branch-2 agents (LXC-DNS, VPN-B2 optional), VM-CLOUD-WEB agent,
@@ -20,7 +20,7 @@ Ask Claude: *"I'm Meriem, Member 2. Help me with task X of docs/week4-member2-me
 
 ---
 
-## Before week 4 — J0, trial start day (`<DEFENCE_DATE>` − 10 days, ideally ≤ 12/12) ⚠️ JOINT
+## Before week 4 — J0, trial start day (**Thu 10/12** — defence Fri 18/12, trial ends 24/12) ⚠️ JOINT
 - [ ] **0. Be ready when Niama starts the trial** (runbook §2)
   - Rule S3 on OPNsense SERVERS = `B2_SERVERS → ! RFC1918 TCP WAZUH_PORTS (1514, 1515)`, description `SERVERS-to-WAZUH-cloud`, log on.
   - LXC-DNS: `apt-get install -y rsyslog gnupg curl`, relay file written (task 2), Wazuh APT repo added (runbook §5, steps up to
@@ -124,7 +124,7 @@ After each test Niama exports the CSV of the alerts (`tests/results/<T>/<T>-wazu
 - [ ] **14. Defence rehearsal**: slides (Slides artifact), who presents what, timing, likely jury questions (DES, plan B,
   HOME_NET, why OPNsense HA, cloud choice).
 
-## Day 6–7 (Sat 19/12 – Sun 20/12) — Freeze
+## Thu 17/12 (evening) — Freeze · Fri 18/12 — Defence (was planned Sat 19–Sun 20)
 - [ ] **15. Final exports and freeze**: snapshots `final` on every VM; exports without secrets; final `progress.md`;
   push with `scripts\git-sync.ps1`; tag the repo (`git tag v1.0-defence`).
 - [ ] **16. Delete the cloud resources after the demo** (§14): VMs, disks, public IPs, VPC; check the billing page shows 0;

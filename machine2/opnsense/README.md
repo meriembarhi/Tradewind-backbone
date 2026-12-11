@@ -27,7 +27,7 @@ WAN2 (198.51.100.30) is not connected (open decision in `docs/decisions.md`).
 
 ## System settings
 - Hostname **`opnsense`**, domain **`tradewind.lab`** (*System → Settings → General*).
-- Timezone **Africa/Casablanca**.
+- Timezone **Etc/UTC** (was Africa/Casablanca, which OPNsense applied as UTC+1 while the host is UTC+0 — changed 2026-12-09 for log correlation in Wazuh).
 - NTP: server **203.0.113.1** with `iburst` (*Services → Network Time → General*) — D013.
 
 ## First GUI access — console trick
@@ -128,7 +128,7 @@ LAN rules (OPNsense 26.7 Firewall → Rules, interface LAN, IPv4, source B2_LAN,
 | 2 | Pass | TCP/UDP | 10.3.20.11/32 | 53 | LAN-to-DNS |
 | 3 | Pass | TCP | 10.3.20.10/32 | WEB | LAN-to-WEB-local |
 | 4 | Pass | TCP/UDP | 10.1.20.0/24 | AD_PORTS | LAN-to-HQ-AD |
-| 5 | Pass | TCP | 10.1.20.0/24 | WEB | LAN-to-HQ-apps |
+| 5 | Pass | TCP | 10.1.20.0/24 | WEB | LAN-to-HQ-apps — **disabled 08/12** (D043: no web app left in 10.1.20.0/24) |
 | 6 | Pass | ICMP | HQ_NETS | — | LAN-to-HQ-ping (T1) |
 | 7 | Pass | TCP | ! RFC1918 | WEB | LAN-to-Internet-web |
 | 8 | Pass | ICMP | LAN address | — | LAN-ping-gateway |
@@ -144,8 +144,10 @@ SERVERS rules (08/12; alias `WAZUH_PORTS` 1514, 1515; all logged):
 | S3 | Pass | TCP | B2_SERVERS | ! RFC1918 | WAZUH_PORTS | SERVERS-to-WAZUH-cloud (agents → Wazuh Cloud, D043) |
 No NTP rule: the LXCs use the Proxmox host clock. OPNsense → LXC-DNS syslog relay (UDP 514) is firewall-originated, no rule needed.
 📸 `docs/report/img/w3-13-opnsense-rules-servers.png`.
-Next (step 5): disable "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound", WAN "TEMP test IPsec A1" ×3 → Apply → tests.
+**Step 5 done 2026-12-08:** disabled "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound", WAN "TEMP test IPsec A1" ×3 and LAN-to-HQ-apps.
+📸 `docs/report/img/w3-14a-opnsense-rules-before.png`, `w3-14b/c/d-opnsense-rules-after*.png`. **Step 6 tests ✅ 2026-12-09** (PC-A2 10.3.10.159): rules 2, 3, 7, 8 pass; rule 1 blocks 10.2.10.1; SSH 10.3.20.10:22 and SMTP 1.1.1.1:25 time out (implicit deny).
+Live View filter `10.3.10` shows the rule names. 📸 `w3-15-pc-a2-flow-tests.png`, `w3-16-opnsense-live-view-lan.png`.
 
 ## Next
-B5e ✅ · B6 ✅ (07/12) · Suricata ✅ (D041) · LAN + SERVERS rules ✅ → step 5 (disable defaults/TEMP) → week 4: remote logging
+B5e ✅ · B6 ✅ (07/12) · Suricata ✅ (D041) · LAN + SERVERS rules ✅ → step 5 ✅ (08/12) → step 6 tests ✅ (09/12) → remote logging to LXC-DNS configured 09/12 (*System → Settings → Logging → Remote*: UDP(4) 10.3.20.11:514, filter + suricata, BSD format) — **not sending yet** (Troubleshooting 51) → week 4:
 (filter + suricata) to the relay LXC-DNS 10.3.20.11 UDP 514 (D043, `docs/plan/wazuh-cloud.md` §6).

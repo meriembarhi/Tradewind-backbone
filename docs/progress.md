@@ -53,6 +53,40 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-12-09 (morning, 2) — Meriem: OPNsense timezone + branch 2 syslog relay prepared (Wazuh Cloud, D043)
+- **Done:** OPNsense timezone Africa/Casablanca (+1 h vs host) → **Etc/UTC**; PVE/LXC clock checked (UTC, synchronised).
+  LXC-DNS: `gnupg curl rsyslog` installed, Wazuh APT repo + signing key added (agent NOT installed — tomorrow with the trial values),
+  rsyslog relay `/etc/rsyslog.d/10-tradewind-relay.conf` (UDP 514, only 10.3.20.1, one file per source in `/var/log/remote/`) +
+  logrotate (daily, 7) — copies in `machine2/branch2/lxc-dns/`. OPNsense *System → Settings → Logging → Remote*: UDP(4) 10.3.20.11:514,
+  "Relay LXC-DNS -> Wazuh Cloud (D043)". Evidence `docs/report/img/w4-06a-relay-lxcdns-listening.png`, `w4-06b-opnsense-remote-logging.png`.
+- **Blocker:** nothing arrives on the relay (`tcpdump -ni eth0 udp port 514` on LXC-DNS: 0 packets) → OPNsense is not sending.
+  To check: Apply on the Logging page, destination fields (Applications filter + suricata, Levels ≥ info), then tcpdump again (Troubleshooting 51).
+- **Next:** fix the sender; INET-RTR / FG-A1 time check; Wazuh Cloud trial **10/12** with Niama (agent on LXC-DNS).
+
+## 2026-12-09 — Meriem: branch 2 rules, step 6 tests passed
+- **Done:** from PC-A2 (10.3.10.159): ✅ DNS lxc-web (rule 2), ✅ curl http lxc-web 200 (rule 3), ✅ curl https debian.org 200 (rule 7),
+  ✅ ping gateway (rule 8); ❌ ping 10.2.10.1 blocked (rule 1 `LAN-to-BRANCH1-deny`), ❌ `nc 10.3.20.10 22` and ❌ `nc 1.1.1.1 25`
+  timed out (implicit deny). Live View (filter `10.3.10`) shows the rule names. Evidence `docs/report/img/w3-15-pc-a2-flow-tests.png`,
+  `w3-16-opnsense-live-view-lan.png`.
+- **Found:** OPNsense clock/timezone shows one hour ahead of the host (07:4x vs 06:4x) → fix before sending logs to Wazuh.
+- **Next:** OPNsense timezone; LXC-DNS relay prep for Wazuh Cloud (trial 10/12); OPNsense remote logging → LXC-DNS.
+
+## 2026-12-08 (night) — Meriem + Niama (J2 started): FG-A1 SD-WAN members fixed, tunnels still down
+- **Done:** Niama started ZT-BRIDGE + FG-HQ; INET-RTR pings FG-HQ on WAN1 and WAN2. Tunnels HQ-WAN1/HQ-WAN2 down (selectors 1/0);
+  IKE debug: "no policy configured". Cause: SD-WAN members 3/4 had lost `set interface` → re-set `HQ-WAN1` / `HQ-WAN2` (Troubleshooting 50).
+  SLA_INET alive (port1/port2 ~28 ms, 0 %).
+- **Next:** `get vpn ipsec tunnel summary` on FG-A1; if still 1/0 → IKE debug; FG-HQ side (`get vpn ipsec tunnel summary`,
+  `diagnose vpn ike gateway list`, ping allowed on port3 10.1.0.1); then SD-WAN on FG-HQ → T2/T3 → T4.
+- **Blockers:** SLA_HQ dead, route 10.1.0.0/16 not installed yet.
+
+## 2026-12-08 (evening) — Meriem: branch 2 rules, step 5 (defaults/TEMP disabled)
+- **Done:** OPNsense Firewall → Rules: disabled "Default allow LAN to any" (IPv4 + IPv6), floating "TEMP servers outbound",
+  WAN "TEMP test IPsec A1 – IKE / NAT-T / ESP" and **LAN-to-HQ-apps** (rule 5: after D043 no web application is left in
+  10.1.20.0/24 — SRV-WAZUH removed — so the flow is closed, least privilege). Evidence: `docs/report/img/w3-14a…d-opnsense-rules-*.png`.
+- **Checked:** Apply done, GUI still reachable from ADMIN, GW_VPNB2 online.
+- **Next:** step 6 tests from PC-A2/LXC-WEB; joint steps with Niama (FG-HQ SD-WAN → T2/T3 → T4).
+- **Blockers:** none.
+
 ## 2026-12-08 — Meriem (repo-wide alignment with D040–D043 and the real state)
 - **Statuses brought up to date** everywhere: J1 done 07/12 (reboot test, T1 both branches, B6), SD-WAN FG-A1 done (D042),
   branch-2 SERVERS rules S1–S3 done (screenshot `w3-13-opnsense-rules-servers.png`; S2 = WEB only, LXCs use the host clock) —

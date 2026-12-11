@@ -1,0 +1,8 @@
+# /etc/logrotate.d/tradewind-relay on LXC-DNS — applied 2026-12-09
+/var/log/remote/*.log {
+  daily
+  rotate 7
+  compress
+  missingok
+  notifempty
+}

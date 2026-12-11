@@ -5,7 +5,7 @@
 > SRV-WAZUH / 10.1.20.20 apply to the cloud environment instead.
 
 
-**Dates:** Mon 14/12 → Sun 20/12/2026 (defence date to confirm: `<DEFENCE_DATE>`).
+**Dates:** Mon 14/12 → **Fri 18/12/2026 = defence day**. ⚠️ Video, defence rehearsal and freeze move to **Wed 16/12 – Thu 17/12**.
 **Goal of the week:** Wazuh Cloud receives the logs of both machines (agents + one syslog relay per site), every Kali attack
 raises an alert (T6), SSH brute force is detected and the source blocked by active response (T7), and the final flow matrix,
 exports and Niama's report chapters are done.
@@ -20,7 +20,7 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week4-member1-nia
 
 ---
 
-## Before week 4 — J0, trial start day (`<DEFENCE_DATE>` − 10 days, ideally ≤ 12/12) ⚠️ JOINT
+## Before week 4 — J0, trial start day (**Thu 10/12** — defence Fri 18/12, trial ends 24/12) ⚠️ JOINT
 - [ ] **0. Create the Wazuh Cloud environment** (runbook §2–§3)
   - Prerequisites ticked first (§2 list): HQ relay host chosen and rsyslog ready, FW-HQ rules S2/D3/T3, FG-HQ egress service
     `WAZUH-AGENT`, Wazuh APT repo on the Linux hosts.
@@ -108,7 +108,7 @@ Ask Claude: *"I'm Niama, Member 1. Help me with task X of docs/week4-member1-nia
 - [ ] **13. Defence rehearsal**: slides, timing, jury questions (why OPNsense HA instead of FortiGate HA, why IPS on FW-HQ,
   how Wazuh blocks T7, why Wazuh Cloud and what if the Internet is down, what the academic licence would change).
 
-## Day 6–7 (Sat 19/12 – Sun 20/12) — Freeze
+## Thu 17/12 (evening) — Freeze · Fri 18/12 — Defence (was planned Sat 19–Sun 20)
 - [ ] **14.** Snapshots `final` on every Machine 1 VM · final `progress.md` entry · push · help Meriem check that the cloud
   resources are deleted after the demo · **Wazuh Cloud end**: CSV/screenshots exported, agents stopped, trial left to expire
   (no billing) — `docs/plan/wazuh-cloud.md` §2.

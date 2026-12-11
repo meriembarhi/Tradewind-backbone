@@ -252,7 +252,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   Alternatives considered: fix the OVA (8 GB / indexer heap 1 GB), manager-only install, OVA on Machine 2, Wazuh Cloud.
 - **Decision:** **Wazuh Cloud** (wazuh.com/cloud, profile Small, nearest region). Free **14-day** trial, no credit card; an agent must be
   enrolled within 4 days; the environment is **deleted at expiry** unless billing is added → start the trial so that it covers the
-  rehearsal (12/12) **and the defence day** (defence date to confirm). Credentials only in `C:\ISO\lab-passwords.txt`.
+  rehearsal (12/12) **and the defence day (Fri 18/12/2026)** → trial start **Thu 10/12**, expiry 24/12. Credentials only in `C:\ISO\lab-passwords.txt`.
 - **Architecture changes:** agents (LXC-DNS, VM-CLOUD-WEB, SRV-AD, SRV-WEB-DMZ…) connect **outbound over the Internet** to the cloud
   environment (TCP 1514/1515), not to 10.1.20.20 through the tunnels. Firewall syslog (OPNsense + Suricata, FG-HQ, FW-HQ, FG-A1) is not
   sent straight to the cloud: a **local Linux relay per site** (rsyslog UDP 514 → file → `<localfile>` of its agent). Active response
@@ -261,7 +261,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - SRV-WAZUH VM (10.1.20.20) no longer needed. The cloud provider choice for the web app becomes **D044**.
 
 ## Open decisions (updated 2026-12-08)
-- **Defence date** (`<DEFENCE_DATE>`) → Wazuh Cloud trial start = defence − 10 days (D043, `docs/plan/wazuh-cloud.md` §2).
+- ~~Defence date~~ → **Fri 18/12/2026** (given 08/12); Wazuh Cloud trial starts **Thu 10/12** (D043).
 - **HQ syslog relay host** (D043): small Debian VM in SERVERS (recommended) or SRV-WEB-DMZ — Niama.
 - Wazuh Cloud trial: can the manager configuration be edited (T7 active response)? If not → fail2ban fallback, documented.
 - FG-A1 syslog → HQ relay through the tunnel (optional, D043) — to test in a joint session.

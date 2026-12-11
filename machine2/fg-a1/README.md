@@ -44,3 +44,7 @@ Check: `diagnose sys sdwan member` · `diagnose sys sdwan health-check` · `diag
 `get router info routing-table all`. State 08/12 with Niama offline: SLA_INET port1/port2 alive (≈37 ms, 0 %), SLA_HQ members dead
 (tunnels down, FG-HQ off) → route 10.1.0.0/16 not installed yet ("Service disabled caused by no outgoing path") — expected.
 
+
+**2026-12-08 night (J2):** members 3/4 were found without `set interface` (only `set zone "ZN-VPN"`) → tunnels refused to negotiate
+("no policy configured"). Fixed: `edit 3 set interface "HQ-WAN1"`, `edit 4 set interface "HQ-WAN2"`. Still to check: tunnels up, SLA_HQ alive.
+Always check `show system sdwan` (config), not only `diagnose sys sdwan health-check` (state).

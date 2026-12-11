@@ -119,7 +119,7 @@ T8 SQL injection → blocked by WAF + logged · T9 DMZ→LAN denied + logged · 
 W1 foundations (VMnets, FortiGates, OPNsense, Proxmox, INET router, licence check) — milestone: all sites reach the INET router
 W2 WAN (IPsec, SD-WAN + SLA, failover, HA) · W3 cloud + security (tunnel, WAF, roles/MFA, policies, IPS, AV, SSL VPN, hardening)
 W4 SOC + deliverables (Wazuh Cloud agents + relays, Kali attacks, test table, report, video) — NO new configuration in W4.
-Wazuh Cloud trial (D043): start it on **<DEFENCE_DATE> − 10 days** so it covers the rehearsal (12/12) and the defence.
+Wazuh Cloud trial (D043): start it on **Thu 10/12** (defence Fri 18/12/2026) so it covers the rehearsal (12/12) and the defence.
 
 ## 8. Repo layout and conventions
 ```

@@ -9,10 +9,10 @@ D041 (Suricata), D043 (Wazuh Cloud). Details of each week: `docs/weekN-member1-n
 | W1 | 21/11 → 29/11 | Foundations | every site reaches the Internet router |
 | W2 | 30/11 → 06/12 | WAN: IPsec, SD-WAN, SLA, HA | T1, T2, T3, T4 |
 | W3 | 07/12 → 13/12 | Cloud + security | T5, T8, T9, T10 configured; **full attack rehearsal at the end of the week** |
-| W4 | 14/12 → 20/12 | SOC + deliverables — **no new network/security configuration** (Wazuh Cloud agents, relays and tests only) | T6, T7, test table, report, video |
+| W4 | 14/12 → **18/12 (defence Fri 18/12)** | SOC + deliverables — **no new network/security configuration** (Wazuh Cloud agents, relays and tests only) | T6, T7, test table, report, video |
 
 **SOC change (D043, 08/12):** Wazuh Cloud (14-day trial) replaces the SRV-WAZUH OVA. Agents go **out over the Internet** (TCP 1514/1515);
-firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file → agent). Trial start = **<DEFENCE_DATE> − 10 days**
+firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file → agent). Trial start = **Thu 10/12** (defence **Fri 18/12/2026**, expiry 24/12)
 (must also cover the rehearsal 12/12). Runbook: `docs/plan/wazuh-cloud.md`.
 
 ## Overview by member
@@ -29,7 +29,7 @@ firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file �
 | J1 | ✅ done 07/12 | link restored, reboot test INET-RTR/ZT-BRIDGE ✅, T1 branch 1 ✅ + screenshots, **B6** FG-HQ ↔ VPN-B2 ✅ (T1 branch 2) | T1 ✅ (branches) |
 | J2 | next joint session (≤ Fri 11/12) | SD-WAN FG-A1 ✅ (08/12, D042) → **SD-WAN FG-HQ** (same D042 thresholds) · **T2, T3** (scripts in `tests/`) | T2, T3 |
 | J3 | W3 mid-week | HQ–Cloud tunnel FG-HQ ↔ GW-CLOUD | T5 |
-| J0 | **<DEFENCE_DATE> − 10 days** (and no later than 12/12) | **Start the Wazuh Cloud trial** (Niama creates it, Meriem online): enroll at least one agent the same day (4-day rule), share the environment address/enrollment password privately (`C:\ISO\lab-passwords.txt` only) | — |
+| J0 | **Thu 10/12** (defence Fri 18/12; trial ends 24/12; first agent enrolled by 14/12) | **Start the Wazuh Cloud trial** (Niama creates it, Meriem online): enroll at least one agent the same day (4-day rule), share the environment address/enrollment password privately (`C:\ISO\lab-passwords.txt` only) | — |
 | J4 | W3 Saturday | **full attack rehearsal** T1–T10 (specification: end of week 3) — Wazuh Cloud alerts if the trial is running | all |
 | J5 | W4 Mon–Tue | **Enroll all agents + relays** (HQ relay + SRV-AD/SRV-WEB-DMZ, branch-2 relay LXC-DNS, VM-CLOUD-WEB), check each source in the dashboard, final tests with screenshots, video recording | T6, T7, T8 final |
 
@@ -67,7 +67,7 @@ firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file �
 |---|---|---|
 | EVAL licence: 3 policies / 3 routes, DES, no FortiGuard | SD-WAN rules, VIP, SSL VPN and AV/web filter compete for 3 policies on FG-HQ | put security features on FW-HQ (OPNsense) where possible; academic licence |
 | Machine 1 off | no tunnels, no HQ relay/agents | book joint sessions; Machine 2 tests that do not need HQ first (Machine 2 agents reach Wazuh Cloud directly, D043) |
-| Wazuh Cloud trial expires / environment deleted (D043) | no SOC on defence day | start on **<DEFENCE_DATE> − 10 days**; prepare relays + rules **before** starting; export screenshots/CSV of every alert as soon as each test passes |
+| Wazuh Cloud trial expires / environment deleted (D043) | no SOC on defence day | start on **Thu 10/12** (defence Fri 18/12, expiry 24/12); prepare relays + rules **before** starting; export screenshots/CSV of every alert as soon as each test passes |
 | Internet down on demo day | agents cannot reach Wazuh Cloud; no live alerts | evidence already captured (screenshots/CSV in `tests/results/`); 4G hotspot as backup uplink; agents buffer events and resend when back |
 | Logs leave the lab (D043) | lab logs stored by a third party | lab data only, no real personal data; stated as a limit in the report; environment deleted at trial end |
 | ZeroTier latency (240–1240 ms, unstable) | latency SLA always failed | SLA on **packet loss ≤ 5 %** (D042), T3 degrades with loss; same thresholds on FG-HQ |

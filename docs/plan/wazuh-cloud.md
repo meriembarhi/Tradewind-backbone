@@ -7,7 +7,7 @@ Created 2026-12-08. Owners: **Niama** (account, HQ relay + HQ agents, alert view
 **Secrets (D025):** nothing below contains a real value. Placeholders:
 `<WAZUH_CLOUD_ADDRESS>` (agent connection address of the environment, shown in the dashboard), `<WAZUH_ENROLL_PASSWORD>`
 (agent enrollment password), `<WAZUH_AGENT_VERSION>` (version offered by the dashboard's *Deploy new agent* wizard),
-`<HQ_RELAY_IP>` (HQ relay host, undecided), `<DEFENCE_DATE>` (undecided). Real values live only in
+`<HQ_RELAY_IP>` (HQ relay host, undecided). Defence date: **Fri 18/12/2026** → trial start **Thu 10/12**. Real values live only in
 `C:\ISO\lab-passwords.txt` on each PC — never in Git, the report doc, Troubleshooting.txt or a screenshot (blur them).
 
 Each section: **Principle → Steps → Checks → 📸 Evidence**.
@@ -45,7 +45,9 @@ Wazuh): manager, indexer and dashboard run at Wazuh; only the agents stay in the
 the environment is **deleted at expiry** unless billing is added (we will not). So the trial must cover the full
 rehearsal (**Sat 12/12**) **and** the defence day.
 
-**Rule: start trial = `<DEFENCE_DATE>` − 10 days** (expiry = defence + 4 days of margin). It covers 12/12 only if the start is
+**✅ Decided 08/12: defence Fri 18/12/2026 → start the trial Thu 10/12** (expires 24/12: covers the 12/12 rehearsal and the defence with 6 days of margin, and leaves 08–09/12 to prepare relays and rules).
+
+General rule kept for reference: start trial = defence − 10 days at the latest (expiry = defence + 4 days of margin). It covers 12/12 only if the start is
 on or before 12/12, i.e. defence ≤ 22/12.
 
 | Defence date | Start trial | Expires (start + 14) | Rehearsal 12/12 covered? |
