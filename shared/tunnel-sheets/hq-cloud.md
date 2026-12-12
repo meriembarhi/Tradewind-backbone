@@ -10,7 +10,7 @@
 |---|---|---|
 | Device | FG-HQ (edge FortiGate, D030) | **VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD role** (one Azure VM, D044) — Debian/Ubuntu + strongSwan `swanctl` (like VPN-B2: the Linux kernel accepts ESP-DES, D039/D040) |
 | WAN link | ____ (WAN1 port1 or WAN2 port2 — open decision) | cloud public IP |
-| Public / WAN IP | 203.0.113.10 or 198.51.100.10 inside the lab; the cloud sees the **home router's public IP** (INET-RTR NAT + home NAT) ____ (Azure **static** public IP, D044). Azure does 1:1 NAT: the VM itself only sees 10.10.1.10 → NAT-T, identity not based on the IP |
+| Public / WAN IP | 203.0.113.10 or 198.51.100.10 inside the lab; the cloud sees the **home router's public IP** (INET-RTR NAT + home NAT) | **51.107.188.73** (Azure **static** public IP, D044). Azure does 1:1 NAT: the VM itself only sees 10.10.1.10 → NAT-T, identity not based on the IP |
 | Tunnel interface name | `CLOUD` | strongSwan connection `hq`, child `hq-cloud` |
 | Transit IP (10.255.3.0/30) | 10.255.3.1 (optional, like B2) | — (policy-based) |
 | Peer ID (local / remote) | ____ (FQDN or keyid, because the source address is NATed) | ____; `remote_addrs = %any` |
@@ -60,7 +60,8 @@ Selector style: explicit subnets (as for branch 2).
 
 ## 8. Notes
 - Provider decided 11/12: **Azure for Students** (D044). Niama needs no Azure account: Meriem gives her the VM public IP (here) and the PSK (privately).
-- Open: which HQ WAN, Azure public IP, peer identities.
+- Azure VM created 11/12: public IP 51.107.188.73, private 10.10.1.10, NSG rule 120 allows UDP 500/4500 from the home public IP only.
+- Open: which HQ WAN, peer identities.
 
 ## 9. Sign-off
 | Member | Reviewed sheet | Configured own end | Date |

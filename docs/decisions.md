@@ -264,8 +264,8 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Context:** the cloud part (EF9, ES7, T5, T8) needs a public VM, zero budget, ready before the rehearsal (12/12) and the defence (18/12).
   Candidates: Oracle Cloud Always Free (2 VMs, sign-up often refused or slow), Google Cloud (1 e2-micro always free), AWS/Azure.
 - **History (11/12):** Google Cloud (one e2-micro in a US region, VPC 10.10.0.0/16) was chosen first, tried, then **abandoned** the same day.
-- **Decision:** **Microsoft Azure**, subscription **Azure for Students**. Resource group **`rg-tradewind-cloud`**, region **France Central**
-  (or the region the subscription allows), VNet **`vnet-tradewind-cloud` 10.10.0.0/16**, subnet **`snet-web` 10.10.1.0/24**, one Linux VM
+- **Decision:** **Microsoft Azure**, subscription **Azure for Students**. Resource group **`rg-tradewind-cloud`**, region **Sweden Central**
+  (allowed by the student subscription), VNet **`vnet-tradewind-cloud` 10.10.0.0/16**, subnet **`snet-web` 10.10.1.0/24**, one Linux VM
   **VM-CLOUD-WEB**, private IP **10.10.1.10** (static). The same VM runs the web app, Nginx + ModSecurity + OWASP CRS (WAF) **and**
   strongSwan (**GW-CLOUD role**, HQ–Cloud tunnel, D039 DES, NAT-T) — no separate GW-CLOUD VM (the former 10.10.1.4 is dropped), no Azure
   route table entry needed.

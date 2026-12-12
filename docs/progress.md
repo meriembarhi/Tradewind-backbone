@@ -53,6 +53,34 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-12-12 (suite 2) — Web platform v3 deployed on VM-CLOUD-WEB
+- **Done:** v3 de `cloud/webapp/index.php` déployée (demande explicite « on déploie ») après prévisualisation via tunnel SSH
+  sur une copie isolée. Ancienne version sauvegardée : `/home/labadmin/index.v2.bak` sur la VM. Base et seed inchangés.
+- **Checked:** HTTP 200 en local VM et depuis Windows (`http://51.107.188.73/`), frise TW-1002 à 4 étapes, TW-1012 trouvé,
+  SQLi renvoie 12 colis, XSS présent. Rendu mobile non vérifié.
+- **Cleanup:** serveur de prévisualisation et tunnel arrêtés, dossier `/tmp/tw-preview` supprimé.
+- **Next:** validation visuelle sur mobile ; ensuite C3 WAF (snapshot Azure à faire par l'utilisateur avant ModSecurity).
+
+## 2026-12-12 (suite) — Web platform v3 (design refonte, local only, not deployed)
+- **Done:** v2 déployée sur VM-CLOUD-WEB le 12/12 (INSTALL_OK, 12 colis, SQLi et XSS présents, HTTP 200). Puis refonte v3 de
+  `cloud/webapp/index.php` : icônes SVG inline, illustrations SVG (accueil, réseau), palette navy/blanc/orange, sections
+  consolidées (Pourquoi nous fusionné dans Entreprise), contact en bloc navy. Routes SQLi `?ref=` et XSS `?msg=` inchangées.
+- **Tested:** `php -l` OK et contrôles HTTP sur copie isolée de la VM (base de test, serveur temporaire arrêté, fichiers supprimés).
+  Rendu navigateur et mobile non vérifiés.
+- **Not done:** déploiement de la v3 (demandé « ne rien déployer » pour cette étape), ModSecurity/CRS (C3), snapshot Azure.
+- **Next:** validation de la v3, puis déploiement et contrôle du site réel ; ensuite C3 WAF pour la SQLi.
+
+## 2026-12-12 — Web platform (cloud C3 prep, local only, not deployed)
+- **Done:** `cloud/webapp/index.php` refondu (design bleu/blanc/orange, responsive, sections accueil / suivi / services /
+  à propos / pourquoi / agences / contact / footer) ; `cloud/webapp/seed.sql` enrichi à 12 colis internationaux.
+  Deux points vulnérables isolés pour T8 : SQLi `?ref=` (`track_shipments()`) et XSS `?msg=` (`unsafe_notice()`, alerte
+  inoffensive). Path Traversal exclu (choix validé).
+- **Tested:** `php -l` OK sur une copie en `/tmp` de la VM, base de test 12 colis, suivi 4 étapes, colis TW-1006→1012 trouvés,
+  SQLi renvoie 12 colis, XSS présent, pas de notice sans `?msg=`. Serveur de test et fichiers supprimés après contrôle.
+- **Not done:** déploiement sur VM-CLOUD-WEB (décidé dans le brief : pas de déploiement pour l'instant), ModSecurity/CRS (C3),
+  snapshot Azure avant WAF.
+- **Next:** validation de la page, puis déploiement et contrôle du site réel ; ensuite C3 WAF pour la SQLi.
+
 ## 2026-12-11 — Meriem (solo day): branch 2 syslog relay validated with Suricata
 - **Done:** LXC-DNS relay checked after start-up: rsyslog active, UDP 514 listening, `/var/log/remote/10.3.20.1.log` filled
   (62 `filterlog` lines) → the 09/12 blocker (OPNsense sending nothing) is gone. Noise seen: Windows host 10.99.0.1 broadcast
@@ -63,6 +91,16 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 - **Docs:** repo aligned on **D044** (cloud = Microsoft Azure, Azure for Students; one VM VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD; VNet
   `vnet-tradewind-cloud` 10.10.0.0/16, NSG) — `cloud/README.md` created, architecture PDF **v2.4**, scenario, week plans, next-session.
 - **Next:** Wazuh agent on LXC-DNS reads `/var/log/remote/*.log` (needs the Wazuh Cloud values from Niama); cloud C1–C4 today.
+
+## 2026-12-11 (afternoon) — Meriem: cloud C2 done — Azure VNet + VM-CLOUD-WEB (D044)
+- **Done:** resource group `rg-tradewind-cloud`, region **Sweden Central**; VNet `vnet-tradewind-cloud` 10.10.0.0/16, subnet `snet-web`
+  10.10.1.0/24 (Bastion/Azure Firewall/DDoS off). VM `vm-cloud-web`: Ubuntu 24.04 LTS x64, **Standard_B2ts_v2** (B1s not offered,
+  B2ats_v2 → `AllocationFailed`, redeployed with B2ts_v2), Standard SSD 30 GB, user `labadmin`, **SSH key Ed25519 only**.
+  NIC private IP set **static 10.10.1.10**; public IP **51.107.188.73** (static, Standard). NSG `vm-cloud-web-nsg` inbound:
+  100 `Allow-SSH-admin` TCP 22 from the home IP, 110 `Allow-HTTP-HTTPS` TCP 80/443 any, 120 `Allow-IPsec-HQ` UDP 500/4500 from the
+  home IP, then Azure `DenyAllInBound`. SSH from Windows OK (key ACL restricted with `icacls`); VM checks: eth0 10.10.1.10/24, gw
+  10.10.1.1, Etc/UTC synchronised, egress IP 51.107.188.73. Evidence `docs/report/img/w3-17a…g-*.png`.
+- **Next:** `apt full-upgrade`, then C3 web app + WAF (Nginx + ModSecurity + OWASP CRS), C4 T8 from Kali.
 
 ## 2026-12-09 (morning, 2) — Meriem: OPNsense timezone + branch 2 syslog relay prepared (Wazuh Cloud, D043)
 - **Done:** OPNsense timezone Africa/Casablanca (+1 h vs host) → **Etc/UTC**; PVE/LXC clock checked (UTC, synchronised).
