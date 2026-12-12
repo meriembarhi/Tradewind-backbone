@@ -53,7 +53,12 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
-## 2026-12-12 (suite 3) — Phishing demo page refonte MARKET (local, not deployed)
+## 2026-12-12 (suite 4) — Phishing demo page MARKET deployed (commit 9c9ef50)
+- **Done:** `cloud/webapp/phishing-demo.php` commité (`9c9ef50`) et déployé sur VM-CLOUD-WEB (md5 `02dcbb8d…`, identique au dépôt).
+- **Checked:** P1 200 ; P2 « PHISHING SIMULATION » ; P3 redirection Open Redirect vers `/phishing-demo.php` ; P4 XSS présent ; P5 SQLi 12 colis.
+- **Not done:** vraies photos produits (aucune disponible) ; WAF (C3) non commencé.
+
+## 2026-12-12 (suite 3) — Phishing demo page refonte MARKET (local, not deployed at the time)
 - **Done:** `cloud/webapp/phishing-demo.php` refait sous l'identité MARKET (fictive) : bandeau pédagogique, en-tête, nav bordeaux,
   bannière promo, roue de la fortune SVG (SPIN NOW), 4 produits en SVG, panneau de confiance, barre promo, pied de page.
   Open Redirect inchangé (`index.php?next=/phishing-demo.php`). Plugin `frontend-design` installé (portée utilisateur).

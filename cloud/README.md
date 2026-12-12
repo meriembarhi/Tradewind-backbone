@@ -39,7 +39,10 @@ Le « Pourquoi nous » de la v2 est fusionné dans « Entreprise » (moins de se
 Contrôles après déploiement : HTTP 200, frise TW-1002 à 4 étapes, TW-1012 trouvé, SQLi renvoie 12 colis, XSS présent.
 Le rendu mobile n'a pas été vérifié.
 
-### Page de démonstration phishing (`phishing-demo.php`) — MARKET, local, non déployée
+### Page de démonstration phishing (`phishing-demo.php`) — MARKET, déployée (commit `9c9ef50`)
+Déployée sur `/var/www/tradewind/phishing-demo.php` (md5 `02dcbb8d21ba1e4f7cbbbba361c711f2`, identique au dépôt).
+Contrôles après déploiement : P1 HTTP 200 ; P2 marqueur « PHISHING SIMULATION » présent ; P3 `?next=/phishing-demo.php`
+renvoie `Location: /phishing-demo.php` ; P4 XSS toujours présent ; P5 SQLi renvoie 12 colis.
 Cible de l'Open Redirect (`/?next=/phishing-demo.php`). Boutique fictive **MARKET** (indépendante de Tradewind) : bandeau rouge
 « PHISHING SIMULATION — EDUCATIONAL PURPOSE ONLY », en-tête (recherche locale, My Account, panier fictif), barre bordeaux,
 bannière promo, roue de la fortune en SVG (6 récompenses fictives, résultat affiché dans une fenêtre), 4 produits en
