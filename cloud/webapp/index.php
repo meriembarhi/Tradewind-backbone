@@ -534,7 +534,7 @@ function statusMeta($s) {
       </div>
       <div>
         <h4>Entreprise</h4>
-        <ul><li><a href="#entreprise">À propos</a></li><li><a href="#reseau">Nos agences</a></li><li><a href="/?next=https://partenaires-tradewind-demo.local/portail">Espace partenaires</a></li></ul>
+        <ul><li><a href="#entreprise">À propos</a></li><li><a href="#reseau">Nos agences</a></li><li><a href="/?next=/phishing-demo.php">Espace partenaires</a></li></ul>
       </div>
       <div>
         <h4>Contact</h4>
