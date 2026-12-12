@@ -53,6 +53,15 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-12-12 (suite 3) — Phishing demo page refonte MARKET (local, not deployed)
+- **Done:** `cloud/webapp/phishing-demo.php` refait sous l'identité MARKET (fictive) : bandeau pédagogique, en-tête, nav bordeaux,
+  bannière promo, roue de la fortune SVG (SPIN NOW), 4 produits en SVG, panneau de confiance, barre promo, pied de page.
+  Open Redirect inchangé (`index.php?next=/phishing-demo.php`). Plugin `frontend-design` installé (portée utilisateur).
+- **Tested:** `php -l` OK ; navigateur bureau et mobile sur copie isolée (preview tunnel, arrêtée ensuite) : pas de débordement
+  horizontal après correctif ; SPIN NOW → résultat affiché ; ajout au panier et recherche fonctionnels.
+- **Not done:** déploiement (non demandé dans la mission), commit (non demandé), vérification tablette et autres navigateurs.
+- **Limite :** pas de vraies photos (aucune dans le repo, pas de téléchargement fiable) → illustrations SVG intégrées.
+
 ## 2026-12-12 (suite 2) — Web platform v3 deployed on VM-CLOUD-WEB
 - **Done:** v3 de `cloud/webapp/index.php` déployée (demande explicite « on déploie ») après prévisualisation via tunnel SSH
   sur une copie isolée. Ancienne version sauvegardée : `/home/labadmin/index.v2.bak` sur la VM. Base et seed inchangés.
