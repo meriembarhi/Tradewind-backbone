@@ -5,10 +5,22 @@
  * DELIBERATELY VULNERABLE, two isolated points only (test T8):
  *   1. SQL injection on parameter "ref"  -> function track_shipments()
  *   2. Reflected XSS on parameter "msg"  -> function unsafe_notice() (harmless alert payload only)
+ *   3. Open Redirect on parameter "next" -> function open_redirect_check() (demo link, no external call made)
  * Path Traversal is out of scope. The WAF (ModSecurity + OWASP CRS) is NOT configured yet.
  * Do not reuse this code anywhere real.
  */
 $db  = new PDO('sqlite:/var/www/tradewind/data/shipments.db');
+// VULNERABLE ON PURPOSE (Open Redirect): "next" goes straight into a Location
+// header without checking it stays on this domain. Must run before any HTML
+// output (headers not sent yet). Harmless demo target only.
+function open_redirect_check(): void {
+    if (!empty($_GET['next'])) {
+        header('Location: ' . $_GET['next']);
+        exit;
+    }
+}
+open_redirect_check();
+
 $ref = $_GET['ref'] ?? '';
 
 // VULNERABLE ON PURPOSE (SQLi, test T8): user input concatenated into the SQL string.
@@ -522,7 +534,7 @@ function statusMeta($s) {
       </div>
       <div>
         <h4>Entreprise</h4>
-        <ul><li><a href="#entreprise">À propos</a></li><li><a href="#reseau">Nos agences</a></li><li><a href="#entreprise">Valeurs</a></li></ul>
+        <ul><li><a href="#entreprise">À propos</a></li><li><a href="#reseau">Nos agences</a></li><li><a href="/?next=https://partenaires-tradewind-demo.local/portail">Espace partenaires</a></li></ul>
       </div>
       <div>
         <h4>Contact</h4>
