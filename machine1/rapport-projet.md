@@ -112,21 +112,18 @@ Conclusion : la latence élevée du 07/12 n'était pas due à ZeroTier mais à l
 
 Puis, sans toucher à rien : pings FG-HQ → 203.0.113.1 et 198.51.100.1 OK, pings retour de Meriem OK. Meriem a fait le même test en redémarrant **INET-RTR** : les deux WAN sont revenus seuls. Snapshots **`vxlan-ok`** sur ZT-BRIDGE et INET-RTR. ✅
 
-### Préparation du réseau pour les agents Wazuh Cloud (12/12)
-**Pourquoi :** le SOC du projet utilise **Wazuh Cloud**, c'est-à-dire un gestionnaire Wazuh hébergé sur Internet. Chaque agent (SRV-AD, SRV-WEB-DMZ, PC-HQ) ouvre lui-même une connexion **sortante** vers ce gestionnaire : **TCP 1515** pour l'enrôlement (une seule fois, avec un mot de passe d'enrôlement) et **TCP 1514** pour l'envoi continu des événements. Avec la politique *default deny*, ces ports sont fermés à deux endroits, qu'il faut ouvrir l'un et l'autre, et uniquement vers Internet.
+### Réveil du WAN en session commune (12/12) — ✅
+Après plusieurs jours sans WAN, toute la chaîne est rallumée et vérifiée couche par couche : le lien, puis les sondes, les routes, les tunnels, Internet et les branches. La licence de FG-HQ est toujours **valide**, et les deux passerelles d'INET-RTR répondent sans perte. La latence moyenne est maintenant d'environ **17 ms** sur WAN1 et WAN2, contre 79 ms le 08/12 et environ 500 ms le 07/12. Cela confirme que les fortes latences du début venaient de la charge des machines, et non du lien ZeroTier.
 
-**FW-HQ :** un alias de ports `WAZUH_AGENT` (1514, 1515) et une règle *Pass* TCP par réseau qui héberge un agent : `SERVERS-to-WAZUHCLOUD-agent`, `DMZ-to-WAZUHCLOUD-agent` et `USERS-to-WAZUHCLOUD-agent`. La destination est `!PRIVATE_NETS` (tout sauf les réseaux privés) : ces règles n'ouvrent donc **aucun** accès interne, et la règle de blocage T9 de la DMZ reste intacte. Les règles et l'alias sont synchronisés vers FW-HQ-02.
+**Figure — FG-HQ : licence valide et pings WAN1 / WAN2 lors du réveil du WAN**
 
-**FG-HQ :** un service personnalisé `WAZUH-AGENT` (TCP 1514-1515) est **ajouté à la politique 1 existante** (`append service`). On ne crée pas de nouvelle politique, ce qui respecte la limite de 3 politiques de la licence d'essai.
+![j1](../docs/report/img/w2-69-fg-hq-licence-wan-j1.png)
 
-**Figure — FG-HQ : le service WAZUH-AGENT ajouté à la politique HQ-to-INET**
+**Accès Internet de FW-HQ-01 (1.4) — ✅.** Une fois les sondes vivantes, FG-HQ a de nouveau une route par défaut. FW-HQ-01 pingue alors 8.8.8.8 depuis son adresse de transit **10.1.0.2**. Ce paquet passe par FG-HQ (10.1.0.1), qui le traduit (NAT) vers son adresse WAN : la politique 1 *HQ-to-INET* accepte en effet HQ-NETS (10.1.0.0/16) vers Internet.
 
-![policy1](../docs/report/img/w2-68-fg-hq-policy1-wazuh.png)
+**Figure — FW-HQ-01 : ping vers Internet depuis l'adresse de transit 10.1.0.2**
 
-**Vérification :** depuis PC-HQ, une connexion vers un port 1514 sur Internet est capturée par le sniffer de FG-HQ sur port3 (`10.1.10.129 -> 1.1.1.1.1514: syn`). Elle a donc traversé FW-HQ. Le test de bout en bout se fera avec le WAN et l'environnement Wazuh Cloud.
-
-### Reste à faire
-- Accès Internet de FW-HQ-01 (1.4).
+![fwping](../docs/report/img/w2-74-fw-hq-01-ping-internet-j1.png)
 
 ### À retenir pour l'oral
 - `execute ping` est le ping **du FortiGate lui-même**. C'est le premier outil de diagnostic : on teste toujours **de la couche la plus basse vers la plus haute** (lien → tunnel → trafic des machines).
@@ -241,7 +238,7 @@ end
 
 ---
 
-## 3. Tâche 3 — Routage FG-HQ ↔ FW-HQ (transit 10.1.0.0/29) — 🔄 (interne ✅, branches à tester)
+## 3. Tâche 3 — Routage FG-HQ ↔ FW-HQ (transit 10.1.0.0/29) — ✅
 
 ### Le concept : le routage et la « route la plus précise »
 Un routeur choisit où envoyer un paquet en cherchant dans sa table **la route la plus spécifique** (le masque le plus long) qui contient la destination. Exemple : pour 10.1.20.10, une route 10.1.0.0/16 gagne contre 10.0.0.0/12, qui gagne contre 0.0.0.0/0 (route par défaut).
@@ -291,8 +288,16 @@ On ne change que la passerelle (même destination 10.1.0.0/16, même sortie port
 
 ![PC-HQ joint FG-HQ à travers le pare-feu et le réseau de transit](../docs/report/img/w2-41-pc-hq-ping-fg-hq-transit.png)
 
-### Reste à faire
-- Test de bout en bout vers les branches (PC-HQ / SRV-AD → 10.2.10.1, 10.3.10.1) quand le WAN de Meriem sera allumé.
+### Test de bout en bout vers les branches (12/12) — ✅
+Avec le WAN rallumé, un vrai poste du siège joint les deux branches : PC-HQ → FW-HQ → FG-HQ → tunnel → branche. Les pings de Meriem, depuis PC-A1 et PC-A2 vers SRV-AD, réussissent aussi : la communication fonctionne **dans les deux sens**, sans NAT entre les sites.
+
+Le **TTL** des réponses permet de compter les routeurs traversés au retour :
+- **10.2.10.1 (FG-A1), TTL 253** : un FortiGate répond avec un TTL de départ de 255. FG-HQ puis FW-HQ le décrémentent, ce qui donne 253. Les deux FortiGate sont directement reliés par le tunnel A1.
+- **10.3.10.1 (OPNsense branche 2), TTL 61** : OPNsense répond avec un TTL de départ de 64. VPN-B2, FG-HQ et FW-HQ le décrémentent, ce qui donne 61. On voit ainsi le saut supplémentaire de VPN-B2, qui termine le tunnel derrière l'OPNsense de la branche 2 (D040).
+
+**Figure — PC-HQ : pings vers la Branche 1 (FG-A1) et la Branche 2 (OPNsense) à travers les tunnels**
+
+![branches](../docs/report/img/w2-75-pc-hq-ping-branches-j1.png)
 
 ---
 
@@ -523,6 +528,39 @@ Les sondes `Default_DNS`, `Default_Gmail`, `Default_Office_365`, `Default_Google
 
 ---
 
+### Vérification avec le WAN rallumé (12/12)
+Une fois le WAN rallumé, les quatre tunnels négocient leur phase 2 (`1/1`). B2-WAN1 passe par le port **4500** (NAT-T). **B2-WAN2** se négocie aussi, parce que le SD-WAN fournit maintenant une route par défaut par port2, ce qui n'était pas possible avec l'ancienne route statique unique. Mais il ne reçoit rien (rx 0) : strongSwan n'utilise qu'une connexion à la fois, et B2-WAN2 reste donc le tunnel de secours.
+
+**Figure — FG-HQ : les quatre tunnels avec leur phase 2 montée**
+
+![tunnels](../docs/report/img/w2-70-fg-hq-tunnels-up-j1.png)
+
+Les trois sondes sont ensuite vivantes. **SLA_A1** utilise la source **10.1.0.1**, comme SLA_B2 : FG-A1 n'accepte en effet le trafic du siège que depuis 10.1.0.0/16, et un ping parti avec l'adresse du tunnel (10.255.1.1) serait refusé. Toutes les mesures, de 37 à 71 ms de latence et 0 % de perte, sont très loin des seuils (1000 ms, 500 ms, 10 %). Seul B2-WAN2, le tunnel de secours, est déclaré mort, et il est donc exclu des routes.
+
+**Figure — FG-HQ : les trois sondes SD-WAN vivantes (seul le tunnel de secours B2-WAN2 est mort)**
+
+![sondes](../docs/report/img/w2-72-fg-hq-sondes-alive-j1.png)
+
+La table de routage montre l'effet direct des sondes :
+- **deux routes par défaut** de même coût, une par WAN : SLA_INET est alive sur port1 et port2 ;
+- la route **10.0.0.0/12** vers les branches passe par les tunnels dont la sonde est vivante. B2-WAN2, déclaré mort, n'y figure pas ;
+- la route **10.1.0.0/16** vers le siège passe par l'adresse virtuelle CARP 10.1.0.4.
+
+**Figure — FG-HQ : table de routage avec les routes SD-WAN installées par les sondes**
+
+![routes](../docs/report/img/w2-71-fg-hq-routing-table-j1.png)
+
+Enfin, `diagnose sys sdwan service4` montre le choix fait par chaque règle :
+
+| Règle | Mode | Lien choisi en premier | Pourquoi |
+|---|---|---|---|
+| VOIP-TO-A1 (UDP 5060-5061) | priority (latence) | A1-WAN1 (27 ms) | latence la plus basse, A1-WAN2 étant à 28 ms |
+| DATA-TO-A1 | sla | A1-WAN1 | les deux liens respectent le SLA : l'ordre de configuration départage |
+| DATA-TO-B2 | sla | B2-WAN1 | B2-WAN2 est mort (`sla(0x0)`) et il est écarté |
+| WEB-INTERNET | sla | port1 (WAN1 fibre) | les deux WAN respectent le SLA : la fibre passe en premier, la 4G reste en secours |
+
+Si un lien sort du SLA (perte, latence) ou meurt, la règle passe automatiquement au membre suivant. C'est exactement ce que testeront T2 (coupure) et T3 (dégradation).
+
 ## 6. Tâche 6 — Haute disponibilité FW-HQ-01 / FW-HQ-02 (CARP + pfsync) et test T4 — 🔄 (configuré, T4 à faire)
 
 ### Le concept (à maîtriser avant de configurer)
@@ -701,11 +739,110 @@ Depuis PC-HQ : ping continu vers SRV-AD → on éteint FW-HQ-01 → on compte le
 
 ---
 
-## 7. Tâche 7 — Contrôle des tests T2 / T3 — ⬜
-- **T2** (bascule) : Meriem coupe WAN1 (sur INET-RTR, l'interface `vxlan10`) pendant un ping continu ; sur FG-HQ on observe `diagnose sys sdwan health-check` (port1 et A1-WAN1 → dead) et `diagnose sys sdwan service4` (le trafic passe sur port2 / A1-WAN2 / B2-WAN2). Objectif : < 5 s de coupure (détection théorique 3 s).
-- **T3** (dégradation) : Meriem ajoute de la perte/latence avec `tc netem` sur `vxlan10` → WAN1 reste vivant mais **hors SLA** (`sla_map=0x0`) → les règles `sla` choisissent WAN2. À recalibrer avec les nouveaux seuils.
+## 7. Tâche 7 — Tests T2 / T3 — ✅
 
-*(section complétée au fur et à mesure)*
+### Test T2 : coupure du WAN1 du siège en plein trafic — ✅
+**Le concept.** Le SD-WAN doit garantir la continuité de service : si le lien préféré tombe, le trafic doit passer seul sur l'autre lien, sans intervention humaine et en **moins de 5 secondes** (critère du cahier des charges).
+
+**Comment on a testé.** Deux pings continus partent de PC-HQ, à raison de 5 pings par seconde (`ping -D -i 0.2`) :
+- l'un vers **PC-A1** (10.2.10.100), une vraie machine de la Branche 1, à travers les tunnels ;
+- l'autre vers **Internet** (8.8.8.8).
+
+Pendant les pings, on **débranche la carte port1 de FG-HQ** dans VMware, ce qui simule une fibre arrachée. On coupe bien le WAN1 **du siège**. Couper `ens33` sur INET-RTR aurait coupé le WAN1 des branches à la place, et la bascule Internet du siège n'aurait pas été testée.
+
+**Préparation.** `set snat-route-change enable` (dans `config system global`). Sans ce réglage, une session déjà traduite (NAT) par port1 resterait attachée à port1 même après sa chute. Le ping vers Internet continuerait alors d'échouer jusqu'à l'expiration de la session.
+
+**Avant la coupure**, chaque règle utilise en priorité le lien WAN1 (port1, A1-WAN1, B2-WAN1).
+
+**Figure — T2 avant : chaque règle SD-WAN privilégie le lien WAN1**
+
+![t2-1](../tests/results/T2/T2-01-service4-avant.png)
+
+**La coupure** : la carte réseau de FG-HQ reliée à VMnet2 (port1) est déconnectée.
+
+**Figure — T2 : carte port1 (VMnet2) de FG-HQ déconnectée dans VMware**
+
+![t2-2a](../tests/results/T2/T2-02a-vmware-port1-deconnecte.png)
+
+**Pendant la coupure**, les sondes déclarent port1, A1-WAN1 et B2-WAN1 **morts**, et les liens par WAN2 restent dans le SLA (`sla_map=0x1`).
+
+**Figure — T2 pendant : les sondes déclarent morts tous les liens passant par WAN1**
+
+![t2-3](../tests/results/T2/T2-03-health-check-pendant.png)
+
+Chaque règle passe donc sur son lien de secours :
+
+| Règle | Avant | Pendant la coupure |
+|---|---|---|
+| WEB-INTERNET | port1 (fibre) | **port2** (4G) |
+| DATA-TO-A1 / VOIP-TO-A1 | A1-WAN1 | **A1-WAN2** |
+| DATA-TO-B2 | B2-WAN1 | **B2-WAN2** |
+
+La **Branche 2 bascule aussi** : strongSwan, sur VPN-B2, rétablit sa connexion par WAN2 (198.51.100.10), et la sonde SLA_B2 voit B2-WAN2 vivant.
+
+**Figure — T2 pendant : toutes les règles sont passées sur WAN2**
+
+![t2-2](../tests/results/T2/T2-02-service4-pendant.png)
+
+**Résultat mesuré.** On compte les numéros de séquence ICMP manquants dans les deux enregistrements :
+
+| Flux | Pings perdus | Durée de coupure | Critère < 5 s |
+|---|---|---|---|
+| PC-HQ → PC-A1 (tunnel A1) | 20 | **4,0 s** | ✅ |
+| PC-HQ → Internet | 2 | **0,4 s** | ✅ |
+
+**Pourquoi Internet bascule presque instantanément, et la branche en 4 s :**
+- **Internet** : la carte débranchée fait passer port1 à l'état *down*. FortiOS le voit immédiatement, sans attendre ses sondes, et `snat-route-change` déplace aussitôt la session vers port2.
+- **La branche** : il faut que **les deux extrémités** changent de tunnel. FG-HQ bascule tout de suite, mais FG-A1 ne voit rien de la coupure, car ses interfaces restent *up*. Il ne s'en aperçoit que par sa sonde SLA_HQ, qui déclare HQ-WAN1 mort après 3 sondes perdues (environ 3 s, `failtime 3` × 1 s). Pendant ce temps, les réponses de PC-A1 partent encore par l'ancien tunnel et sont perdues. D'où les 4 s environ, qui restent sous les 5 s exigés.
+
+**Figure — T2 : pings perdus pendant la coupure du WAN1 (20 vers PC-A1, 2 vers Internet)**
+
+![t2-4](../tests/results/T2/T2-04-pings-coupure.png)
+
+**Le retour sur WAN1.** Une fois la carte port1 rebranchée, les liens par WAN1 redeviennent *alive* au bout de quelques secondes (`recoverytime 5` : 5 réponses consécutives). Ils restent pourtant un moment en `sla(0x0)`, et le trafic reste sur WAN2. La sonde calcule en effet la perte sur ses dernières mesures, qui contiennent encore les pings perdus pendant la coupure. Le SD-WAN attend donc que la fibre soit **stable** avant d'y revenir, ce qui évite de rebasculer sur un lien qui pourrait retomber aussitôt (effet « yo-yo »). Après environ une minute, toutes les règles sont revenues **seules** sur WAN1, sans aucune intervention.
+
+**Figure — T2 après : retour automatique de toutes les règles sur WAN1**
+
+![t2-5](../tests/results/T2/T2-05-retour-wan1.png)
+
+### Test T3 : dégradation du WAN1 — le SD-WAN choisit le lien conforme au SLA — ✅
+**Le concept.** T2 testait une **panne franche** : le lien était mort. T3 teste une **panne grise** : le lien fonctionne encore, mais mal. Un routage classique continuerait à l'utiliser, puisque la route existe toujours. Le SD-WAN, lui, compare en permanence les mesures de ses sondes aux seuils du SLA (latence 1000 ms, gigue 500 ms, **perte 10 %**). Un lien **vivant mais hors SLA** (`sla_map=0x0`) est écarté par les règles en mode *sla*.
+
+**Comment on a dégradé.** Sur INET-RTR, Meriem applique `tc netem` sur **`vxlan10`**, le côté WAN1 qui mène au siège :
+```
+sudo tc qdisc add dev vxlan10 root netem loss 25%      (porté ensuite à 35 %)
+sudo tc qdisc del dev vxlan10 root                      (retrait)
+```
+- **Pourquoi la perte plutôt que la latence ?** Une sonde attend sa réponse au plus 1000 ms (`probe-timeout 1000`). Une latence ajoutée de plus d'une seconde ferait perdre **toutes** les sondes, et le lien serait déclaré **mort**, ce qui reviendrait à refaire T2. Avec 25 à 35 % de perte, le lien reste **vivant** (il faudrait 3 pertes consécutives pour qu'il soit déclaré mort), mais il est **hors SLA**.
+- **Pourquoi `vxlan10` ?** C'est l'interface qui ne transporte que le WAN1 **du siège**. Agir sur `ens33` aurait dégradé le WAN1 des branches.
+
+**Avant :** WAN1 est sain (0 % de perte, `sla_map=0x1`).
+
+**Figure — T3 avant : liens WAN1 sains**
+
+![t3-1](../tests/results/T3/T3-01-health-check-avant.png)
+
+**Pendant :** port1 et A1-WAN1 perdent environ un tiers des sondes. Ils restent **alive**, mais passent en **`sla_map=0x0`**. Les liens WAN2 restent à 0 %, en `0x1`.
+
+**Figure — T3 pendant : port1 et A1-WAN1 vivants mais hors SLA (perte supérieure à 10 %)**
+
+![t3-2](../tests/results/T3/T3-02-health-check-degrade.png)
+
+Les règles en mode *sla* mettent alors en tête le lien conforme : **port2** pour WEB-INTERNET et **A1-WAN2** pour DATA-TO-A1. Les liens WAN1 restent `selected`, mais **en second**, comme secours.
+
+**Figure — T3 pendant : les règles privilégient les liens WAN2, conformes au SLA**
+
+![t3-3](../tests/results/T3/T3-03-service4-degrade.png)
+
+**Un point important : les sessions déjà ouvertes.** Une règle SD-WAN choisit le lien **au moment où une session est créée**. Un ping lancé **avant** la dégradation garde sa session sur port1 et continue à subir des pertes, alors que les **nouvelles** connexions partent par port2. En T2, la situation était différente : port1 avait disparu, sa route avec, et `snat-route-change` avait forcé les sessions à changer de lien. En T3, port1 est toujours vivant et routable, donc FortiOS ne déplace pas les sessions existantes. C'est le comportement attendu : il évite de casser des connexions en cours (téléchargements, appels) à chaque variation de qualité.
+
+**Retour.** Après le retrait de netem, la perte mesurée redescend sous 10 % en un peu plus d'une minute. Les liens WAN1 repassent alors en `0x1`, et toutes les règles reviennent **seules** sur WAN1.
+
+**Figure — T3 après : retour automatique des règles sur WAN1 une fois la dégradation retirée**
+
+![t3-5](../tests/results/T3/T3-05-retour-wan1.png)
+
+**Limite observée (Branche 2).** Les deux tunnels B2 aboutissent à la même adresse de la branche (203.0.113.30), et strongSwan ne garde qu'une connexion à la fois. Avec une forte perte, la Branche 2 hésite entre ses deux tunnels plutôt que de basculer proprement. Cela tient à la conception de la branche 2 (un seul WAN côté branche) et non au SD-WAN du siège.
 
 ---
 
@@ -903,8 +1040,28 @@ Chaque famille de menus (système `sysgrp`, réseau `netgrp`, politiques `fwgrp`
 
 ![gui bloque](../docs/report/img/w2-66-pc-hq-gui-fw-bloque.png)
 
-### Reste à faire
-- Flux vers Internet (web, DNS, NTP) à vérifier quand le WAN sera allumé.
+### Préparation du réseau pour les agents Wazuh Cloud (12/12)
+**Pourquoi :** le SOC du projet utilise **Wazuh Cloud**, c'est-à-dire un gestionnaire Wazuh hébergé sur Internet. Chaque agent (SRV-AD, SRV-WEB-DMZ, PC-HQ) ouvre lui-même une connexion **sortante** vers ce gestionnaire : **TCP 1515** pour l'enrôlement (une seule fois, avec un mot de passe d'enrôlement) et **TCP 1514** pour l'envoi continu des événements. Avec la politique *default deny*, ces ports sont fermés à deux endroits, qu'il faut ouvrir l'un et l'autre, et uniquement vers Internet. La VM locale SRV-WAZUH (10.1.20.20), prévue au départ, a été abandonnée et supprimée : ses services ne démarraient pas de façon fiable, et le gestionnaire hébergé libère de la mémoire et du disque sur la machine du siège.
+
+**FW-HQ :** un alias de ports `WAZUH_AGENT` (1514, 1515) et une règle *Pass* TCP par réseau qui héberge un agent : `SERVERS-to-WAZUHCLOUD-agent`, `DMZ-to-WAZUHCLOUD-agent` et `USERS-to-WAZUHCLOUD-agent`. La destination est `!PRIVATE_NETS` (tout sauf les réseaux privés) : ces règles n'ouvrent donc **aucun** accès interne, et la règle de blocage T9 de la DMZ reste intacte. Les règles et l'alias sont synchronisés vers FW-HQ-02.
+
+**FG-HQ :** un service personnalisé `WAZUH-AGENT` (TCP 1514-1515) est **ajouté à la politique 1 existante** (`append service`). On ne crée pas de nouvelle politique, ce qui respecte la limite de 3 politiques de la licence d'essai.
+
+**Figure — FG-HQ : le service WAZUH-AGENT ajouté à la politique HQ-to-INET**
+
+![policy1](../docs/report/img/w2-68-fg-hq-policy1-wazuh.png)
+
+**Vérification :** depuis PC-HQ, une connexion vers un port 1514 sur Internet est capturée par le sniffer de FG-HQ sur port3 (`10.1.10.129 -> 1.1.1.1.1514: syn`). Elle a donc traversé FW-HQ. Le test de bout en bout se fera avec le WAN et l'environnement Wazuh Cloud.
+
+### Flux vers Internet vérifiés avec le WAN (12/12) — ✅
+Avec le WAN rallumé, un poste du réseau des utilisateurs traverse les deux étages du siège : la matrice de flux de FW-HQ, puis la politique HQ-to-INET de FG-HQ (avec NAT).
+- **ping 8.8.8.8** : autorisé par `USERS-ICMP-tests` sur FW-HQ, puis par le service PING de la politique 1. Le TTL de 125 confirme que le paquet a franchi trois routeurs : FW-HQ, FG-HQ et INET-RTR.
+- **DNS** : PC-HQ interroge **SRV-AD** (10.1.20.10), qui résout le nom sur Internet grâce à la règle `SRV_AD-to-INET-dns-ntp`. Le poste n'a jamais besoin de parler directement à un DNS externe.
+- **Web** : `curl` obtient `HTTP/2 200` de Google, grâce à la règle `USERS-to-INET-web` vers `!PRIVATE_NETS`.
+
+**Figure — PC-HQ : ping, résolution DNS par SRV-AD et accès web vers Internet**
+
+![pcinet](../docs/report/img/w2-73-pc-hq-internet-j1.png)
 
 ---
 

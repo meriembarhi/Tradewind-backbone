@@ -93,3 +93,5 @@ vmware*.log
 *.ova
 config-fw-hq-*.xml
 lab-passwords*
+
+machine1/rapport-projet.docx

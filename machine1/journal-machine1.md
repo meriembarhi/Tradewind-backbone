@@ -4,7 +4,7 @@ Légende : ✅ terminé · 🔄 en cours · ⏸ reporté · ⬜ à faire
 
 ## Semaine 1 — Fondations
 - ✅ Tâches 1 à 14, 16 à 18 et 20 à 22 (voir `machine1/progress-checklist.md`)
-- ⏸ SRV-WAZUH local (remplacé par Wazuh Cloud)
+- ✅ SRV-WAZUH local abandonné et supprimé, remplacé par Wazuh Cloud
 
 ## Semaine 2 — WAN, SD-WAN et haute disponibilité
 ### Tâche 1 — Restes de la semaine 1
@@ -21,6 +21,7 @@ Légende : ✅ terminé · 🔄 en cours · ⏸ reporté · ⬜ à faire
 ### Tâche 3 — Routage FG-HQ ↔ FW-HQ
 - ✅ Route vers le siège par la VIP CARP 10.1.0.4
 - ✅ Pings FG-HQ ↔ PC-HQ ↔ SRV-AD
+- ✅ PC-HQ ↔ branches 1 et 2 dans les deux sens
 
 ### Tâche 4 — Tunnels siège ↔ Branche 2
 - ✅ Tunnel B2-WAN1 établi (NAT-T)
@@ -39,7 +40,8 @@ Légende : ✅ terminé · 🔄 en cours · ⏸ reporté · ⬜ à faire
 - ⬜ Test T4
 
 ### Tâche 7 — Tests T2 / T3
-- ⬜ À faire avec Meriem
+- ✅ T2 : coupure WAN1 → Internet 0,4 s, Branche 1 4,0 s, Branche 2 basculée sur B2-WAN2, retour automatique sur WAN1
+- ✅ T3 : dégradation tc netem (perte 25-35 % sur vxlan10) → WAN1 alive mais hors SLA, règles sur WAN2, retour automatique
 
 ## Semaine 3 — Sécurité du siège
 - ✅ Matrice de flux sur FW-HQ (alias, règles USERS, SERVERS, DMZ, TRANSIT, PFSYNC, fin des règles temporaires)
@@ -52,8 +54,8 @@ Légende : ✅ terminé · 🔄 en cours · ⏸ reporté · ⬜ à faire
 - ⏸ VIP DMZ et VPN SSL (limites de la licence)
 
 ## Reste à faire avec Meriem
-- ⬜ Réveil du WAN (sondes, tunnels, Internet au siège, branches)
-- ⬜ T2 / T3
+- ✅ Réveil du WAN : liens, tunnels, sondes, SD-WAN, Internet au siège, branches dans les deux sens, nginx sur SRV-WEB-DMZ (reste : heure SRV-AD et PC-HQ)
+- ✅ T2 / T3
 - ⬜ Wazuh Cloud (compte, agents, blocage automatique)
 - ⬜ Tunnel siège ↔ cloud et T5
 - ⬜ T6 / T7 / T8
