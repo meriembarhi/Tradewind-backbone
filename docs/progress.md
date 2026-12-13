@@ -41,8 +41,8 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | ID | Test | Status |
 |---|---|---|
 | T1 | All tunnels up | branches ✅ 07/12 · cloud ☐ |
-| T2 | Cut WAN1 during ping → failover < 5 s | ☐ |
-| T3 | tc netem degradation → SD-WAN picks SLA-compliant link | ☐ |
+| T2 | Cut WAN1 during ping → failover < 5 s | ✅ 13/12 (4 s A1, 0.4 s Internet) |
+| T3 | tc netem degradation → SD-WAN picks SLA-compliant link | 🔄 en cours (13/12) |
 | T4 | Stop FW-HQ-01 (OPNsense CARP, D030) → ≤ 5 lost packets | ☐ |
 | T5 | Cloud web app reachable via tunnel | ☐ |
 | T6 | Nmap → IPS detection + Wazuh Cloud alert | IPS branch 2 ✅ (D041) · Wazuh ☐ |
@@ -52,6 +52,13 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T10 | Read-only admin cannot change config | ☐ |
 
 ---
+
+## 2026-12-13 — Meriem: T2 done (SD-WAN failover), T3 in progress
+- **T2 — SD-WAN failover WAN1 → WAN2 : TERMINÉ.** Basculement en **4 s** côté A1 (FG-A1) et **0.4 s** côté Internet (ping depuis PC-A1 pendant la coupure de WAN1 via `tests/t2-wan1-cut.sh`). Preuve des deux côtés : captures `w3-46` à `w3-48` (baseline, coupure, retour) et `T2-sdwan-service4-niama.png` / `T2-healthcheck-niama.png` (côté Niama).
+- **Correctif :** la sonde `SLA_HQ` doit utiliser `set source "10.2.10.1"` sur FG-A1 (D042, mise à jour ajoutée).
+- **T3 — Dégradation WAN1 (SLA) : EN COURS.** Perte de 25 % appliquée avec tc netem sur `vxlan10` (INET-RTR), en test avec Niama. Captures de départ : `w3-t3-00-baseline-tc-noqueue.png`, `T3-01-health-check-avant.png`, `w3-46-inet-rtr-netem-loss.png`.
+- **Écart à noter :** D042 et le script `tests/t3-netem.sh` utilisent 20 % comme valeur par défaut ; le test a été fait à 25 %. Le rapport doit indiquer la valeur réellement appliquée.
+- **Next:** relever la preuve T3 (health-check qui marque HQ-WAN1 hors SLA, bascule sur HQ-WAN2, retour après restauration).
 
 ## 2026-12-12 (suite 4) — Phishing demo page MARKET deployed (commit 9c9ef50)
 - **Done:** `cloud/webapp/phishing-demo.php` commité (`9c9ef50`) et déployé sur VM-CLOUD-WEB (md5 `02dcbb8d…`, identique au dépôt).

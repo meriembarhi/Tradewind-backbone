@@ -246,6 +246,9 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - **Consequence:** T3 degrades WAN1 with **loss** (20 %) instead of delay (`tests/t3-netem.sh`). Report: SLA chosen on loss because the lab
   WAN latency is not representative.
 - **Rollback:** snapshot `pre-sdwan` (FG-A1).
+- **Update 2026-12-13 (health-check fix):** the SLA_HQ probe must use the LAN address of FG-A1 as source, otherwise the probe
+  is sent from the wrong address and never reaches 10.1.0.1. Applied on FG-A1: `set source "10.2.10.1"` in the `SLA_HQ` health-check.
+  Verify with `diagnose sys sdwan health-check`. Config shared by Niama (T2 proof on both sides).
 
 ## D043 — 2026-12-08 — SOC: Wazuh Cloud (managed, 14-day trial) instead of the SRV-WAZUH OVA
 - **Context:** on Niama's PC the Wazuh OVA never kept indexer, manager and dashboard running at the same time (resources).
