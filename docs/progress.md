@@ -53,6 +53,20 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 
 ---
 
+## 2026-12-13 (J4, suite) — Meriem: T5, T6, T7 done, Wazuh agents on branch 2 and cloud
+- **Done:**
+  - **T5 — HQ↔Cloud IPsec tunnel ✅:** strongSwan on VM-CLOUD-WEB + FG-HQ, SA ESTABLISHED/INSTALLED. Curl and traceroute through the tunnel, nginx `access.log` confirmed (Niama and Meriem). Covers the cloud part of T1 (D046).
+  - **T6 — Nmap → IPS + Wazuh ✅:** scan from Kali detected by Suricata on OPNsense branch 2 (D041), alert forwarded to Wazuh Cloud as rule **100202**. Evidence: `tests/results/T6/T6-01-kali-nmap.png`, `T6-03-wazuh-suricata-alert-b2.png`.
+  - **T7 — SSH brute force → Wazuh + block ✅ (Option C, D045):** test account on VM-CLOUD-WEB, Hydra from Kali, 0 password found (expected). Wazuh rule **5763** (brute force) and rule **651** (`firewall-drop` active response) confirmed. Evidence: `tests/results/T7/T7-01-kali-hydra.png`, `T7-02-wazuh-alert-5763.png`.
+  - **Wazuh Cloud agents:** LXC-DNS (group `branch2`) and VM-CLOUD-WEB (group `cloud`). Branch-2 syslog relay to LXC-DNS active. nginx and auth.log added as sources on VM-CLOUD-WEB. Screenshot: `docs/report/img/w4-05-wazuh-groups-branch2-active.png`.
+  - **T1:** cloud part now covered by T5 (D046), no separate captures.
+- **Checked:** T3 validated by Niama (see entry below). Captures for T6 and T7 are present in `tests/results/`.
+- **Open / to do:**
+  - **T7 cleanup (not done yet):** remove the `Match User testuser-t7` block from `sshd_config` on VM-CLOUD-WEB, restart sshd, delete `testuser-t7`. Until then password login is enabled for that one account.
+  - **T5 privacy:** the `swanctl --list-sas` capture shows the home public IP. No blurred copy is in the repo, and no `tests/results/T5/` folder exists yet. Blur it before committing, then add it there.
+  - **T3 evidence location:** there is no `tests/results/T3/` folder. The T3 captures are in `docs/report/img/` (`w3-t3-00-baseline-tc-noqueue.png`, `T3-01-health-check-avant.png`, `w3-46-inet-rtr-netem-loss.png`). Decide whether to move them.
+  - T4 and T8 unchanged.
+
 ## 2026-12-13 — Meriem: T2 done (SD-WAN failover), T3 done (validated by Niama)
 - **T3 — TERMINÉ** : validé par Niama. Perte de 25 % appliquée sur WAN1 (tc netem sur `vxlan10`). Captures de départ : `w3-t3-00-baseline-tc-noqueue.png`, `T3-01-health-check-avant.png`, `w3-46-inet-rtr-netem-loss.png`. Les captures de fin de test restent à référencer dans le rapport.
 - **T2 — SD-WAN failover WAN1 → WAN2 : TERMINÉ.** Basculement en **4 s** côté A1 (FG-A1) et **0.4 s** côté Internet (ping depuis PC-A1 pendant la coupure de WAN1 via `tests/t2-wan1-cut.sh`). Preuve des deux côtés : captures `w3-46` à `w3-48` (baseline, coupure, retour) et `T2-sdwan-service4-niama.png` / `T2-healthcheck-niama.png` (côté Niama).

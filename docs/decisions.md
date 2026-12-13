@@ -278,6 +278,23 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   straight to Wazuh Cloud (D043). Details and deletion procedure: `cloud/README.md`.
 - **Limits (report):** one VM = gateway and application on the same host (no separation); delete the resource group after the defence.
 
+## D045 — 2026-12-13 — T7 target: dedicated test account on VM-CLOUD-WEB (Option C)
+- **Context:** T7 was planned against SRV-WEB-DMZ (test policy `KALI-to-DMZ-ssh-test`). That is not feasible with the FortiGate
+  trial licence (3 policies) and the flow matrix (section 5 of `CLAUDE.md`).
+- **Decision:** a dedicated test account `testuser-t7` on VM-CLOUD-WEB. Password authentication is allowed **only** for this account
+  (`Match User testuser-t7` block in `sshd_config`). `labadmin` stays key-only. Hydra runs from Kali against that account and must find
+  no password. The account password stays local only (D025), never in the repo.
+- **Consequences:** password authentication is enabled on VM-CLOUD-WEB for one account until the cleanup is done. Cleanup = remove the
+  `Match` block, restart sshd, delete `testuser-t7`. Expected detections: Wazuh rule 5763 (brute force) and rule 651 (`firewall-drop`
+  active response).
+- **Rollback:** same as the cleanup above.
+
+## D046 — 2026-12-13 — T1 scope: the cloud tunnel is proven by T5
+- **Context:** T1 = all tunnels up. Branch 1 and branch 2 were proven on 07/12. The HQ–Cloud tunnel was planned as a separate T1 check.
+- **Decision:** the cloud part of T1 is proven by T5 (IPsec ESTABLISHED on VM-CLOUD-WEB and FG-HQ, plus traffic through it). No separate
+  T1 captures for the cloud.
+- **Consequences:** `tests/results/T1/` keeps the branch evidence only.
+
 ## Open decisions (updated 2026-12-11)
 - ~~Defence date~~ → **Fri 18/12/2026** (given 08/12); Wazuh Cloud trial starts **Thu 10/12** (D043).
 - **HQ syslog relay host** (D043): small Debian VM in SERVERS (recommended) or SRV-WEB-DMZ — Niama.

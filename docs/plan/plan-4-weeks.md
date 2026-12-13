@@ -34,15 +34,15 @@ firewalls send syslog to a **local relay per site** (rsyslog UDP 514 → file �
 | J5 | W4 Mon–Tue | **Enroll all agents + relays** (HQ relay + SRV-AD/SRV-WEB-DMZ, branch-2 relay LXC-DNS, VM-CLOUD-WEB), check each source in the dashboard, final tests with screenshots, video recording | T6, T7, T8 final |
 
 ## Test ownership (who runs / who checks)
-| Test | Runs | Checks | Status 08/12 |
+| Test | Runs | Checks | Status 13/12 |
 |---|---|---|---|
-| T1 tunnels up | both | — | branch 1 ✅ (07/12), branch 2 ✅ (07/12, B2-WAN1); cloud tunnel W3 (J3) |
-| T2 WAN1 cut < 5 s | Meriem | Niama | scripts ready, SD-WAN FG-A1 ✅ (D042: dead in ~4 s) → J2 |
-| T3 netem → SLA link | Meriem | Niama | scripts ready (20 % loss, D042) → J2 |
+| T1 tunnels up | both | — | branch 1 ✅ (07/12), branch 2 ✅ (07/12, B2-WAN1), cloud ✅ (13/12, covered by T5) |
+| T2 WAN1 cut < 5 s | Meriem | Niama | ✅ 13/12 (SD-WAN FG-A1: 4 s; Internet side: 0.4 s) |
+| T3 netem → SLA link | Meriem | Niama | ✅ 13/12 (validated by Niama, 25 % loss on WAN1) |
 | T4 stop FW-HQ-01 ≤ 5 lost | Niama | Meriem | to confirm |
-| T5 cloud app via tunnel | Meriem | Niama | W3 |
-| T6 Nmap → IPS + Wazuh Cloud alert | Meriem (attack) | Niama (alert in Wazuh Cloud) | IPS part ✅ on branch 2 (D041); Wazuh Cloud W4 (via relays) |
-| T7 SSH brute force → Wazuh Cloud alert + block | Meriem (attack) | Niama (alert, active response `firewall-drop`) | W4 |
+| T5 cloud app via tunnel | Meriem | Niama | ✅ 13/12 (IPsec HQ↔Cloud ESTABLISHED, curl/traceroute and nginx log confirmed) |
+| T6 Nmap → IPS + Wazuh Cloud alert | Meriem (attack) | Niama (alert in Wazuh Cloud) | ✅ 13/12 (Suricata on branch 2 + Wazuh rule 100202; D041) |
+| T7 SSH brute force → Wazuh Cloud alert + block | Meriem (attack) | Niama (alert, active response `firewall-drop`) | ✅ 13/12 (Option C, D045; rules 5763 and 651; account cleanup still pending) |
 | T8 SQLi blocked by WAF | Meriem | Niama (WAF log + Wazuh Cloud alert from VM-CLOUD-WEB) | W3 (WAF), W4 (alert) |
 | T9 DMZ → LAN denied | Niama | Meriem | W3 |
 | T10 read-only admin | Niama | Meriem | W3 |
