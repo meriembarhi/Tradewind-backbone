@@ -561,7 +561,7 @@ Enfin, `diagnose sys sdwan service4` montre le choix fait par chaque règle :
 
 Si un lien sort du SLA (perte, latence) ou meurt, la règle passe automatiquement au membre suivant. C'est exactement ce que testeront T2 (coupure) et T3 (dégradation).
 
-## 6. Tâche 6 — Haute disponibilité FW-HQ-01 / FW-HQ-02 (CARP + pfsync) et test T4 — 🔄 (configuré, T4 à faire)
+## 6. Tâche 6 — Haute disponibilité FW-HQ-01 / FW-HQ-02 (CARP + pfsync) et test T4 — ✅
 
 ### Le concept (à maîtriser avant de configurer)
 **Problème** : si FW-HQ-01 tombe, tous les PC du siège perdent leur passerelle (10.1.10.1, 10.1.20.1, 10.1.30.1).
@@ -732,10 +732,49 @@ Leçon : une interface web peut afficher un réglage qui n'est pas actif ; on v�
 
 ![PC-HQ : passerelle VIP et SRV-AD joignables, MAC virtuelle CARP 00:00:5e:00:01:0a](../docs/report/img/w2-39g-pc-hq-ping-arp-carp.png)
 
-### Test T4
-Depuis PC-HQ : ping continu vers SRV-AD → on éteint FW-HQ-01 → on compte les réponses perdues (**≤ 5**) → on rallume → FW-HQ-01 redevient MASTER. Preuves : statut CARP des deux nœuds + sortie du ping.
+### Test T4 : panne brutale de FW-HQ-01 — ✅
+**Le concept.** FW-HQ-01 (MASTER) envoie une annonce CARP par seconde sur chaque réseau. FW-HQ-02 (BACKUP) les écoute. S'il n'en reçoit plus, il conclut que le MASTER est mort et prend les quatre adresses virtuelles, au bout d'environ 3 intervalles d'annonce plus son *skew* (100/256 s), soit un peu plus de 3 secondes. Il annonce alors les adresses MAC virtuelles (`00:00:5e:00:01:<VHID>`), ce qui fait aussitôt mettre à jour les commutateurs et les tables ARP. Grâce à **pfsync**, il possède déjà la table des sessions de FW-HQ-01 : les connexions en cours continuent sans être refaites.
 
-*(section complétée au fur et à mesure)*
+**Comment on a testé.** Deux pings continus partent de PC-HQ, au rythme standard d'un par seconde (le critère « au plus 5 paquets » est défini ainsi) :
+- l'un vers **SRV-AD**, qui traverse les adresses virtuelles USERS (10.1.10.1) puis SERVERS ;
+- l'autre vers **FG-HQ (10.1.0.1)**, qui teste l'adresse virtuelle du **transit** (10.1.0.4), par laquelle FG-HQ renvoie le trafic vers le siège.
+
+FW-HQ-01 est ensuite **coupé brutalement** (*Power Off* dans VMware) : c'est l'équivalent d'une coupure de courant, sans arrêt propre ni démotion volontaire du MASTER.
+
+**Avant la panne :** FW-HQ-01 est MASTER sur les 4 adresses virtuelles, et FW-HQ-02 est BACKUP (skew 100, d'où « freq. 1/100 »).
+
+**Figure — T4 avant : FW-HQ-01 MASTER des 4 adresses virtuelles**
+
+![t4-1](../tests/results/T4/T4-01-carp-avant-fw01-master.png)
+
+**Figure — T4 avant : FW-HQ-02 BACKUP**
+
+![t4-2](../tests/results/T4/T4-02-carp-avant-fw02-backup.png)
+
+**Pendant la panne :** FW-HQ-02 est devenu MASTER sur les 4 adresses virtuelles.
+
+**Figure — T4 pendant : FW-HQ-02 a pris les 4 adresses virtuelles**
+
+![t4-3](../tests/results/T4/T4-03-carp-fw02-master.png)
+
+**Résultat mesuré.**
+
+| Flux | Paquets perdus | Critère ≤ 5 |
+|---|---|---|
+| PC-HQ → SRV-AD (VIP USERS + SERVERS) | **3** | ✅ |
+| PC-HQ → FG-HQ (VIP TRANSIT) | **3** | ✅ |
+
+Les 3 paquets perdus correspondent exactement au délai de détection de CARP : environ 3 annonces manquées avant que FW-HQ-02 prenne la main.
+
+**Figure — T4 : 3 paquets perdus sur chacun des deux flux pendant la panne de FW-HQ-01**
+
+![t4-4](../tests/results/T4/T4-04-pings-panne.png)
+
+**Retour de FW-HQ-01.** Une fois rallumé, FW-HQ-01 annonce un *skew* de 0, meilleur que celui de FW-HQ-02 (100). Grâce à la **préemption**, il reprend automatiquement le rôle de MASTER, et FW-HQ-02 redevient BACKUP. Le cluster revient seul à son état nominal.
+
+**Figure — T4 après : FW-HQ-01 redevenu MASTER (préemption)**
+
+![t4-5](../tests/results/T4/T4-05-carp-retour-fw01-master.png)
 
 ---
 
@@ -822,15 +861,15 @@ sudo tc qdisc del dev vxlan10 root                      (retrait)
 
 ![t3-1](../tests/results/T3/T3-01-health-check-avant.png)
 
-**Pendant :** port1 et A1-WAN1 perdent environ un tiers des sondes. Ils restent **alive**, mais passent en **`sla_map=0x0`**. Les liens WAN2 restent à 0 %, en `0x1`.
+**Pendant :** à 25 % de perte injectée, la perte mesurée oscille autour du seuil (9 à 16 % selon l'instant) et les liens WAN1 passent déjà hors SLA par moments. Pour obtenir une démonstration nette, la perte est portée à **35 %** : port1 et A1-WAN1 perdent alors environ un tiers des sondes. Ils restent **alive**, mais passent en **`sla_map=0x0`**. Les liens WAN2 restent à 0 %, en `0x1`.
 
-**Figure — T3 pendant : port1 et A1-WAN1 vivants mais hors SLA (perte supérieure à 10 %)**
+**Figure — T3 pendant (netem 35 %) : port1 et A1-WAN1 vivants mais hors SLA (perte supérieure à 10 %)**
 
 ![t3-2](../tests/results/T3/T3-02-health-check-degrade.png)
 
 Les règles en mode *sla* mettent alors en tête le lien conforme : **port2** pour WEB-INTERNET et **A1-WAN2** pour DATA-TO-A1. Les liens WAN1 restent `selected`, mais **en second**, comme secours.
 
-**Figure — T3 pendant : les règles privilégient les liens WAN2, conformes au SLA**
+**Figure — T3 pendant (netem 25 %) : les règles privilégient déjà les liens WAN2, conformes au SLA**
 
 ![t3-3](../tests/results/T3/T3-03-service4-degrade.png)
 
@@ -936,6 +975,19 @@ Tests depuis SRV-WEB-DMZ : ping PC-HQ et SRV-AD → **100 % de perte** ; port 44
 **Figure — Journal : les tentatives de la DMZ vers USERS et SERVERS sont bloquées**
 
 ![Journal : les tentatives de la DMZ vers USERS et SERVERS sont bloquées](../docs/report/img/w2-54-fw-hq-01-liveview-dmz-t9-block.png)
+
+### Test T9 : DMZ → réseau interne refusé et enregistré — ✅
+Le scénario simule un serveur de la DMZ compromis, qui tente de rebondir vers le réseau interne. Depuis **SRV-WEB-DMZ** (10.1.30.10), on essaie de joindre SRV-AD et PC-HQ en ICMP, puis les ports **445** (partage de fichiers SMB, vecteur classique de propagation), **3389** (bureau à distance) et **22** (SSH) de SRV-AD. **Toutes les tentatives échouent.**
+
+**Figure — T9 : toutes les tentatives de SRV-WEB-DMZ vers le réseau interne échouent**
+
+![t9-1](../tests/results/T9/T9-01-dmz-tentatives-bloquees.png)
+
+Chaque tentative est **enregistrée** par FW-HQ avec le nom de la règle responsable, `T9-DMZ-to-INTERNAL-DENY`. C'est la deuxième moitié du critère T9 (« refusé **et enregistré** ») : ces journaux, envoyés à Wazuh par syslog, permettront de lever une alerte sur une tentative de mouvement latéral depuis la DMZ.
+
+**Figure — T9 : journal de FW-HQ-01, chaque tentative est bloquée par la règle T9-DMZ-to-INTERNAL-DENY**
+
+![t9-2](../tests/results/T9/T9-02-liveview-blocages-dmz.png)
 
 ### TRANSIT
 **Figure — Règles TRANSIT : ce qui peut arriver de FG-HQ, des branches et du cloud**
@@ -1064,6 +1116,41 @@ Avec le WAN rallumé, un poste du réseau des utilisateurs traverse les deux ét
 ![pcinet](../docs/report/img/w2-73-pc-hq-internet-j1.png)
 
 ---
+
+### Synchronisation horaire du siège (13/12)
+Wazuh date chaque alerte, et Kerberos refuse l'authentification au-delà de 5 minutes d'écart : toutes les machines doivent donc partager la même heure.
+- **SRV-AD** : fuseau **Greenwich Standard Time** (UTC+0, sans changement d'heure). Windows Server 2022, en version d'évaluation sans mises à jour, applique encore une ancienne règle (Casablanca en UTC+1) qui décalait l'affichage d'une heure. Le service DHCP passe en **démarrage différé**, pour démarrer après l'Active Directory.
+- **PC-HQ** : fuseau fixe UTC+0. Il se synchronise sur **SRV-AD (10.1.20.10)** par NTP, ce qu'autorise déjà la matrice de flux (UDP 123 vers SRV_AD). Le contrôleur de domaine devient ainsi la référence horaire du siège. Lui-même se cale sur INET-RTR (203.0.113.1), la source commune du labo (D013).
+
+### Antivirus et filtrage web sur FG-HQ (13/12)
+**Pourquoi :** le cahier des charges demande que l'accès des utilisateurs à Internet soit autorisé « avec IPS, antivirus et filtrage web ». Ces protections sont **ajoutées aux politiques existantes** (`utm-status enable`), sans en créer de nouvelles : la licence d'essai limite FG-HQ à 3 politiques.
+
+**Les contraintes de la licence d'essai.** Sans contrat FortiGuard, FG-HQ ne télécharge ni nouvelles signatures, ni classement des sites par catégorie. On utilise donc ce qui fonctionne hors ligne :
+- **Antivirus** : la base de signatures **intégrée** au système (version 1.00000, de 2018). Elle est ancienne, mais elle contient la signature du fichier de test standard **EICAR**, ce qui suffit pour démontrer le blocage.
+- **Filtrage web** : un **filtre statique par liste** (`TW-BLOCKLIST`, avec par exemple `*facebook.com` et `*tiktok.com`) à la place du filtrage par catégories FortiGuard.
+
+**Figure — FG-HQ : base antivirus intégrée, disponible sans contrat FortiGuard**
+
+![av](../docs/report/img/w3-01-fg-hq-base-av.png)
+
+**Ce qui est appliqué :**
+
+| Politique | Profils | Rôle |
+|---|---|---|
+| 1 `HQ-to-INET` | antivirus `TW-AV` + filtrage web `TW-WEBFILTER` + `certificate-inspection` | protège la navigation des utilisateurs vers Internet |
+| 2 `HQ-to-Branches` | antivirus `TW-AV` + `certificate-inspection` | analyse les fichiers échangés avec les branches à travers les tunnels |
+
+**`certificate-inspection`** : pour un site HTTPS, FG-HQ lit uniquement le **nom du site** dans l'ouverture de la connexion (SNI et certificat), sans déchiffrer le contenu. C'est suffisant pour le filtrage web. L'antivirus, lui, n'analyse que les flux **en clair** (HTTP, FTP), car déchiffrer le HTTPS (*deep inspection*) demanderait d'installer un certificat de FG-HQ sur chaque poste. C'est pour cette raison que le test EICAR se fait en HTTP.
+
+**Figure — FG-HQ : antivirus et filtrage web appliqués à la politique HQ-to-INET**
+
+![p1](../docs/report/img/w3-02-fg-hq-politique1-utm.png)
+
+**Figure — FG-HQ : antivirus appliqué à la politique HQ-to-Branches**
+
+![p2](../docs/report/img/w3-03-fg-hq-politique2-av.png)
+
+**Tests prévus avec le WAN :** `curl -sI https://www.facebook.com` doit être coupé depuis PC-HQ (alors que google.com répond), et un téléchargement d'EICAR en HTTP depuis LXC-WEB (Branche 2) doit être bloqué. Les blocages apparaîtront dans *Log & Report → Security Events*.
 
 ## 10. Tableau des difficultés rencontrées
 
