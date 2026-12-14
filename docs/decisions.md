@@ -295,6 +295,22 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
   T1 captures for the cloud.
 - **Consequences:** `tests/results/T1/` keeps the branch evidence only.
 
+## D047 — 2026-12-14 — Bonus: nomad remote-access VPN with WireGuard on OPNsense branch 2 (T11)
+- **Context:** the specification asks for remote access for mobile users (SSL VPN). It is not possible on the FortiGate trial licence
+  (no SSL VPN in practice, 3-policy cap). The W4 plan says "no new network/security configuration"; this is an explicit exception,
+  chosen by Meriem on 14/12 to cover the gap.
+- **Decision:** WireGuard remote-access VPN on OPNsense branch 2 (native in 26.7). Server 10.9.0.1/24 on wg0 (interface WG-NOMAD),
+  UDP 51820 on WAN 203.0.113.30. One peer: the nomad user at 10.9.0.2/32. Least privilege: the WG-NOMAD interface only allows TCP
+  80/443 to LXC-WEB 10.3.20.10; everything else hits the default deny.
+- **Client = Kali (192.0.2.100):** it is the only host on the Internet side. The report states that access depends on the WireGuard
+  key pair, not on the OS: Kali plays an authorised nomad user here, separate from its attacker role in T6–T8. PC-A2 was rejected
+  (already inside B2_LAN, so it proves nothing); a new LXC was rejected (only ~7 GB free on PVE local-lvm).
+- **Not SSL VPN:** WireGuard is a layer-3 VPN (Curve25519, ChaCha20-Poly1305, BLAKE2s), not TLS. The report presents it as a functional
+  substitute for the SSL VPN requirement, with that difference stated.
+- **Secrets:** private keys only on OPNsense and in Kali `/etc/wireguard/wg0.conf` (600). Never in the repo or screenshots (D025).
+- **Rollback:** disable the instance and the global "Enable WireGuard" toggle, delete the two rules, unassign opt4; or roll back to the
+  Proxmox snapshot `pre-wireguard-20261214` of VM 100.
+
 ## Open decisions (updated 2026-12-11)
 - ~~Defence date~~ → **Fri 18/12/2026** (given 08/12); Wazuh Cloud trial starts **Thu 10/12** (D043).
 - **HQ syslog relay host** (D043): small Debian VM in SERVERS (recommended) or SRV-WEB-DMZ — Niama.
@@ -303,7 +319,7 @@ Format: **ID — Date — Decision** · Context · Alternatives considered · Co
 - ~~D044 — cloud provider~~ → Microsoft Azure (Azure for Students), one VM VM-CLOUD-WEB 10.10.1.10 = GW-CLOUD (D044, 11/12). Still open: which HQ WAN carries the HQ–Cloud tunnel (sheet `shared/tunnel-sheets/hq-cloud.md`).
 - T10 scope: CLAUDE.md and the PDF say "read-only admin cannot change config (+ MFA)"; the scenario brief also linked SSL VPN to T10. The scenario currently covers both under T10.
 - T7 target path: how KALI reaches SSH on SRV-WEB-DMZ (test-only policy `KALI-to-DMZ-ssh-test`, source 192.0.2.100 only).
-- SSL VPN port and client pool.
+- ~~SSL VPN port and client pool~~ → replaced by the WireGuard nomad VPN on OPNsense branch 2 (D047): UDP 51820, pool 10.9.0.0/24.
 - NTP for hosts behind the firewalls (D013): either add a flow "servers/devices → 203.0.113.1 UDP 123" (not in the CLAUDE.md section 5 matrix today), or let them sync from their gateway firewall / SRV-AD (domain time) which syncs from INET-RTR. (FG-A1 already serves NTP to its DHCP clients with `ntp-service local`.)
 - Resolved since: IKE proposals = IKEv2 `des-sha256` DH 14 (tunnel sheets, EVAL licence); OPNsense WAN2 not used — branch 2 keeps one WAN
   203.0.113.30, B2-WAN2 goes to FG-HQ port2 (D040); FG-A1 `LAN-to-WAN-temp` replaced (D042); HQ transit = VMnet19 (Niama's checklist).

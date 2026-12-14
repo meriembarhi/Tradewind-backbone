@@ -50,8 +50,27 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
 | T8 | SQL injection → blocked by WAF + logged | ☐ |
 | T9 | DMZ→LAN denied + logged | ☐ |
 | T10 | Read-only admin cannot change config | ☐ |
+| T11 (bonus) | Nomad user → WireGuard (OPNsense B2) → LXC-WEB only (D047) | ✅ 14/12 |
 
 ---
+
+## 2026-12-14 — Meriem: T11 bonus, nomad remote-access VPN with WireGuard on OPNsense branch 2 (D047)
+- **Done:** WireGuard (native in OPNsense 26.7, no plugin) configured on OPNsense branch 2. Instance `wg-nomad` (wg0, UDP 51820,
+  tunnel 10.9.0.1/24), peer `kali-nomad` (AllowedIPs 10.9.0.2/32), interface `opt4` = **WG-NOMAD**. Aliases `WireGuard_Port` (51820)
+  and `HTTP_HTTPS` (80, 443). Rules: WAN pass UDP any → WAN address:WireGuard_Port ("Allow WireGuard nomad VPN"), WG-NOMAD pass TCP
+  any → 10.3.20.10:HTTP_HTTPS ("Allow WG nomad -> LXC-WEB only"), both logged. Client = Kali (`/etc/wireguard/wg0.conf`, chmod 600,
+  AllowedIPs 10.3.20.10/32, Endpoint 203.0.113.30:51820). Keys stay on the hosts, never in the repo (D025).
+- **Backup before change:** OPNsense config XML downloaded, Proxmox snapshot `pre-wireguard-20261214` of VM 100.
+- **Tested (T11 ✅):** handshake on both sides; `curl -v http://10.3.20.10/` from Kali → **HTTP/1.1 200 OK** from 10.9.0.2;
+  `nc -zv -w 5 10.3.20.10 22` → timeout. Live View: WGNOMAD → 10.3.20.10:80 **pass** (rule label), → :22 **block** (default deny).
+  Evidence: `tests/results/T11/` (10 captures, T11-01a … T11-06).
+- **Troubleshooting (for the report):**
+  1. Kali `[Peer] PublicKey` first contained Kali's own key → peer ignored. Fixed with the OPNsense public key.
+  2. `wg show` empty on OPNsense: the global **Enable WireGuard** toggle (VPN → WireGuard, bottom of the page) was off.
+  3. Handshake OK but TCP timed out: tcpdump on wg0 showed the SYNs arriving, but the WG-NOMAD rule was missing from `pfctl -sr`.
+     `/tmp/rules.debug` had `#debug:Interface opt4 not found` and the rule commented out. Cause: the assigned interface **opt4 was not
+     enabled** (Interfaces → WG-NOMAD → Enable). Fixed, filter reloaded, rule loaded on wg0. Suricata and INET-RTR were ruled out first.
+- **Open:** confirm Suricata re-enabled after the test (it was disabled briefly during troubleshooting).
 
 ## 2026-12-13 (J4, suite) — Meriem: T5, T6, T7 done, Wazuh agents on branch 2 and cloud
 - **Done:**
@@ -66,6 +85,14 @@ Format: one entry per completed step — **Done / Next / Blockers**. Newest firs
   - **T5 privacy:** the `swanctl --list-sas` capture shows the home public IP. No blurred copy is in the repo, and no `tests/results/T5/` folder exists yet. Blur it before committing, then add it there.
   - **T3 evidence location:** there is no `tests/results/T3/` folder. The T3 captures are in `docs/report/img/` (`w3-t3-00-baseline-tc-noqueue.png`, `T3-01-health-check-avant.png`, `w3-46-inet-rtr-netem-loss.png`). Decide whether to move them.
   - T4 and T8 unchanged.
+
+## 2026-12-13 — Meriem: rate limiting and fail2ban versioned (cloud/waf/ratelimit/)
+- **Done:** configuration running on VM-CLOUD-WEB exported (read only, nothing changed on the VM) to `cloud/waf/ratelimit/`:
+  `nginx.conf` (`limit_req_zone waf:10m rate=10r/s`), `tradewind` (site with `limit_req zone=waf burst=20 nodelay`), and
+  `defaults-debian.conf` (fail2ban, `[sshd]` jail enabled, bantime 600 s, maxretry 5 by default, nftables ban action).
+- **Correction:** there is no `/etc/fail2ban/jail.local` on the VM; the sshd jail comes from `jail.d/defaults-debian.conf`.
+- **Checked:** no password, key, token or IP address in the exported files.
+- **Not done:** captures `w3-31`, `w3-32`, `w3-33` are not in `docs/report/img/` yet; the report must not cite them until they are added.
 
 ## 2026-12-13 — Meriem: T2 done (SD-WAN failover), T3 done (validated by Niama)
 - **T3 — TERMINÉ** : validé par Niama. Perte de 25 % appliquée sur WAN1 (tc netem sur `vxlan10`). Captures de départ : `w3-t3-00-baseline-tc-noqueue.png`, `T3-01-health-check-avant.png`, `w3-46-inet-rtr-netem-loss.png`. Les captures de fin de test restent à référencer dans le rapport.

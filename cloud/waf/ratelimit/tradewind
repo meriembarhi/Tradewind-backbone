@@ -1,0 +1,14 @@
+server {
+    modsecurity on;
+    limit_req zone=waf burst=20 nodelay;
+    modsecurity_rules_file /etc/nginx/modsecurity_includes.conf;
+    listen 80 default_server;
+    server_name _;
+    root /var/www/tradewind;
+    index index.php;
+    location /data/ { deny all; }
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+}

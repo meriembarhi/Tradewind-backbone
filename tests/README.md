@@ -24,6 +24,13 @@ Side effect: branch 2 (VPN-B2) also loses WAN1 towards FG-HQ → it should fail 
 3. FG-A1 after ~5 s: HQ-WAN1 out of SLA (**loss > 5 %**, D042 — the script injects 20 % loss), `diagnose sys sdwan service4` → HQ-WAN2.
 4. After the restore: traffic back on HQ-WAN1. Screenshots in `tests/results/`.
 
+## T11 procedure (bonus, D047)
+1. Kali: `sudo wg-quick up wg0` then `sudo wg show` (latest handshake < 2 min). OPNsense shell: `wg show`.
+2. Kali: `curl -v --max-time 15 http://10.3.20.10/` → 200 OK, "from 10.9.0.2".
+3. Kali: `nc -zv -w 5 10.3.20.10 22` → timeout (least privilege).
+4. OPNsense Firewall → Log Files → Live View, filter `src contains 10.9.0.2`: pass on :80, block on :22.
+5. If the rule does not apply: `grep -n opt4 /tmp/rules.debug` must not show `Interface opt4 not found` (interface must be enabled).
+
 ## T6 / T7 / T8 — expected results (SOC = Wazuh Cloud, D043)
 Procedures and commands: `docs/plan/wazuh-cloud.md` §7. Alerts are read in the **Wazuh Cloud** dashboard (Niama) and
 exported as CSV right after each test (the trial environment is deleted at expiry).
@@ -46,6 +53,7 @@ Store them in `tests/results/<test>/`, named `T2-03-fga1-sdwan-service-during.pn
 | T6 | `T6-01-kali-nmap` · `T6-02-opnsense-suricata-alerts` · `T6-03-wazuh-suricata-alert-b2` · `T6-04-wazuh-suricata-alert-hq` · `T6-wazuh-alerts.csv` |
 | T7 | `T7-01-kali-hydra` · `T7-02-wazuh-alert-5763` · `T7-03-wazuh-active-response` · `T7-04-target-iptables-drop` · `T7-wazuh-alerts.csv` |
 | T8 | `T8-01-kali-sqlmap` · `T8-02-waf-403-auditlog` · `T8-03-wazuh-sqli-alert` · `T8-wazuh-alerts.csv` |
+| T11 | `T11-01a-wg-instance` · `T11-01b-wg-peer` · `T11-02-fw-rule-wan` · `T11-02-fw-rule-wgnomad` · `T11-02b-pfctl-wg0-rules` · `T11-03a-opnsense-wg-handshake` · `T11-03b-kali-wg-handshake` · `T11-04-kali-curl-success` · `T11-05-opnsense-fwlog-pass-block` · `T11-06-kali-ssh-denied` (lists only, never the key edit forms) |
 
 ## Results
 | Test | Date | Result | Evidence |
@@ -53,3 +61,4 @@ Store them in `tests/results/<test>/`, named `T2-03-fga1-sdwan-service-during.pn
 | T1 (branch 1) | 2026-11-30 | HQ-WAN1 / HQ-WAN2 up, 5/5 pings each | `shared/tunnel-sheets/hq-a1-wan1.md`, `hq-a1-wan2.md` |
 | T1 (branch 1, final) | 2026-12-07 | HQ-WAN1/HQ-WAN2 established; 5/5 through each tunnel; rx = tx, 0 errors (RTT 240–1240 ms over ZeroTier) | `tests/results/T1/T1-01-fga1-ike.png`, `T1-02-fga1-tunnels.png`, `T1-03-fga1-ping-through-tunnels.png` |
 | T1 (branch 2) | 2026-12-07 | FG-HQ B2-WAN1 ↔ VPN-B2 via OPNsense NAT-T 4500: ESTABLISHED + INSTALLED, 5/5 packets in/out, ping VPN-B2 → FG-HQ 10.1.0.1 3/3 | `tests/results/T1/T1-04-vpnb2-sas-ping.png` |
+| T11 (bonus, D047) | 2026-12-14 | Kali → WireGuard (OPNsense B2, UDP 51820) → LXC-WEB: handshake OK, `curl` 200 OK from 10.9.0.2; SSH 10.3.20.10:22 blocked (default deny), both visible in Live View | `tests/results/T11/` |

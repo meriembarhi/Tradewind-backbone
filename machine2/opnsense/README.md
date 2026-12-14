@@ -148,6 +148,33 @@ No NTP rule: the LXCs use the Proxmox host clock. OPNsense → LXC-DNS syslog re
 📸 `docs/report/img/w3-14a-opnsense-rules-before.png`, `w3-14b/c/d-opnsense-rules-after*.png`. **Step 6 tests ✅ 2026-12-09** (PC-A2 10.3.10.159): rules 2, 3, 7, 8 pass; rule 1 blocks 10.2.10.1; SSH 10.3.20.10:22 and SMTP 1.1.1.1:25 time out (implicit deny).
 Live View filter `10.3.10` shows the rule names. 📸 `w3-15-pc-a2-flow-tests.png`, `w3-16-opnsense-live-view-lan.png`.
 
+## WireGuard nomad VPN (bonus T11, 2026-12-14 — D047)
+Native in OPNsense 26.7 (no plugin). Keys are generated in the GUI and **never** copied into the repo (D025).
+| Item | Value |
+|---|---|
+| Global toggle | VPN → WireGuard → **Enable WireGuard** (bottom of the page) — must be on |
+| Instance | `wg-nomad`, listen UDP 51820, tunnel address 10.9.0.1/24, device wg0, peer `kali-nomad` |
+| Peer | `kali-nomad`, AllowedIPs 10.9.0.2/32, no endpoint (the client connects in) |
+| Interface | `opt4` = **WG-NOMAD** (wg0), **Enable** checked, IPv4/IPv6 type None |
+| Aliases | `WireGuard_Port` = 51820 · `HTTP_HTTPS` = 80, 443 |
+| WAN rule | Pass UDP, any → WAN address : WireGuard_Port, log — "Allow WireGuard nomad VPN" |
+| WG-NOMAD rule | Pass TCP IPv4, any → 10.3.20.10 : HTTP_HTTPS, log — "Allow WG nomad -> LXC-WEB only" (rest = default deny) |
+Client (Kali) `/etc/wireguard/wg0.conf`, chmod 600 — placeholders only:
+```
+[Interface]
+PrivateKey = <KALI_PRIVATE_KEY>
+Address = 10.9.0.2/24
+
+[Peer]
+PublicKey = <OPNSENSE_WG_NOMAD_PUBLIC_KEY>
+Endpoint = 203.0.113.30:51820
+AllowedIPs = 10.3.20.10/32
+PersistentKeepalive = 25
+```
+Verify: `wg show` (OPNsense shell and Kali), `pfctl -sr | grep wg0` (two pass lines to 10.3.20.10), Live View filter `10.9.0.2`.
+Pitfall: if the WG-NOMAD interface is not enabled, `/tmp/rules.debug` shows `#debug:Interface opt4 not found` and the rule is never loaded.
+Backup: snapshot `pre-wireguard-20261214` (VM 100) + config XML. Evidence: `tests/results/T11/`.
+
 ## Next
 B5e ✅ · B6 ✅ (07/12) · Suricata ✅ (D041) · LAN + SERVERS rules ✅ → step 5 ✅ (08/12) → step 6 tests ✅ (09/12) → remote logging to LXC-DNS configured 09/12 (*System → Settings → Logging → Remote*: UDP(4) 10.3.20.11:514, filter + suricata, BSD format) — **not sending yet** (Troubleshooting 51) → week 4:
 (filter + suricata) to the relay LXC-DNS 10.3.20.11 UDP 514 (D043, `docs/plan/wazuh-cloud.md` §6).
